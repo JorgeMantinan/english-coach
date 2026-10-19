@@ -143,8 +143,8 @@ html, body {
 }
 .practice-option:hover { border-color: var(--blue); }
 .practice-option .p-icon { font-size: 32px; }
-.practice-option .p-title { font-weight: 800; font-size: 16px; }
-.practice-option .p-desc { font-size: 13px; color: var(--gray-text); margin-top: 2px; }
+.practice-option .p-title { display: block; font-weight: 800; font-size: 16px; }
+.practice-option .p-desc { display: block; font-size: 13px; color: var(--gray-text); margin-top: 3px; line-height: 1.35; }
 
 /* ===== Session overlay ===== */
 .session-overlay {
