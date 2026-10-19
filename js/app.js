@@ -1,0 +1,1040 @@
+// Main app: views, navigation, session runner
+(function () {
+  const main = document.getElementById("app-main");
+  const overlay = document.getElementById("session-overlay");
+  const sessionBody = document.getElementById("session-body");
+  const sessionFooter = document.getElementById("session-footer");
+  const progressFill = document.getElementById("progress-fill");
+  const heartsEl = document.getElementById("session-hearts");
+
+  let session = null; // { questions, idx, correct, xp, isDaily, answerState, wrongItems }
+
+  // ---------- dark mode ----------
+  function applyTheme() {
+    const dark = localStorage.getItem("englishCoach.theme") === "dark";
+    document.body.classList.toggle("dark", dark);
+    // also toggle on <html> so its background doesn't stay white when scrolling
+    document.documentElement.classList.toggle("dark", dark);
+    const btn = document.getElementById("btn-theme");
+    if (btn) btn.textContent = dark ? "☀️" : "🌙";
+  }
+  function toggleTheme() {
+    const dark = localStorage.getItem("englishCoach.theme") === "dark";
+    localStorage.setItem("englishCoach.theme", dark ? "light" : "dark");
+    applyTheme();
+  }
+
+  // ---------- phrase of the day ----------
+  function phraseOfTheDay() {
+    const all = [
+      ...window.LISTENING.map(p => ({ en: p.text, es: p.es, type: "listening", speak: p.text })),
+      ...window.PHRASAL_VERBS.map(p => ({ en: p.verb + " — " + p.example, es: p.es, type: "phrasal", speak: p.example })),
+      ...window.CONNECTORS.map(c => ({ en: c.connector + " — " + c.example, es: c.es, type: "connector", speak: c.example })),
+      ...window.IDIOMS.map(i => ({ en: i.idiom + " — " + i.example, es: i.es, type: "idiom", speak: i.example })),
+      ...window.COLLOCATIONS.map(c => ({ en: c.first + " " + c.second + " — " + c.example, es: c.es, type: "collocation", speak: c.example }))
+    ];
+    const day = Math.floor(Date.now() / 86400000);
+    return all[day % all.length];
+  }
+
+  // ---------- header ----------
+  function refreshHeader() {
+    const data = Storage.load();
+    document.getElementById("streak-count").textContent = data.streak || 0;
+    document.getElementById("xp-count").textContent = data.xp || 0;
+  }
+
+  // ---------- views ----------
+  function viewHome() {
+    const done = Storage.dailyLessonDone();
+    const potd = phraseOfTheDay();
+    const data = Storage.load();
+    main.innerHTML = `
+      <div class="daily-card" id="daily-card">
+        <h2>${done ? "🎉 Daily lesson complete!" : "Daily Lesson"}</h2>
+        <p>${done
+          ? "You already finished today's lesson. Practice more below or review your weak spots."
+          : "A short mixed session: phrasal verbs, connectors, tech vocab, listening & matching."}</p>
+        <button class="btn-start">${done ? "Practice extra" : "Start lesson"}</button>
+        ${data.streak > 0 ? `<div style="margin-top:12px;font-weight:700;opacity:.9">🔥 ${data.streak}-day streak — keep it up!</div>` : ""}
+      </div>
+      <div class="card" id="potd-card" style="border-color:var(--gold);cursor:default">
+        <div style="font-weight:800;margin-bottom:8px;color:var(--orange)">✨ Phrase of the day</div>
+        <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:6px">${potd.en}</div>
+        <div style="color:var(--gray-text);margin-bottom:10px">${potd.es}</div>
+        <button class="btn-slow" id="potd-listen" style="margin:0">🔊 Listen</button>
+      </div>
+      <div class="section-title">Quick practice</div>
+      <div class="practice-grid">
+        <button class="practice-option" data-mod="grammar">
+          <span class="p-icon">📐</span>
+          <span><span class="p-title">Grammar</span><span class="p-desc">${window.GRAMMAR.length} exercises · tenses, articles, prepositions...</span></span>
+        </button>
+        <button class="practice-option" data-mod="false-friends">
+          <span class="p-icon">⚠️</span>
+          <span><span class="p-title">False Friends</span><span class="p-desc">${window.FALSE_FRIENDS.length} traps · actually, realize, sensible...</span></span>
+        </button>
+        <button class="practice-option" data-mod="phrasal">
+          <span class="p-icon">🔗</span>
+          <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${window.PHRASAL_VERBS.length} verbs · figure out, wrap up...</span></span>
+        </button>
+        <button class="practice-option" data-mod="tech">
+          <span class="p-icon">💻</span>
+          <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${window.TECH_VOCAB.length} terms · deploy, sprint, API...</span></span>
+        </button>
+        <button class="practice-option" data-mod="listening">
+          <span class="p-icon">🎧</span>
+          <span><span class="p-title">Listening</span><span class="p-desc">${window.LISTENING.length} phrases · US workplace English</span></span>
+        </button>
+        <button class="practice-option" data-mod="meetings">
+          <span class="p-icon">🗣️</span>
+          <span><span class="p-title">Meeting Dialogues</span><span class="p-desc">${window.MEETINGS.length} scenarios · standup, 1:1, retro...</span></span>
+        </button>
+        <button class="practice-option" data-mod="interview">
+          <span class="p-icon">🎤</span>
+          <span><span class="p-title">Interview Prep</span><span class="p-desc">${window.INTERVIEW.length} questions · model answers</span></span>
+        </button>
+        <button class="practice-option" data-mod="idioms">
+          <span class="p-icon">💬</span>
+          <span><span class="p-title">Idioms</span><span class="p-desc">${window.IDIOMS.length} idioms · bite the bullet, hit the nail...</span></span>
+        </button>
+        <button class="practice-option" data-mod="collocations">
+          <span class="p-icon">🧱</span>
+          <span><span class="p-title">Collocations</span><span class="p-desc">${window.COLLOCATIONS.length} pairs · make a decision, do homework...</span></span>
+        </button>
+        <button class="practice-option" data-mod="pronunciation">
+          <span class="p-icon">🔊</span>
+          <span><span class="p-title">Sounds</span><span class="p-desc">Vowels, consonants, minimal pairs · US pronunciation</span></span>
+        </button>
+        <button class="practice-option" data-mod="business-email">
+          <span class="p-icon">📧</span>
+          <span><span class="p-title">Business Email</span><span class="p-desc">${window.BUSINESS_EMAIL.length} phrases · professional writing</span></span>
+        </button>
+        <button class="practice-option" data-mod="flashcards">
+          <span class="p-icon">🃏</span>
+          <span><span class="p-title">Flashcards</span><span class="p-desc">All vocabulary · flip & learn</span></span>
+        </button>
+      </div>
+      <div class="card text-center" style="margin-top:16px;padding:12px">
+        <span style="font-size:12px;color:var(--gray-text)">⌨️ Shortcuts: <b>Enter</b> check/continue · <b>1-4</b> pick option · <b>Space</b> replay audio</span>
+      </div>
+    `;
+    document.getElementById("daily-card").addEventListener("click", () => {
+      startSession(Games.buildDaily(), true);
+    });
+    document.getElementById("potd-listen").addEventListener("click", () => {
+      Speech.speak(potd.speak || potd.en);
+    });
+    main.querySelectorAll(".practice-option").forEach(b => {
+      b.addEventListener("click", () => {
+        const mod = b.dataset.mod;
+        if (mod === "pronunciation") startSession(Pron.buildPronunciation(10), false);
+        else startSession(Games.buildModule(b.dataset.mod, 10), false);
+      });
+    });
+  }
+
+  function viewLessons() {
+    const modules = [
+      { id: "grammar", icon: "📐", name: "Grammar", count: window.GRAMMAR.length, color: "#58cc02" },
+      { id: "pronunciation", icon: "🔊", name: "Sounds", count: "20+ sounds", color: "#1cb0f6" },
+      { id: "false-friends", icon: "⚠️", name: "False Friends", count: window.FALSE_FRIENDS.length, color: "#ff4b4b" },
+      { id: "phrasal", icon: "🔗", name: "Phrasal Verbs", count: window.PHRASAL_VERBS.length, color: "#58cc02" },
+      { id: "connectors", icon: "🧩", name: "Connectors", count: window.CONNECTORS.length, color: "#1cb0f6" },
+      { id: "tech", icon: "💻", name: "Tech Vocabulary", count: window.TECH_VOCAB.length, color: "#ce82ff" },
+      { id: "idioms", icon: "💬", name: "Idioms", count: window.IDIOMS.length, color: "#ffc800" },
+      { id: "collocations", icon: "🧱", name: "Collocations", count: window.COLLOCATIONS.length, color: "#ff9600" },
+      { id: "business-email", icon: "📧", name: "Business Email", count: window.BUSINESS_EMAIL.length, color: "#1cb0f6" },
+      { id: "listening", icon: "🎧", name: "Listening", count: window.LISTENING.length, color: "#ff9600" },
+      { id: "meetings", icon: "🗣️", name: "Meeting Dialogues", count: window.MEETINGS.length, color: "#ff4b4b" },
+      { id: "interview", icon: "🎤", name: "Interview Prep", count: window.INTERVIEW.length, color: "#ffc800" },
+      { id: "flashcards", icon: "🃏", name: "Flashcards", count: "∞", color: "#1cb0f6" },
+      { id: "review", icon: "🔁", name: "Weak Spots Review", count: "", color: "#ff4b4b" }
+    ];
+    const data = Storage.load();
+    main.innerHTML = `<div class="section-title">Lessons</div><div class="module-grid">
+      ${modules.map(m => {
+        let pct = 0;
+        const stats = data.itemStats || {};
+        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email") {
+          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL };
+          const pool = poolMap[m.id] || Games.poolFor(m.id);
+          if (pool && pool.length) {
+            const good = pool.filter(it => stats[it.id] && stats[it.id].correct > stats[it.id].wrong).length;
+            pct = Math.round((good / pool.length) * 100);
+          }
+        } else {
+          pct = Math.min(100, Math.round((Object.keys(stats).length) * 1.5));
+        }
+        return `
+        <div class="module-card" data-mod="${m.id}">
+          <span class="module-icon">${m.icon}</span>
+          <div class="module-name">${m.name}</div>
+          <div class="module-meta">${m.count ? m.count + " items" : "Adaptive"}</div>
+          <div class="module-progress-bar"><div class="module-progress-fill" style="width:${pct}%;background:${m.color}"></div></div>
+        </div>`;
+      }).join("")}
+    </div>`;
+    main.querySelectorAll(".module-card").forEach(c => {
+      c.addEventListener("click", () => {
+        const mod = c.dataset.mod;
+        if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
+        else startSession(Games.buildModule(mod, mod === "meetings" ? 5 : 12), false);
+      });
+    });
+  }
+
+  function viewPractice() {
+    const options = [
+      { id: "mixed", icon: "🎲", title: "Mixed Practice", desc: "Random questions from all modules" },
+      { id: "grammar", icon: "📐", title: "Grammar only", desc: "10 exercises on tenses, articles, prepositions" },
+      { id: "pronunciation", icon: "🔊", title: "Sounds / Pronunciation", desc: "10 exercises: vowels, consonants, minimal pairs" },
+      { id: "false-friends", icon: "⚠️", title: "False Friends only", desc: "10 traps that trick Spanish speakers" },
+      { id: "phrasal", icon: "🔗", title: "Phrasal Verbs only", desc: "10 questions" },
+      { id: "connectors", icon: "🧩", title: "Connectors only", desc: "10 questions" },
+      { id: "tech", icon: "💻", title: "Tech Vocabulary only", desc: "10 questions" },
+      { id: "idioms", icon: "💬", title: "Idioms only", desc: "10 idioms with meanings" },
+      { id: "collocations", icon: "🧱", title: "Collocations only", desc: "10 word partnerships" },
+      { id: "business-email", icon: "📧", title: "Business Email only", desc: "10 professional phrases" },
+      { id: "listening", icon: "🎧", title: "Listening only", desc: "10 phrases with audio" },
+      { id: "flashcards", icon: "🃏", title: "Flashcards", desc: "Flip through vocabulary" }
+    ];
+    main.innerHTML = `<div class="section-title">Practice</div><div class="practice-grid">
+      ${options.map(o => `
+        <button class="practice-option" data-mod="${o.id}">
+          <span class="p-icon">${o.icon}</span>
+          <span><span class="p-title">${o.title}</span><span class="p-desc">${o.desc}</span></span>
+        </button>`).join("")}
+    </div>`;
+    main.querySelectorAll(".practice-option").forEach(b => {
+      b.addEventListener("click", () => {
+        const mod = b.dataset.mod;
+        if (mod === "pronunciation") {
+          startSession(Pron.buildPronunciation(10), false);
+        } else if (mod === "mixed") {
+          const qs = [
+            ...Games.buildModule("phrasal", 3),
+            ...Games.buildModule("connectors", 3),
+            ...Games.buildModule("tech", 3),
+            ...Games.buildModule("listening", 3)
+          ];
+          startSession(Games.shuffle(qs).slice(0, 12), false);
+        } else {
+          startSession(Games.buildModule(mod, 10), false);
+        }
+      });
+    });
+  }
+
+  function viewLevel() {
+    const lastResult = localStorage.getItem("englishCoach.lastPlacement");
+    const parsed = lastResult ? JSON.parse(lastResult) : null;
+    main.innerHTML = `
+      <div class="section-title">Level Test</div>
+      <div class="card" style="text-align:center;padding:32px">
+        <div style="font-size:48px;margin-bottom:12px">📈</div>
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Estimate your CEFR level</div>
+        <p style="color:var(--gray-text);margin-bottom:20px;line-height:1.6">
+          15 questions mixing easy → hard, covering grammar, vocabulary and false friends.
+          Get your estimated level (A2 / B1 / B2 / C1) with a study plan.
+        </p>
+        ${parsed ? `
+          <div style="background:var(--gray-bg);border-radius:12px;padding:16px;margin-bottom:20px">
+            <div style="font-size:32px;font-weight:800;color:var(--green)">${parsed.level}</div>
+            <div style="font-weight:700;margin:4px 0">${parsed.label}</div>
+            <div style="font-size:13px;color:var(--gray-text)">Last test: ${parsed.score}/${parsed.total} · ${parsed.date}</div>
+          </div>
+          <p style="font-size:14px;color:var(--gray-text);margin-bottom:20px">${parsed.advice}</p>
+        ` : ""}
+        <button class="btn-start" id="btn-placement" style="background:var(--green);color:#fff">
+          ${parsed ? "Retake test" : "Start level test"}
+        </button>
+      </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:12px">💡 How this works</div>
+        <ul style="padding-left:20px;line-height:1.8;color:var(--gray-text);font-size:14px">
+          <li><b>A2 (Elementary):</b> you understand basic phrases but struggle with grammar structure.</li>
+          <li><b>B1 (Intermediate):</b> you can handle everyday conversations but make frequent errors.</li>
+          <li><b>B2 (Upper-Intermediate):</b> you interact fluently with some mistakes in complex topics.</li>
+          <li><b>C1 (Advanced):</b> you use English flexibly for professional and social purposes.</li>
+        </ul>
+      </div>
+    `;
+    document.getElementById("btn-placement").addEventListener("click", () => {
+      startSession(Games.buildPlacement(), false, { isPlacement: true });
+    });
+  }
+
+  function viewReview(filter) {
+    filter = filter || "weak";
+    const stats = Storage.load().itemStats || {};
+    // master lookup of every item by id
+    const catalog = {};
+    const addAll = (arr, keyFn) => arr.forEach(it => {
+      const id = it.id;
+      catalog[id] = {
+        id,
+        label: keyFn(it),
+        meaning: it.meaning || it.es || it.connector || it.en || "",
+        example: it.example || ""
+      };
+    });
+    addAll(window.PHRASAL_VERBS, it => it.verb);
+    addAll(window.TECH_VOCAB, it => it.term);
+    addAll(window.CONNECTORS, it => it.connector);
+    addAll(window.GRAMMAR, it => it.answer || it.sentence || it.id);
+    addAll(window.FALSE_FRIENDS, it => it.en);
+    addAll(window.IDIOMS, it => it.idiom);
+    addAll(window.COLLOCATIONS, it => it.first + " " + it.second);
+    addAll(window.BUSINESS_EMAIL, it => it.phrase);
+    addAll(window.LISTENING, it => it.text);
+    addAll(window.INTERVIEW, it => it.question);
+    window.MEETINGS.forEach(d => d.quiz.forEach((_, i) => {
+      catalog[d.id + "-q" + i] = { id: d.id + "-q" + i, label: d.title + " (Q" + (i + 1) + ")", meaning: "", example: "" };
+    }));
+
+    // classify practiced items
+    const practiced = Object.entries(stats).map(([id, s]) => {
+      const info = catalog[id] || { id, label: id, meaning: "", example: "" };
+      const acc = (s.correct + s.wrong) ? Math.round((s.correct / (s.correct + s.wrong)) * 100) : 0;
+      return { ...info, correct: s.correct, wrong: s.wrong, acc, interval: s.interval || 1 };
+    }).filter(x => catalog[x.id]); // only items we recognize
+
+    const weak = practiced.filter(x => x.wrong > x.correct || (x.wrong >= 2 && x.acc < 60));
+    const mastered = practiced.filter(x => x.correct > x.wrong && x.acc >= 70 && x.correct >= 2);
+    const seenOnce = practiced.filter(x => !weak.includes(x) && !mastered.includes(x));
+
+    const list = filter === "weak" ? weak : filter === "mastered" ? mastered : practiced;
+    const titleMap = { weak: "❌ Weak spots", mastered: "✅ Mastered", all: "📋 All practiced" };
+    const descMap = {
+      weak: "Items you've gotten wrong more than right. Re-practice these first.",
+      mastered: "Items you've aced (70%+ accuracy, 2+ correct). Re-test yourself to keep them fresh.",
+      all: "Everything you've practiced, sorted by weakest first."
+    };
+
+    const totalCount = practiced.length;
+    if (totalCount === 0) {
+      main.innerHTML = `
+        <div class="section-title">Review</div>
+        <div class="card text-center" style="padding:40px">
+          <div style="font-size:48px;margin-bottom:12px">✨</div>
+          <div style="font-weight:800;font-size:18px;margin-bottom:8px">Nothing to review yet</div>
+          <p style="color:var(--gray-text)">Complete a few lessons and everything you practice will appear here — split into weak spots and mastered items you can re-test.</p>
+        </div>`;
+      return;
+    }
+
+    const sortedList = list.slice().sort((a, b) => a.acc - b.acc);
+    main.innerHTML = `
+      <div class="section-title">Review</div>
+      <div class="practice-grid" style="margin-bottom:16px">
+        <button class="practice-option review-tab ${filter === "weak" ? "active-tab" : ""}" data-filter="weak">
+          <span class="p-icon">❌</span>
+          <span><span class="p-title">Weak spots</span><span class="p-desc">${weak.length} items to fix</span></span>
+        </button>
+        <button class="practice-option review-tab ${filter === "mastered" ? "active-tab" : ""}" data-filter="mastered">
+          <span class="p-icon">✅</span>
+          <span><span class="p-title">Mastered</span><span class="p-desc">${mastered.length} items you know</span></span>
+        </button>
+        <button class="practice-option review-tab ${filter === "all" ? "active-tab" : ""}" data-filter="all">
+          <span class="p-icon">📋</span>
+          <span><span class="p-title">All practiced</span><span class="p-desc">${totalCount} total items</span></span>
+        </button>
+      </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:4px">${titleMap[filter]}</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">${descMap[filter]}</p>
+        ${sortedList.length === 0 ? `<p style="color:var(--gray-text);padding:20px 0;text-align:center">Nothing here yet — ${filter === "weak" ? "great job, no weak spots!" : "practice more to build this list."}</p>` : `
+        <ul class="weak-list" style="max-height:400px;overflow-y:auto">
+          ${sortedList.slice(0, 60).map(it => `
+            <li>
+              <span>
+                <b>${it.label}</b>${it.meaning ? ` — ${it.meaning}` : ""}
+                ${it.example ? `<br><span style="font-size:12px;color:var(--gray-text)">“${it.example}”</span>` : ""}
+              </span>
+              <span style="text-align:right;white-space:nowrap">
+                <span class="${it.acc >= 70 ? "" : "weak-count"}" style="${it.acc >= 70 ? "color:var(--green-dark);font-weight:800" : ""}">${it.correct}✓ ${it.wrong}✗</span><br>
+                <span style="font-size:12px;color:var(--gray-text)">${it.acc}% · every ${it.interval}d</span>
+              </span>
+            </li>`).join("")}
+        </ul>`}
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+          ${weak.length > 0 ? `<button class="btn-start" id="btn-practice-weak" style="background:var(--red);color:#fff;flex:1;min-width:140px">Practice ${weak.length} weak</button>` : ""}
+          ${mastered.length > 0 ? `<button class="btn-start" id="btn-practice-mastered" style="background:var(--green);color:#fff;flex:1;min-width:140px">Re-test ${mastered.length} mastered</button>` : ""}
+          ${filter === "all" && practiced.length > 0 ? `<button class="btn-start" id="btn-practice-all" style="background:var(--blue);color:#fff;flex:1;min-width:140px">Practice all</button>` : ""}
+        </div>
+      </div>`;
+
+    main.querySelectorAll(".review-tab").forEach(b => {
+      b.addEventListener("click", () => viewReview(b.dataset.filter));
+    });
+    const btnWeak = document.getElementById("btn-practice-weak");
+    if (btnWeak) btnWeak.addEventListener("click", () => startSession(Games.buildReview(15), false));
+    const btnM = document.getElementById("btn-practice-mastered");
+    if (btnM) btnM.addEventListener("click", () => {
+      // re-test mastered: build questions from mastered item ids
+      const qs = buildPracticeFromIds(mastered.map(x => x.id));
+      if (qs.length) startSession(qs, false); else alert("Not enough mastered items yet.");
+    });
+    const btnAll = document.getElementById("btn-practice-all");
+    if (btnAll) btnAll.addEventListener("click", () => {
+      const qs = buildPracticeFromIds(Games.shuffle(practiced.map(x => x.id)).slice(0, 15));
+      if (qs.length) startSession(qs, false);
+    });
+  }
+
+  // build questions for a specific set of item ids
+  function buildPracticeFromIds(ids) {
+    const qs = [];
+    const pools = {
+      phrasal: window.PHRASAL_VERBS, tech: window.TECH_VOCAB, connectors: window.CONNECTORS,
+      grammar: window.GRAMMAR, ff: window.FALSE_FRIENDS, idioms: window.IDIOMS,
+      collocations: window.COLLOCATIONS, email: window.BUSINESS_EMAIL, listening: window.LISTENING
+    };
+    ids.slice(0, 15).forEach(id => {
+      // find which pool it's in
+      for (const [key, pool] of Object.entries(pools)) {
+        const item = pool.find(x => x.id === id);
+        if (!item) continue;
+        if (key === "grammar") qs.push(Games.qGrammar(item));
+        else if (key === "ff") qs.push(Games.qFalseFriendMeaning(item));
+        else if (key === "idioms") qs.push(Games.qIdiomMeaning(item));
+        else if (key === "collocations") qs.push(Games.qCollocation(item));
+        else if (key === "email") qs.push(Games.qEmailPhrase(item));
+        else if (key === "listening") qs.push(Games.qListening ? Games.qListening(item) : Games.qMeaning(item, "listening"));
+        else qs.push(Games.qMeaning(item, key));
+        break;
+      }
+    });
+    return qs;
+  }
+
+  function viewSounds() {
+    main.innerHTML = `
+      <div class="section-title">🔊 Sounds & Pronunciation</div>
+      <div class="daily-card" id="sounds-daily" style="background:linear-gradient(135deg,#1cb0f6,#1899d6);cursor:pointer">
+        <h2>Ear Training</h2>
+        <p>10 exercises: minimal pairs, vowel sounds, letter rules, odd-one-out. Hear the difference.</p>
+        <button class="btn-start">Start training</button>
+      </div>
+
+      ${Pron.soundChartHTML()}
+
+      <div class="card" style="margin-top:16px">
+        <div style="font-weight:800;margin-bottom:8px">🎯 The 3 hardest for Spanish speakers</div>
+        <ol style="padding-left:20px;line-height:2;font-size:14px">
+          <li><b>/ʌ/ (but, cup, sun)</b> — suena a 'a' de casa, NO a 'u'. Practica: <i>but, cut, gut, hut, nut</i>.</li>
+          <li><b>/æ/ (cat, bad, man)</b> — la 'a' más americana. Boca MUY abierta. Practica: <i>cat, bat, hat, mat, sat</i>.</li>
+          <li><b>/ɪ/ vs /iː/ (ship vs sheep)</b> — corta/relajada vs larga/tensa. Practica pares: <i>ship/sheep, live/leave, bit/beat</i>.</li>
+        </ol>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div style="font-weight:800;margin-bottom:8px">📖 Letter rules (same letter, different sound)</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">Position rules: the same letter sounds different depending on where it is. Tap 🔊 to hear every example.</p>
+        <ul class="weak-list">
+          ${(window.PRON.letterRules || []).map(r => {
+            const ex = r.examples || r.examples_long || r.examples_short || r.examples_cute ||
+                       r.examples_blue || r.examples_t || r.examples_d || r.examples_id ||
+                       r.examples_au || r.examples_ow || ["example"];
+            return `
+            <li style="flex-direction:column;align-items:flex-start;gap:4px">
+              <span><b>${r.letter}</b> ${r.when} → <b>${r.sound}</b> · ${r.es}</span>
+              <span style="font-size:13px;color:var(--gray-text)">Examples: ${ex.slice(0, 4).join(", ")}
+                <button class="btn-play-line" data-say="${ex.join(", ")}" style="margin-left:6px">🔊 all</button>
+              </span>
+              ${r.trap ? `<span style="font-size:12px;color:var(--red)">⚠️ ${r.trap}</span>` : ""}
+            </li>`;
+          }).join("")}
+        </ul>
+      </div>
+    `;
+    document.getElementById("sounds-daily").addEventListener("click", () => {
+      startSession(Pron.buildPronunciation(10), false);
+    });
+
+    // sound chart category filters
+    const grid = document.getElementById("sound-grid");
+    const minGrid = document.getElementById("sound-minimal-grid");
+    main.querySelectorAll(".sound-filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        main.querySelectorAll(".sound-filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const cat = btn.dataset.cat;
+        if (cat === "minimal") {
+          grid.classList.add("hidden");
+          minGrid.classList.remove("hidden");
+        } else {
+          minGrid.classList.add("hidden");
+          grid.classList.remove("hidden");
+          grid.querySelectorAll(".sound-card").forEach(card => {
+            const ipa = card.dataset.ipa || "";
+            const isVowel = (window.PRON.vowelMap || []).some(m => m.eng === ipa);
+            const isConsonant = (window.PRON.consonants || []).some(m => m.ipa === ipa);
+            if (cat === "all") card.style.display = "";
+            else if (cat === "vowel") card.style.display = isVowel ? "" : "none";
+            else if (cat === "consonant") card.style.display = isConsonant ? "" : "none";
+          });
+        }
+      });
+    });
+
+    // every data-say button (sound cards, letter rules) — commas => word-by-word
+    main.querySelectorAll("[data-say]").forEach(b => {
+      b.addEventListener("click", () => {
+        const t = b.dataset.say;
+        if (t.includes(",")) Speech.speakExamples(t);
+        else Speech.speak(t);
+      });
+    });
+  }
+
+  function viewExams() {
+    const history = JSON.parse(localStorage.getItem("englishCoach.examHistory") || "[]");
+    main.innerHTML = `
+      <div class="section-title">Exams</div>
+      <p style="color:var(--gray-text);margin-bottom:16px;font-size:14px">Timed tests with deferred feedback — no hints, no explanations until the end. Pass to earn your certificate.</p>
+      <div class="practice-grid">
+        ${(window.EXAMS || []).map(ex => {
+          const last = history.filter(h => h.id === ex.id).pop();
+          return `
+          <button class="practice-option" data-exam="${ex.id}">
+            <span class="p-icon">${ex.icon}</span>
+            <span>
+              <span class="p-title">${ex.title}</span>
+              <span class="p-desc">${ex.count} questions · ${ex.minutes} min · pass: ${ex.pass}</span>
+              ${last ? `<span class="p-desc" style="color:${last.passed ? "var(--green)" : "var(--red)"}">Last: ${last.score}/${last.total} ${last.passed ? "✅" : "❌"}</span>` : ""}
+            </span>
+          </button>`;
+        }).join("")}
+      </div>
+      ${history.length > 0 ? `
+      <div class="card" style="margin-top:16px">
+        <div style="font-weight:800;margin-bottom:12px">📜 Exam history</div>
+        <ul class="weak-list">
+          ${history.slice(-10).reverse().map(h => `
+            <li>
+              <span>${h.icon || "📝"} ${h.title}</span>
+              <span style="color:${h.passed ? "var(--green-dark)" : "var(--red-dark)"};font-weight:800">${h.score}/${h.total} ${h.passed ? "✅" : "❌"}</span>
+            </li>`).join("")}
+        </ul>
+      </div>` : ""}
+    `;
+    main.querySelectorAll("[data-exam]").forEach(b => {
+      b.addEventListener("click", () => {
+        const exam = (window.EXAMS || []).find(e => e.id === b.dataset.exam);
+        if (!exam) return;
+        if (confirm(`Start "${exam.title}"?\n\n${exam.count} questions · ${exam.minutes} minutes\nPass score: ${exam.pass}/${exam.count}\n\nTimer starts immediately. No feedback until the end.`)) {
+          startSession(Games.buildExam(exam.id), false, { isExam: true, exam });
+        }
+      });
+    });
+  }
+
+  function viewStats() {
+    const data = Storage.load();
+    const stats = data.itemStats || {};
+    const totalAnswers = Object.values(stats).reduce((a, s) => a + s.correct + s.wrong, 0);
+    const totalCorrect = Object.values(stats).reduce((a, s) => a + s.correct, 0);
+    const acc = totalAnswers ? Math.round((totalCorrect / totalAnswers) * 100) : 0;
+    main.innerHTML = `
+      <div class="section-title">Your stats</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">${data.xp || 0}</div><div class="stat-label">Total XP</div></div>
+        <div class="stat-card"><div class="stat-value">🔥 ${data.streak || 0}</div><div class="stat-label">Day streak</div></div>
+        <div class="stat-card"><div class="stat-value">${data.lessonsCompleted || 0}</div><div class="stat-label">Lessons done</div></div>
+        <div class="stat-card"><div class="stat-value">${data.practicedCount || 0}</div><div class="stat-label">Practice sessions</div></div>
+        <div class="stat-card"><div class="stat-value">${totalAnswers}</div><div class="stat-label">Total answers</div></div>
+        <div class="stat-card"><div class="stat-value">${acc}%</div><div class="stat-label">Accuracy</div></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:12px">Content loaded</div>
+        <ul class="weak-list">
+          <li><span>Grammar exercises</span><span>${window.GRAMMAR.length}</span></li>
+          <li><span>False friends</span><span>${window.FALSE_FRIENDS.length}</span></li>
+          <li><span>Phrasal verbs</span><span>${window.PHRASAL_VERBS.length}</span></li>
+          <li><span>Connectors</span><span>${window.CONNECTORS.length}</span></li>
+          <li><span>Tech vocabulary</span><span>${window.TECH_VOCAB.length}</span></li>
+          <li><span>Meeting dialogues</span><span>${window.MEETINGS.length}</span></li>
+          <li><span>Listening phrases</span><span>${window.LISTENING.length}</span></li>
+          <li><span>Interview questions</span><span>${window.INTERVIEW.length}</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">💾 Sync your progress</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.5">
+          Progress is saved per-browser. To move it between phone and PC:
+          <b>Export</b> a file on one device, then <b>Import</b> it on the other.
+          For <b>automatic</b> sync, connect GitHub below.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button class="btn-check" id="btn-export" style="background:var(--blue);max-width:200px;flex:1">⬇️ Export progress</button>
+          <button class="btn-check" id="btn-import" style="background:var(--green);max-width:200px;flex:1">⬆️ Import progress</button>
+        </div>
+        <input type="file" id="import-file" accept=".json" style="display:none">
+      </div>
+      ${CloudSync.syncCardHTML()}
+      <div class="card text-center">
+        <button class="btn-check" id="btn-reset" style="background:var(--red);max-width:240px;margin:0 auto">Reset progress</button>
+      </div>
+    `;
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (confirm("Reset all XP, streak and stats?")) {
+        Storage.reset();
+        refreshHeader();
+        viewStats();
+      }
+    });
+
+    // Export: download all progress as JSON
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const data = Storage.load();
+      const placement = localStorage.getItem("englishCoach.lastPlacement");
+      const examHistory = localStorage.getItem("englishCoach.examHistory");
+      const theme = localStorage.getItem("englishCoach.theme");
+      const payload = {
+        app: "english-coach",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        progress: data,
+        placement: placement ? JSON.parse(placement) : null,
+        examHistory: examHistory ? JSON.parse(examHistory) : [],
+        theme: theme || "light"
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "english-coach-progress-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import: load progress from a JSON file
+    document.getElementById("btn-import").addEventListener("click", () => {
+      document.getElementById("import-file").click();
+    });
+    document.getElementById("import-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const payload = JSON.parse(reader.result);
+          if (payload.app !== "english-coach" || !payload.progress) {
+            alert("This doesn't look like a valid English Coach progress file.");
+            return;
+          }
+          if (!confirm("Import progress? This will REPLACE your current progress on this device.")) return;
+          localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
+          if (payload.placement) localStorage.setItem("englishCoach.lastPlacement", JSON.stringify(payload.placement));
+          if (payload.examHistory) localStorage.setItem("englishCoach.examHistory", JSON.stringify(payload.examHistory));
+          if (payload.theme) localStorage.setItem("englishCoach.theme", payload.theme);
+          applyTheme();
+          refreshHeader();
+          alert("Progress imported! XP: " + (payload.progress.xp || 0) + " · Streak: " + (payload.progress.streak || 0));
+          viewStats();
+        } catch (err) {
+          alert("Could not read the file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ""; // allow re-importing same file
+    });
+
+    // bind cloud sync card (GitHub Gist)
+    CloudSync.bindSyncCard();
+  }
+
+  // ---------- session runner ----------
+  let examTimer = null;
+
+  function startSession(questions, isDaily, opts) {
+    if (!questions || questions.length === 0) return;
+    const isExam = !!(opts && opts.isExam);
+    session = {
+      questions, idx: 0, correct: 0, xp: 0,
+      isDaily: !!isDaily, answerState: null, wrongItems: [],
+      isPlacement: !!(opts && opts.isPlacement),
+      isExam,
+      exam: opts && opts.exam ? opts.exam : null,
+      examAnswers: []
+    };
+    overlay.classList.remove("hidden");
+    if (isExam && session.exam) {
+      startExamTimer(session.exam.minutes);
+    } else {
+      heartsEl.textContent = "⭐ 0";
+    }
+    renderCurrent();
+  }
+
+  function startExamTimer(minutes) {
+    clearInterval(examTimer);
+    let remaining = minutes * 60;
+    const tick = () => {
+      if (!session || !session.isExam) { clearInterval(examTimer); return; }
+      const m = Math.floor(remaining / 60);
+      const s = remaining % 60;
+      heartsEl.innerHTML = `<span style="color:${remaining < 60 ? "var(--red)" : "var(--blue)"}">⏱ ${m}:${String(s).padStart(2, "0")}</span>`;
+      if (remaining <= 0) {
+        clearInterval(examTimer);
+        // time's up — finish with whatever was answered
+        finishSession();
+        return;
+      }
+      remaining--;
+    };
+    tick();
+    examTimer = setInterval(tick, 1000);
+  }
+
+  function setFooter(mode, opts) {
+    opts = opts || {};
+    let html = "";
+    if (mode === "check") {
+      html = `<button class="btn-check" id="btn-check" ${opts.disabled ? "disabled" : ""}>Check</button>`;
+    } else if (mode === "continue") {
+      html = `<button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || "Continue"}</button>`;
+    } else if (mode === "feedback-continue") {
+      html = `
+        <div class="feedback">${opts.feedbackHtml}</div>
+        <button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">Continue</button>`;
+    }
+    sessionFooter.className = "session-footer" + (opts.footerClass ? " " + opts.footerClass : "");
+    sessionFooter.innerHTML = html;
+  }
+
+  function renderCurrent() {
+    const q = session.questions[session.idx];
+    progressFill.style.width = (session.idx / session.questions.length) * 100 + "%";
+    heartsEl.textContent = `⭐ ${session.correct}`;
+    session.answerState = null;
+
+    Games.render(q, sessionBody, (ready) => {
+      session.answerState = ready;
+
+      if (ready.noFeedback) {
+        setFooter("continue", { label: "Got it →" });
+        return;
+      }
+      if (ready.isInterview) {
+        setFooter("continue", { label: "Next →" });
+        return;
+      }
+      if (ready.isMatch) {
+        setFooter("check", { disabled: true });
+        const poll = setInterval(() => {
+          if (!session) return clearInterval(poll);
+          const btn = document.getElementById("btn-check");
+          if (!btn) return clearInterval(poll);
+          if (ready.isAnswered()) {
+            btn.disabled = false;
+            clearInterval(poll);
+          }
+        }, 200);
+        return;
+      }
+      const needsInput = !!ready.input;
+      setFooter("check", { disabled: needsInput });
+      if (needsInput) {
+        ready.input.addEventListener("input", () => {
+          const btn = document.getElementById("btn-check");
+          if (btn) btn.disabled = !ready.isAnswered();
+        });
+        ready.input.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            const btn = document.getElementById("btn-check");
+            if (btn && !btn.disabled) doCheck();
+          }
+        });
+        setTimeout(() => ready.input.focus(), 100);
+      }
+    });
+  }
+
+  function doCheck() {
+    if (!session) return;
+    const q = session.questions[session.idx];
+    const ready = session.answerState;
+    if (!ready) return;
+    let result;
+    if (ready.check) result = ready.check();
+    else if (typeof ready.correct === "boolean") result = { correct: ready.correct, answerText: ready.answerText };
+    else return;
+
+    sessionBody.querySelectorAll("button").forEach(b => {
+      if (!b.classList.contains("btn-play-line")) b.disabled = true;
+    });
+    if (ready.input) ready.input.disabled = true;
+
+    if (ready.selected !== undefined && q.options) {
+      sessionBody.querySelectorAll(".mc-option").forEach((el, i) => {
+        if (q.options[i] && q.options[i].correct) el.classList.add("correct");
+        else if (i === ready.selected) el.classList.add("wrong");
+      });
+    }
+    if (ready.input) ready.input.classList.add(result.correct ? "correct" : "wrong");
+
+    if (result.correct) {
+      session.correct++;
+      session.xp += 10;
+    }
+    if (q.itemId && !String(q.itemId).startsWith("match-")) {
+      Storage.recordAnswer(q.itemId, result.correct);
+    }
+
+    // EXAM MODE: record answer, show NO feedback, advance automatically
+    if (session.isExam) {
+      session.examAnswers.push({
+        prompt: q.prompt || q.sentence || q.text || "",
+        chosen: ready.selected !== undefined && q.options ? q.options[ready.selected].text : (ready.input ? ready.input.value : ""),
+        correct: result.correct,
+        answerText: result.answerText || q.answer || "",
+        cat: q._examCat || ""
+      });
+      if (result.correct) Sfx.tick(); // subtle tick, no reveal
+      setFooter("continue", { label: session.idx + 1 >= session.questions.length ? "Finish exam" : "Next →" });
+      return;
+    }
+
+    // normal mode: track wrong items for the end summary
+    if (!result.correct) {
+      Sfx.wrong();
+      session.wrongItems.push({
+        prompt: q.prompt || q.sentence || q.text || "",
+        answer: result.answerText || q.answer || ""
+      });
+    } else {
+      Sfx.correct();
+    }
+
+    const feedbackHtml = result.correct
+      ? `<span class="correct-msg">✅ Correct!</span>${result.answerText ? `<span class="solution">${result.answerText}</span>` : ""}`
+      : `<span class="wrong-msg">❌ Not quite</span>${result.answerText ? `<span class="solution">${result.answerText}</span>` : ""}`;
+
+    setFooter("feedback-continue", {
+      feedbackHtml,
+      wrong: !result.correct,
+      footerClass: result.correct ? "correct" : "wrong"
+    });
+  }
+
+  function doContinue() {
+    if (!session) return;
+    session.idx++;
+    if (session.idx >= session.questions.length) finishSession();
+    else renderCurrent();
+  }
+
+  function finishSession() {
+    progressFill.style.width = "100%";
+    const bonus = session.correct === session.questions.length ? 15 : 0;
+    const earned = session.xp + bonus;
+    const wasStreakBefore = Storage.load().streak;
+    Storage.completeSession(earned, session.isDaily);
+    refreshHeader();
+    const newStreak = Storage.load().streak;
+    if (newStreak > wasStreakBefore && newStreak > 1) Sfx.streak();
+    else Sfx.finish();
+
+    const total = session.questions.length;
+    const c = session.correct;
+
+    // EXAM RESULT: certificate + breakdown
+    if (session.isExam && session.exam) {
+      clearInterval(examTimer);
+      const exam = session.exam;
+      const result = Games.examResult(c, total, exam.pass);
+      // save to history
+      const history = JSON.parse(localStorage.getItem("englishCoach.examHistory") || "[]");
+      history.push({
+        id: exam.id, title: exam.title, icon: exam.icon,
+        score: c, total, passed: result.passed, pct: result.pct, grade: result.grade,
+        date: new Date().toLocaleDateString()
+      });
+      localStorage.setItem("englishCoach.examHistory", JSON.stringify(history.slice(-30)));
+
+      // category breakdown
+      const byCat = {};
+      (session.examAnswers || []).forEach(a => {
+        const cat = a.cat || "other";
+        if (!byCat[cat]) byCat[cat] = { correct: 0, total: 0 };
+        byCat[cat].total++;
+        if (a.correct) byCat[cat].correct++;
+      });
+      const catHtml = Object.entries(byCat).map(([cat, v]) => {
+        const pct = Math.round((v.correct / v.total) * 100);
+        return `<li>
+          <span>${cat.replace(/-/g, " ")}</span>
+          <span style="color:${pct >= 70 ? "var(--green-dark)" : pct >= 50 ? "var(--orange)" : "var(--red)"};font-weight:800">${v.correct}/${v.total} (${pct}%)</span>
+        </li>`;
+      }).join("");
+
+      const wrongReview = (session.examAnswers || []).filter(a => !a.correct).slice(0, 20);
+
+      sessionBody.innerHTML = `
+        <div class="result-screen">
+          <div class="result-emoji">${result.passed ? "🎓" : "📖"}</div>
+          <div class="result-title">${result.passed ? "Exam passed!" : "Not quite — keep studying"}</div>
+          <div class="result-sub">${exam.title} · ${new Date().toLocaleDateString()}</div>
+          <div style="margin:16px 0">
+            <div style="display:inline-block;background:${result.passed ? "var(--green)" : "var(--red)"};color:#fff;border-radius:16px;padding:12px 28px;font-size:28px;font-weight:900">${result.grade}</div>
+            <div style="margin-top:10px;font-size:18px;font-weight:800">${c}/${total} correct (${result.pct}%)</div>
+            <div style="font-size:14px;color:var(--gray-text);margin-top:4px">Pass score: ${exam.pass}/${total}</div>
+          </div>
+          <div class="card" style="text-align:left;margin:16px 0">
+            <div style="font-weight:800;margin-bottom:8px;color:var(--blue-dark)">📊 Breakdown by category</div>
+            <ul class="weak-list">${catHtml}</ul>
+          </div>
+          ${wrongReview.length > 0 ? `
+          <div class="card" style="text-align:left;margin:16px 0;max-height:200px;overflow-y:auto">
+            <div style="font-weight:800;margin-bottom:8px;color:var(--red-dark)">📝 Review these ${wrongReview.length}:</div>
+            <ul class="weak-list">
+              ${wrongReview.map(w => `<li><span style="font-size:13px">${w.prompt}</span><span class="weak-count" style="font-size:12px">${w.answerText}</span></li>`).join("")}
+            </ul>
+          </div>` : ""}
+          <button class="btn-result" id="btn-done">Continue</button>
+        </div>`;
+      setFooter("none");
+      if (result.passed) Sfx.finish(); else Sfx.wrong();
+      document.getElementById("btn-done").addEventListener("click", closeSession);
+      return;
+    }
+
+    if (session.isPlacement) {
+      const result = Games.placementResult(c, total);
+      const dateStr = new Date().toLocaleDateString();
+      localStorage.setItem("englishCoach.lastPlacement", JSON.stringify({
+        level: result.level, label: result.label, advice: result.advice,
+        score: c, total, date: dateStr
+      }));
+      sessionBody.innerHTML = `
+        <div class="result-screen">
+          <div class="result-emoji">📊</div>
+          <div class="result-title">Your estimated level</div>
+          <div style="font-size:56px;font-weight:900;color:var(--green);margin:12px 0">${result.level}</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:8px">${result.label}</div>
+          <div class="result-sub">You scored ${c} out of ${total}</div>
+          <div class="card" style="text-align:left;margin:20px 0">
+            <div style="font-weight:800;margin-bottom:8px;color:var(--blue-dark)">📋 Your study plan</div>
+            <p style="line-height:1.6;font-size:14px">${result.advice}</p>
+          </div>
+          <button class="btn-result" id="btn-done">Continue</button>
+        </div>`;
+      setFooter("none");
+      document.getElementById("btn-done").addEventListener("click", closeSession);
+      return;
+    }
+
+    const emoji = c === total ? "🏆" : c >= total * 0.7 ? "🌟" : c >= total * 0.4 ? "👍" : "💪";
+    const title = c === total ? "Perfect!" : c >= total * 0.7 ? "Great job!" : c >= total * 0.4 ? "Good effort!" : "Keep practicing!";
+    const wrongHtml = session.wrongItems.length > 0
+      ? `<div class="card" style="text-align:left;margin:16px 0;max-height:180px;overflow-y:auto">
+          <div style="font-weight:800;margin-bottom:8px;color:var(--red-dark)">📝 Review these ${session.wrongItems.length}:</div>
+          <ul class="weak-list">${session.wrongItems.map(w => `<li><span>${w.prompt}</span><span class="weak-count">${w.answer}</span></li>`).join("")}</ul>
+        </div>`
+      : "";
+    sessionBody.innerHTML = `
+      <div class="result-screen">
+        <div class="result-emoji">${emoji}</div>
+        <div class="result-title">${title}</div>
+        <div class="result-sub">You got ${c} out of ${total} correct${bonus ? " · +15 perfect bonus" : ""}</div>
+        <div class="result-xp">+${earned} XP</div>
+        ${wrongHtml}
+        <button class="btn-result" id="btn-done">Continue</button>
+      </div>`;
+    setFooter("none");
+    document.getElementById("btn-done").addEventListener("click", closeSession);
+  }
+
+  function closeSession() {
+    clearInterval(examTimer);
+    overlay.classList.add("hidden");
+    session = null;
+    refreshHeader();
+    CloudSync.autoSync(); // fire-and-forget push to GitHub Gist
+    const active = document.querySelector(".nav-btn.active");
+    navigate(active ? active.dataset.view : "home");
+  }
+
+  // footer event delegation
+  sessionFooter.addEventListener("click", e => {
+    if (e.target.id === "btn-check") doCheck();
+    if (e.target.id === "btn-continue") doContinue();
+  });
+
+  document.getElementById("btn-close-session").addEventListener("click", () => {
+    if (confirm("Quit this session?")) closeSession();
+  });
+
+  // ---------- keyboard shortcuts ----------
+  document.addEventListener("keydown", e => {
+    // ignore if typing in an input (except Enter handled by input listener)
+    const inInput = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA";
+    if (overlay.classList.contains("hidden")) return;
+
+    // Enter: check or continue (works even in inputs via bubbling, but input handles its own)
+    if (e.key === "Enter" && !inInput) {
+      const check = document.getElementById("btn-check");
+      const cont = document.getElementById("btn-continue");
+      if (cont && !cont.classList.contains("hidden")) {
+        cont.click();
+        e.preventDefault();
+      } else if (check && !check.classList.contains("hidden") && !check.disabled) {
+        check.click();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // 1-4: pick MC option
+    if (/^[1-4]$/.test(e.key) && !inInput) {
+      const opts = sessionBody.querySelectorAll(".mc-option");
+      const idx = parseInt(e.key, 10) - 1;
+      if (opts[idx] && !opts[idx].disabled) {
+        opts[idx].click();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Space: replay audio for listening questions
+    if (e.key === " " && !inInput && session) {
+      const q = session.questions[session.idx];
+      if (q && (q.type === "listen-mc" || q.type === "listen-type")) {
+        Speech.speak(q.text);
+        e.preventDefault();
+      }
+    }
+  });
+
+  // ---------- navigation ----------
+  function navigate(view) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    if (view === "home") viewHome();
+    else if (view === "lessons") viewLessons();
+    else if (view === "practice") viewPractice();
+    else if (view === "sounds") viewSounds();
+    else if (view === "exams") viewExams();
+    else if (view === "level") viewLevel();
+    else if (view === "review") viewReview();
+    else if (view === "stats") viewStats();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.addEventListener("click", () => navigate(b.dataset.view));
+  });
+
+  // theme toggle
+  const themeBtn = document.getElementById("btn-theme");
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
+  // ---------- boot ----------
+  applyTheme();
+  refreshHeader();
+  navigate("home");
+  // silent cloud sync on load (if token configured)
+  if (CloudSync.isConfigured()) CloudSync.bootSync();
+})();

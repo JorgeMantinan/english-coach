@@ -1,0 +1,466 @@
+// Meeting / work-dialogue scenarios (American tech workplace)
+window.MEETINGS = [
+  {
+    id:"mt01", title:"Daily Standup", minutes:5,
+    context:"Your daily standup. Each person says what they did yesterday, what they'll do today, and any blockers.",
+    lines:[
+      {speaker:"Alex", text:"Morning everyone. Let's do a quick standup. Sarah, want to start?"},
+      {speaker:"Sarah", text:"Sure. Yesterday I finished the login page and fixed the OAuth bug. Today I'm working on the dashboard. No blockers."},
+      {speaker:"You", text:"Yesterday I reviewed the API pull requests and wrote tests for the payment module. Today I'll start the new endpoint. I'm blocked on the staging server access."},
+      {speaker:"Alex", text:"Got it. I'll ping the DevOps team about your access. Anything else?"},
+      {speaker:"Sarah", text:"Just a heads-up: the design review is at 2 PM."},
+      {speaker:"Alex", text:"Thanks. Let's sync up after that. Have a good day, everyone."}
+    ],
+    keyPhrases:["What did you do yesterday?","What are you working on today?","Do you have any blockers?","I'm blocked on...","Heads-up...","Let's sync up after that."],
+    quiz:[
+      {q:"What is Sarah working on today?", options:["The login page","The dashboard","The payment module"], answer:1},
+      {q:"What is the speaker blocked on?", options:["A bug","The staging server access","The design review"], answer:1}
+    ]
+  },
+  {
+    id:"mt02", title:"Sprint Planning", minutes:15,
+    context:"The team plans the next two-week sprint. The product owner presents tickets and the team estimates effort.",
+    lines:[
+      {speaker:"Emma (PO)", text:"Welcome to sprint planning. I pulled the top items from the backlog. First up: the search feature."},
+      {speaker:"You", text:"How much scope are we talking about? Just text search, or also filters?"},
+      {speaker:"Emma (PO)", text:"Text search for now. Filters are a follow-up ticket."},
+      {speaker:"Jake", text:"That sounds like an 8-pointer to me. We need the backend endpoint and the frontend UI."},
+      {speaker:"You", text:"I agree. But we should also include error handling for empty results."},
+      {speaker:"Emma (PO)", text:"Good point. Let me add acceptance criteria for that. Anything else?"},
+      {speaker:"Jake", text:"I'd rather we didn't take on too much. The team is still recovering from last sprint."},
+      {speaker:"Emma (PO)", text:"Understood. Let's keep the sprint light and aim for quality over speed."}
+    ],
+    keyPhrases:["How much scope are we talking about?","I'd rather we didn't...","Let's keep the sprint light.","Quality over speed.","Let me add acceptance criteria."],
+    quiz:[
+      {q:"What is the first feature in the sprint?", options:["Filters","Text search","Error handling"], answer:1},
+      {q:"Why does Jake want to keep the sprint light?", options:["He is on vacation","The team is recovering from last sprint","The PO asked for it"], answer:1}
+    ]
+  },
+  {
+    id:"mt03", title:"Code Review Discussion", minutes:8,
+    context:"Two developers discuss a pull request on a video call or in person.",
+    lines:[
+      {speaker:"Maya", text:"Hey, can you take a look at my pull request when you have a minute?"},
+      {speaker:"You", text:"Sure, I'm reviewing it now. The logic looks solid, but I have a couple of comments."},
+      {speaker:"Maya", text:"Of course. I'm still learning the codebase, so feel free to be picky."},
+      {speaker:"You", text:"This function is doing too much. Can you break it into smaller helpers?"},
+      {speaker:"Maya", text:"Yeah, fair point. I'll refactor it today."},
+      {speaker:"You", text:"Also, we need unit tests for the error path."},
+      {speaker:"Maya", text:"Makes sense. Anything else blocking the merge?"},
+      {speaker:"You", text:"Nope, just those two things. Otherwise it looks great."}
+    ],
+    keyPhrases:["Can you take a look at my pull request?","I have a couple of comments.","Can you break it into smaller helpers?","Anything else blocking the merge?","It looks great."],
+    quiz:[
+      {q:"What is the main feedback on the code?", options:["The function is too long","The tests fail","The naming is wrong"], answer:0},
+      {q:"Is the PR ready to merge after the changes?", options:["Yes","No, it needs a rewrite","We don't know"], answer:0}
+    ]
+  },
+  {
+    id:"mt04", title:"1:1 with your manager", minutes:10,
+    context:"Your weekly one-on-one with your manager. You discuss progress, blockers, and career growth.",
+    lines:[
+      {speaker:"Manager", text:"Hey! How's the week going?"},
+      {speaker:"You", text:"Pretty good. I finished the migration and the staging tests passed."},
+      {speaker:"Manager", text:"Nice work. Any blockers I should know about?"},
+      {speaker:"You", text:"Not really. I'm waiting on design assets for the new page, but it's not urgent."},
+      {speaker:"Manager", text:"Okay, I'll follow up with design. How do you feel about the workload?"},
+      {speaker:"You", text:"It's manageable, but the meetings on Tuesdays and Thursdays are a lot."},
+      {speaker:"Manager", text:"I hear you. Let me see if we can move some of those to async updates."},
+      {speaker:"You", text:"That would help a lot. Also, I'd like to get more experience with the backend."},
+      {speaker:"Manager", text:"Let's put that in your growth plan. I'll find a ticket for you next sprint."}
+    ],
+    keyPhrases:["How's the week going?","Any blockers I should know about?","How do you feel about the workload?","I'd like to get more experience with...","Let's put that in your growth plan."],
+    quiz:[
+      {q:"What is the speaker waiting on?", options:["A code review","Design assets","A server upgrade"], answer:1},
+      {q:"What do they want more experience with?", options:["The frontend","The backend","DevOps"], answer:1}
+    ]
+  },
+  {
+    id:"mt05", title:"Incident / Outage Discussion", minutes:12,
+    context:"Production is down. The team is on an emergency call figuring out what happened and how to fix it.",
+    lines:[
+      {speaker:"Lead", text:"Okay team, we have a P1. The API is returning 500s for all users."},
+      {speaker:"You", text:"I'm checking the logs now. The errors started at 2:14 PM."},
+      {speaker:"DevOps", text:"The deploy went out at 2:10. It's probably related to the new release."},
+      {speaker:"Lead", text:"Can we roll back to the previous version?"},
+      {speaker:"DevOps", text:"I'm on it. Rollback will take about five minutes."},
+      {speaker:"You", text:"Found it. The migration dropped a column the app still uses."},
+      {speaker:"Lead", text:"Good catch. Let's restore the column first, then roll back if needed."},
+      {speaker:"You", text:"The column is back and the errors are gone."},
+      {speaker:"Lead", text:"Great work, everyone. Let's do a post-mortem tomorrow morning."}
+    ],
+    keyPhrases:["We have a P1.","Can we roll back?","I'm on it.","Good catch.","Let's do a post-mortem."],
+    quiz:[
+      {q:"What caused the outage?", options:["A bad deploy that dropped a column","A DDoS attack","A database backup"], answer:0},
+      {q:"What will they do tomorrow?", options:["Ship a new feature","Do a post-mortem","Fire someone"], answer:1}
+    ]
+  },
+  {
+    id:"mt06", title:"Design Review", minutes:10,
+    context:"You're reviewing a UI design with the product designer. You give feedback and discuss feasibility.",
+    lines:[
+      {speaker:"Designer", text:"Here's the mockup for the new settings page. What do you think?"},
+      {speaker:"You", text:"It looks clean. One question: is this dark mode toggle necessary in v1?"},
+      {speaker:"Designer", text:"It's a nice-to-have. The users have been asking for it."},
+      {speaker:"You", text:"We can do it, but it'll add two days to the estimate."},
+      {speaker:"Designer", text:"That's okay. What about the responsive layout for mobile?"},
+      {speaker:"You", text:"Doable. The table will need to become cards on small screens."},
+      {speaker:"Designer", text:"Already in the mockups. Check the second frame."},
+      {speaker:"You", text:"Perfect. I'll start on it after the current sprint."}
+    ],
+    keyPhrases:["What do you think?","Is this necessary in v1?","It'll add two days to the estimate.","Doable.","I'll start on it after..."],
+    quiz:[
+      {q:"What adds two days to the estimate?", options:["Dark mode","Mobile layout","The settings page"], answer:0},
+      {q:"When will the developer start?", options:["Now","After the current sprint","Next year"], answer:1}
+    ]
+  },
+  {
+    id:"mt07", title:"Interviewing a Candidate", minutes:12,
+    context:"You're in a technical interview panel. You ask the candidate about their experience and a coding problem.",
+    lines:[
+      {speaker:"Candidate", text:"Hi, thanks for having me."},
+      {speaker:"You", text:"Welcome! To start, can you walk me through your background?"},
+      {speaker:"Candidate", text:"Sure. I've been a backend developer for four years, mostly with Node.js and PostgreSQL."},
+      {speaker:"You", text:"Great. Let's do a coding exercise. Given an array of integers, find the two numbers that sum to a target."},
+      {speaker:"Candidate", text:"I'd use a hash map to store the complements. That gives us O(n) time."},
+      {speaker:"You", text:"Nice approach. How would you handle duplicate numbers?"},
+      {speaker:"Candidate", text:"The map handles it naturally because we check before inserting."},
+      {speaker:"You", text:"Exactly. Do you have any questions for us?"},
+      {speaker:"Candidate", text:"Yes. How does the team handle code reviews and on-call?"}
+    ],
+    keyPhrases:["Can you walk me through your background?","Let's do a coding exercise.","Nice approach.","Do you have any questions for us?"],
+    quiz:[
+      {q:"What is the candidate's main stack?", options:["Java and MySQL","Node.js and PostgreSQL","Python and MongoDB"], answer:1},
+      {q:"What data structure does the candidate use?", options:["A hash map","A binary tree","A stack"], answer:0}
+    ]
+  },
+  {
+    id:"mt08", title:"Talking about a Bug", minutes:6,
+    context:"You found a bug in production. You explain it to a teammate on Slack or in person.",
+    lines:[
+      {speaker:"You", text:"Hey, can you help me with something? I found a bug in the checkout flow."},
+      {speaker:"Teammate", text:"Sure, what's happening?"},
+      {speaker:"You", text:"When the user applies a coupon and then removes it, the total doesn't update."},
+      {speaker:"Teammate", text:"Hmm, that sounds like a state management issue. Does it happen every time?"},
+      {speaker:"You", text:"Only if you apply and remove the coupon quickly. If you wait a second, it works."},
+      {speaker:"Teammate", text:"Classic race condition. The update request is still in flight when you remove the coupon."},
+      {speaker:"You", text:"That makes sense. I'll add a debounce and write a test for it."},
+      {speaker:"Teammate", text:"Good plan. Let me know if you need a second pair of eyes."}
+    ],
+    keyPhrases:["Can you help me with something?","What's happening?","Does it happen every time?","That makes sense.","Let me know if you need a second pair of eyes."],
+    quiz:[
+      {q:"When does the bug happen?", options:["Always","When you apply and remove a coupon quickly","Only on mobile"], answer:1},
+      {q:"What is the likely cause?", options:["A race condition","A missing API key","A CSS issue"], answer:0}
+    ]
+  },
+  {
+    id:"mt09", title:"Remote Standup via Slack", minutes:4,
+    context:"You're writing your standup update in Slack because your team is distributed across time zones.",
+    lines:[
+      {speaker:"You", text:"Morning! Standup update: Yesterday I finished the CSV export and fixed the timezone bug in the report. Today I'm starting the PDF export. Blocker: none."},
+      {speaker:"Alex", text:"Nice, the export is looking good. Can you also update the API docs for the new endpoint?"},
+      {speaker:"You", text:"Will do. Should I add examples in curl and JavaScript?"},
+      {speaker:"Alex", text:"Both would be great, thanks!"},
+      {speaker:"Sarah", text:"Also, can you review my PR when you get a chance? It's the one for the notifications."},
+      {speaker:"You", text:"On it after standup."}
+    ],
+    keyPhrases:["Standup update:...","Blocker: none.","Can you also update the API docs?","On it after standup."],
+    quiz:[
+      {q:"What is the speaker working on today?", options:["CSV export","PDF export","Timezone bug"], answer:1},
+      {q:"What does Sarah ask for?", options:["A new feature","A code review","A meeting"], answer:1}
+    ]
+  },
+  {
+    id:"mt10", title:"Retro / Retrospective", minutes:12,
+    context:"End of sprint retrospective. The team discusses what went well and what to improve.",
+    lines:[
+      {speaker:"Facilitator", text:"Let's start the retro. What went well this sprint?"},
+      {speaker:"You", text:"The new CI pipeline saved us a lot of time. Deploys are much faster now."},
+      {speaker:"Jake", text:"Agreed. Also, the code reviews were thorough without being slow."},
+      {speaker:"Facilitator", text:"Great. Now, what didn't go so well?"},
+      {speaker:"You", text:"We had too many meetings on Wednesday. It was hard to get deep work done."},
+      {speaker:"Sarah", text:"The design handoff was late again. That blocked me for a day."},
+      {speaker:"Facilitator", text:"Good points. Action items: we'll block 'no meeting Wednesday' mornings, and I'll talk to design about handoff timing."},
+      {speaker:"You", text:"Sounds good. One more: the staging environment was down twice."},
+      {speaker:"Facilitator", text:"Noted. I'll escalate that to DevOps."}
+    ],
+    keyPhrases:["What went well?","What didn't go so well?","Action items:...","I'll escalate that to...","The handoff was late."],
+    quiz:[
+      {q:"What went well?", options:["The CI pipeline","The design handoff","The staging environment"], answer:0},
+      {q:"What is the action about Wednesday?", options:["No meetings in the morning","Deploy day","Team lunch"], answer:0}
+    ]
+  },
+  {
+    id:"mt11", title:"Explaining a Technical Concept to a Non-Technical Person", minutes:8,
+    context:"A product manager asks you to explain why the feature is taking longer than expected.",
+    lines:[
+      {speaker:"PM", text:"Hey, the client is asking about the timeline for the reports feature. Why is it taking longer than we planned?"},
+      {speaker:"You", text:"Sure. The short version: the data comes from three different systems, and each one formats dates differently."},
+      {speaker:"PM", text:"So we need to convert all of them?"},
+      {speaker:"You", text:"Exactly. We're building a normalization layer so everything speaks the same format. It's extra work, but it prevents bugs later."},
+      {speaker:"PM", text:"Got it. Can you put that in simple terms for the client?"},
+      {speaker:"You", text:"Of course. I'd say: 'We're making sure the reports are accurate by connecting three systems. This takes a bit more time upfront, but saves us headaches down the road.'"},
+      {speaker:"PM", text:"Perfect, I'll use that."}
+    ],
+    keyPhrases:["The short version:...","In simple terms:...","It's extra work, but it prevents bugs later.","Down the road."],
+    quiz:[
+      {q:"Why is the feature taking longer?", options:["The team is understaffed","Three systems format dates differently","The client changed requirements"], answer:1},
+      {q:"What does 'down the road' mean?", options:["On the street","In the future","In the office"], answer:1}
+    ]
+  },
+  {
+    id:"mt12", title:"Asking for Help", minutes:5,
+    context:"You're stuck on a problem and need help from a senior teammate. You reach out on Slack.",
+    lines:[
+      {speaker:"You", text:"Hi Priya, hope you're doing well. I'm stuck on the authentication middleware and was wondering if you had 10 minutes to pair on it?"},
+      {speaker:"Priya", text:"Sure, I'm free after 3 PM. What have you tried so far?"},
+      {speaker:"You", text:"I checked the logs and the token seems valid. But the middleware still returns 401."},
+      {speaker:"Priya", text:"Hmm, check if you're reading the Authorization header correctly. Sometimes the case sensitivity trips people up."},
+      {speaker:"You", text:"That was it! The header was lowercase. Thanks so much."},
+      {speaker:"Priya", text:"No problem. Feel free to ping me anytime you're stuck."}
+    ],
+    keyPhrases:["I'm stuck on...","Was wondering if you had 10 minutes to pair?","What have you tried so far?","Feel free to ping me anytime."],
+    quiz:[
+      {q:"What was the problem?", options:["An expired token","Wrong case in the Authorization header","A missing middleware"], answer:1},
+      {q:"When is Priya free?", options:["Before 3 PM","After 3 PM","Tomorrow"], answer:1}
+    ]
+  },
+  {
+    id:"mt13", title:"Giving a Demo to Stakeholders", minutes:10,
+    context:"You're presenting a new feature to non-technical stakeholders in a demo meeting.",
+    lines:[
+      {speaker:"You", text:"Thanks for joining. Today I'll show you the new reporting dashboard we built."},
+      {speaker:"Stakeholder", text:"Great, we've been waiting for this."},
+      {speaker:"You", text:"Let me share my screen. Here you can see the main metrics: active users, revenue, and churn."},
+      {speaker:"Stakeholder", text:"Can we filter by region?"},
+      {speaker:"You", text:"Yes, just click here and pick a region. The charts update in real time."},
+      {speaker:"Stakeholder", text:"Impressive. What about exporting?"},
+      {speaker:"You", text:"You can export to CSV or PDF right from this button."},
+      {speaker:"Stakeholder", text:"This is exactly what we needed. When can we roll it out to the regional teams?"},
+      {speaker:"You", text:"If everything looks good, we can deploy next Monday."}
+    ],
+    keyPhrases:["Let me share my screen.","The charts update in real time.","This is exactly what we needed.","When can we roll it out?"],
+    quiz:[
+      {q:"What metrics are shown?", options:["Only revenue","Active users, revenue, and churn","Server logs"], answer:1},
+      {q:"When can they deploy?", options:["Next Monday","Today","Next year"], answer:0}
+    ]
+  },
+  {
+    id:"mt14", title:"Negotiating a Deadline", minutes:8,
+    context:"Your manager asks if you can finish a feature by Friday. You need more time and explain why.",
+    lines:[
+      {speaker:"Manager", text:"How's it going with the search feature? Can we ship it by Friday?"},
+      {speaker:"You", text:"I'm making good progress, but Friday is tight. The index optimization is taking longer than expected."},
+      {speaker:"Manager", text:"What would be a more realistic date?"},
+      {speaker:"You", text:"Tuesday would be safer. That gives me time to test the edge cases and write documentation."},
+      {speaker:"Manager", text:"Is there anything I can do to help speed things up?"},
+      {speaker:"You", text:"If someone could handle the code reviews quickly, that would help a lot."},
+      {speaker:"Manager", text:"Done. I'll ask Maya to prioritize your PRs."},
+      {speaker:"You", text:"Thanks. With that, I think Tuesday is solid."}
+    ],
+    keyPhrases:["Friday is tight.","What would be a more realistic date?","That gives me time to...","Is there anything I can do to help?","I think Tuesday is solid."],
+    quiz:[
+      {q:"Why is Friday tight?", options:["The developer is sick","Index optimization is slow","Too many meetings"], answer:1},
+      {q:"What would speed things up?", options:["More meetings","Faster code reviews","A new feature"], answer:1}
+    ]
+  },
+  {
+    id:"mt15", title:"Onboarding Call — First Day", minutes:10,
+    context:"Your first day at a new job. HR and your buddy walk you through tools and processes.",
+    lines:[
+      {speaker:"Buddy", text:"Welcome to the team! How's your first morning going?"},
+      {speaker:"You", text:"Great, thanks! I just got access to Slack and GitHub."},
+      {speaker:"Buddy", text:"Perfect. We use Jira for tickets and Confluence for docs. I'll send you the links."},
+      {speaker:"You", text:"Sounds good. What's the team's communication style like?"},
+      {speaker:"Buddy", text:"We're pretty async. We use Slack for quick questions and save meetings for discussions that need back-and-forth."},
+      {speaker:"You", text:"I like that. And how do code reviews work?"},
+      {speaker:"Buddy", text:"Open a PR, request one review, and wait for CI to pass. If it's urgent, tag me on Slack."},
+      {speaker:"You", text:"Got it. Is there anything I should read first?"},
+      {speaker:"Buddy", text:"The architecture doc in Confluence is a great start. Let's grab coffee later and I'll introduce you to everyone."}
+    ],
+    keyPhrases:["Welcome to the team!","We're pretty async.","Open a PR and request one review.","If it's urgent, tag me on Slack."],
+    quiz:[
+      {q:"What do they use for tickets?", options:["GitHub Issues","Jira","Notion"], answer:1},
+      {q:"What is the team's communication style?", options:["Mostly meetings","Pretty async","Email only"], answer:1}
+    ]
+  },
+  {
+    id:"mt16", title:"Discussing Architecture", minutes:12,
+    context:"Two engineers discuss whether to use microservices or keep the monolith for a new feature.",
+    lines:[
+      {speaker:"You", text:"I've been thinking about the new notification service. Should we build it as a microservice or keep it in the monolith?"},
+      {speaker:"Colleague", text:"What's driving the question? Is it a scaling concern?"},
+      {speaker:"You", text:"Partly. The notification volume will grow fast, and we don't want it to take down the main app."},
+      {speaker:"Colleague", text:"That's fair. But remember, a new service means a new deploy pipeline, new monitoring, and new failure modes."},
+      {speaker:"You", text:"True. What if we extract it later once the volume is real?"},
+      {speaker:"Colleague", text:"I'd start in the monolith behind a feature flag. If it grows, we can extract it cleanly."},
+      {speaker:"You", text:"Makes sense. Less operational overhead for now."},
+      {speaker:"Colleague", text:"Exactly. Optimize for learning first, scale second."}
+    ],
+    keyPhrases:["What's driving the question?","Remember that...","I'd start in the monolith behind a feature flag.","Optimize for learning first, scale second."],
+    quiz:[
+      {q:"What is the concern about microservices?", options:["Too expensive","New deploy pipeline and failure modes","They don't work with Node.js"], answer:1},
+      {q:"What do they decide?", options:["Build a microservice now","Keep it in the monolith behind a feature flag","Cancel the feature"], answer:1}
+    ]
+  },
+  {
+    id:"mt17", title:"Lunch Chat with American Coworkers", minutes:6,
+    context:"Small talk at lunch with American coworkers. Good for practicing everyday conversation.",
+    lines:[
+      {speaker:"Coworker", text:"So, how are you liking the new project so far?"},
+      {speaker:"You", text:"It's been great. The codebase is clean and the team is really helpful."},
+      {speaker:"Coworker", text:"Yeah, the tech lead is strict about code quality. It pays off."},
+      {speaker:"You", text:"Definitely. By the way, are you going to the company picnic next month?"},
+      {speaker:"Coworker", text:"For sure! Last year's was a blast. They had a barbecue and a trivia contest."},
+      {speaker:"You", text:"Sounds fun. I'll sign up."},
+      {speaker:"Coworker", text:"Do it. Oh, have you tried the new coffee machine downstairs? It's amazing."},
+      {speaker:"You", text:"Not yet, I'll check it out after lunch."}
+    ],
+    keyPhrases:["How are you liking...?","It pays off.","By the way,...","For sure!","Sounds fun.","I'll check it out."],
+    quiz:[
+      {q:"What do they like about the tech lead?", options:["His jokes","He's strict about code quality","He buys coffee"], answer:1},
+      {q:"What was last year's picnic like?", options:["Boring","A blast with barbecue and trivia","Cancelled"], answer:1}
+    ]
+  },
+  {
+    id:"mt18", title:"Explaining Why You're Late to a Meeting", minutes:4,
+    context:"You're joining a meeting a few minutes late. You apologize briefly (Americans appreciate a short apology).",
+    lines:[
+      {speaker:"You", text:"Hey, sorry I'm late. My previous meeting ran over."},
+      {speaker:"Host", text:"No worries, we just started. Grab a seat."},
+      {speaker:"You", text:"Thanks. What did I miss?"},
+      {speaker:"Host", text:"We're going over the Q3 goals. Sarah is presenting now."},
+      {speaker:"You", text:"Got it, I'll catch up."},
+      {speaker:"Host", text:"There's a summary in the shared doc if you want to skim it later."}
+    ],
+    keyPhrases:["Sorry I'm late.","My previous meeting ran over.","No worries.","What did I miss?","I'll catch up."],
+    quiz:[
+      {q:"Why is the speaker late?", options:["Traffic","Previous meeting ran over","Overslept"], answer:1},
+      {q:"What does the host offer?", options:["Coffee","A summary in the shared doc","A new seat"], answer:1}
+    ]
+  },
+  {
+    id:"mt19", title:"Negotiating Scope in a Client Call", minutes:10,
+    context:"A client wants extra features without changing the deadline. You need to push back politely.",
+    lines:[
+      {speaker:"Client", text:"We were also hoping to add the reporting dashboard to this release."},
+      {speaker:"You", text:"I understand the value of that. Unfortunately, it wasn't in the original scope, and adding it now would put the current deadline at risk."},
+      {speaker:"Client", text:"How much extra time would it need?"},
+      {speaker:"You", text:"Realistically, about two weeks. We could ship the current scope on time and deliver the dashboard as phase two."},
+      {speaker:"Client", text:"That's longer than we hoped. Could we cut something else instead?"},
+      {speaker:"You", text:"We could look at the notification preferences page — it's lower priority and would free up about a week."},
+      {speaker:"Client", text:"Let me think about that. Can you send a summary by end of day?"},
+      {speaker:"You", text:"Absolutely. I'll email you the options with time estimates."}
+    ],
+    keyPhrases:["I understand the value of that.","Unfortunately, it wasn't in the original scope.","Realistically,...","We could ship... and deliver... as phase two.","I'll email you the options."],
+    quiz:[
+      {q:"What does the client want to add?", options:["A new backend","The reporting dashboard","Notification preferences"], answer:1},
+      {q:"What compromise does the developer suggest?", options:["Cut the deadline","Cut notification preferences","Add a new hire"], answer:1}
+    ]
+  },
+  {
+    id:"mt20", title:"Asking for a Raise or Promotion", minutes:10,
+    context:"A 1:1 with your manager where you discuss career growth and compensation.",
+    lines:[
+      {speaker:"You", text:"Thanks for meeting. I wanted to talk about my growth here. I've been in this role for two years now."},
+      {speaker:"Manager", text:"Of course. What's on your mind?"},
+      {speaker:"You", text:"I've taken on a lot more responsibility — mentoring juniors, owning the payments service, and leading the last two releases. I'd like to discuss a promotion to senior."},
+      {speaker:"Manager", text:"I appreciate you bringing this up. You've definitely grown. What kind of timeline are you thinking?"},
+      {speaker:"You", text:"Ideally by the end of this quarter. I've documented my impact: reduced payment errors by 40% and improved deploy time from 30 to 8 minutes."},
+      {speaker:"Manager", text:"Those are strong results. Let me talk to HR about the process and criteria. Can we revisit in two weeks?"},
+      {speaker:"You", text:"That works. In the meantime, is there anything specific I should focus on to strengthen the case?"},
+      {speaker:"Manager", text:"Just keep doing what you're doing — maybe document your architecture contributions too."}
+    ],
+    keyPhrases:["I'd like to discuss a promotion.","I've taken on a lot more responsibility.","I've documented my impact.","What kind of timeline are you thinking?","Let me talk to HR."],
+    quiz:[
+      {q:"What metric does the speaker mention?", options:["Reduced errors by 40%, deploy from 30 to 8 min","Doubled revenue","Hired 5 people"], answer:0},
+      {q:"When will they revisit?", options:["Next week","In two weeks","End of the year"], answer:1}
+    ]
+  },
+  {
+    id:"mt21", title:"Explaining a Delay to Stakeholders", minutes:8,
+    context:"The release is delayed. You explain why and present a recovery plan.",
+    lines:[
+      {speaker:"Stakeholder", text:"I heard the release might slip. What's going on?"},
+      {speaker:"You", text:"Yes, I want to be transparent. We found a critical data integrity issue in testing yesterday."},
+      {speaker:"Stakeholder", text:"How bad is it?"},
+      {speaker:"You", text:"If we shipped as-is, a small percentage of orders could have incorrect totals. We're fixing it now."},
+      {speaker:"Stakeholder", text:"When can we expect the new date?"},
+      {speaker:"You", text:"We need three more days for the fix and a full regression pass. So next Tuesday instead of Friday."},
+      {speaker:"Stakeholder", text:"That's disappointing but I'd rather ship it right. What do you need from us?"},
+      {speaker:"You", text:"Just patience. And if the client asks, we can say: 'We found an edge case in QA and are ensuring a flawless launch.'"}
+    ],
+    keyPhrases:["I want to be transparent.","If we shipped as-is,...","What do you need from us?","We found an edge case in QA.","Ensuring a flawless launch."],
+    quiz:[
+      {q:"What's the problem?", options:["A server outage","A data integrity issue with order totals","A missing feature"], answer:1},
+      {q:"What do they tell the client?", options:["The truth in full detail","An edge case was found in QA","Nothing"], answer:1}
+    ]
+  },
+  {
+    id:"mt22", title:"Giving Negative Feedback in a Code Review (Written)", minutes:6,
+    context:"You're writing review comments on a PR. Tone matters — be direct but respectful.",
+    lines:[
+      {speaker:"You (writing)", text:"Overall nice work on the validation logic! A few comments:\n\n1. This function is 80 lines — could you split it into smaller helpers?\n2. The error message could be more specific for the user.\n3. We need at least one test for the edge case where input is empty.\n\nHappy to pair on any of these if helpful."},
+      {speaker:"Teammate (replying)", text:"Thanks for the thorough review! I'll split the function today. For the error message, do you have a preference?"},
+      {speaker:"You (writing)", text:"Something like 'Please enter a valid email address' would be clearer than 'Invalid input'."},
+      {speaker:"Teammate (replying)", text:"Perfect, updating now. Should be ready for re-review in an hour."}
+    ],
+    keyPhrases:["Overall nice work!","Could you split it into smaller helpers?","Happy to pair on any of these.","Thanks for the thorough review."],
+    quiz:[
+      {q:"What is the main feedback?", options:["The logic is wrong","The function should be split into smaller pieces","The PR should be closed"], answer:1},
+      {q:"What tone does the reviewer use?", options:["Harsh","Direct but respectful","Passive-aggressive"], answer:1}
+    ]
+  },
+  {
+    id:"mt23", title:"New Team Member Intro (First Standup)", minutes:6,
+    context:"You're the new person. Introduce yourself briefly at standup.",
+    lines:[
+      {speaker:"Lead", text:"Before we start, we have a new teammate. Everyone, this is Jorge — he'll be joining the platform team."},
+      {speaker:"You", text:"Hi everyone! I'm Jorge, originally from Spain. I've been a backend developer for five years, mostly with Node and Postgres. I'm really excited to be here."},
+      {speaker:"Teammate", text:"Welcome, Jorge! Where are you based?"},
+      {speaker:"You", text:"I'm in Madrid, so I'm on CET. I overlap with you all from about 3 PM your time."},
+      {speaker:"Lead", text:"Great. Jorge, your onboarding buddy is Sarah — she'll get you set up with access today."},
+      {speaker:"You", text:"Perfect, thanks Sarah. Looking forward to working with all of you."}
+    ],
+    keyPhrases:["I'm really excited to be here.","Where are you based?","Your onboarding buddy is...","Looking forward to working with you."],
+    quiz:[
+      {q:"Where is Jorge based?", options:["New York","Madrid","London"], answer:1},
+      {q:"Who is the onboarding buddy?", options:["The lead","Sarah","No one"], answer:1}
+    ]
+  },
+  {
+    id:"mt24", title:"Handling a Difficult Question in a Demo", minutes:8,
+    context:"A stakeholder asks a tough question you don't know the answer to.",
+    lines:[
+      {speaker:"Stakeholder", text:"What happens to the data if the primary database goes down?"},
+      {speaker:"You", text:"That's a great question. We have replicas that fail over automatically, but let me verify the exact RTO with the team to give you a precise answer."},
+      {speaker:"Stakeholder", text:"Fair enough. And what about data backups?"},
+      {speaker:"You", text:"We take hourly snapshots and retain them for 30 days. Restoration has been tested quarterly."},
+      {speaker:"Stakeholder", text:"Good. Can you share the architecture diagram after this call?"},
+      {speaker:"You", text:"Absolutely. I'll send it within the hour along with the failover documentation."}
+    ],
+    keyPhrases:["That's a great question.","Let me verify... to give you a precise answer.","Absolutely. I'll send it within the hour."],
+    quiz:[
+      {q:"How does the developer handle the unknown?", options:["Guesses","Says they don't know and will verify","Ignores the question"], answer:1},
+      {q:"How long are backups retained?", options:["7 days","30 days","Forever"], answer:1}
+    ]
+  },
+  {
+    id:"mt25", title:"Water Cooler: Weekend Talk", minutes:5,
+    context:"Small talk about the weekend with American coworkers — very common and useful for fluency.",
+    lines:[
+      {speaker:"Coworker", text:"Got any plans for the weekend?"},
+      {speaker:"You", text:"Not much — probably hike with my dog and catch up on some gaming. You?"},
+      {speaker:"Coworker", text:"We're driving up to the mountains. My kids have been wanting to go all summer."},
+      {speaker:"You", text:"Nice! Any good trails up there?"},
+      {speaker:"Coworker", text:"Yeah, there's an easy loop around the lake — about three miles. Great for kids."},
+      {speaker:"You", text:"Sounds perfect. Enjoy it!"},
+      {speaker:"Coworker", text:"You too. See you Monday!"}
+    ],
+    keyPhrases:["Got any plans for the weekend?","Not much — probably...","Catch up on...","Sounds perfect. Enjoy it!","See you Monday!"],
+    quiz:[
+      {q:"What is the developer doing?", options:["Hiking with dog and gaming","Going to the mountains","Working"], answer:0},
+      {q:"How long is the trail?", options:["One mile","Three miles","Ten miles"], answer:1}
+    ]
+  }
+];

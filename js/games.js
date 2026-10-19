@@ -1,0 +1,1002 @@
+// Game/question engine. Builds questions from data, renders them, checks answers.
+window.Games = (function () {
+
+  // ---------- helpers ----------
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function pick(arr, n) {
+    return shuffle(arr).slice(0, n);
+  }
+
+  function normalize(s) {
+    return (s || "").toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
+  }
+
+  // Smart pick: prefer unseen, due-for-review (SRS), weak items, then random
+  function smartPick(pool, n) {
+    let stats = {};
+    try { stats = (Storage.load().itemStats) || {}; } catch { stats = {}; }
+    const now = Date.now();
+    const scored = pool.map(item => {
+      const s = stats[item.id];
+      let score = Math.random() * 10;
+      if (!s) {
+        score += 100; // unseen
+      } else {
+        const ageMs = now - (s.lastSeen || 0);
+        const dueMs = (s.interval || 1) * 86400000;
+        if (ageMs >= dueMs) score += 60; // due for review (SRS)
+        if (s.wrong > s.correct) score += 40 + Math.min(30, s.wrong * 8); // weak
+        score += Math.min(25, (ageMs / 86400000) * 3); // older = better
+        if (s.correct > s.wrong * 2 && s.correct >= 3 && (s.interval || 1) >= 7) score -= 25; // mastered
+      }
+      return { item, score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, n).map(x => x.item);
+  }
+
+  // ---------- question builders ----------
+
+  // Multiple choice: "What does X mean?" → 4 translations (ES or EN depending)
+  function qMeaning(item, sourceName) {
+    const all = poolFor(sourceName);
+    const keyOf = x => x.meaning || x.es || x.connector;
+    const correctText = keyOf(item);
+    // distractors with unique texts, different from the correct one
+    const seen = new Set([correctText]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      const t = keyOf(d);
+      if (!t || seen.has(t)) continue;
+      seen.add(t);
+      distractors.push({ text: t, correct: false });
+      if (distractors.length === 3) break;
+    }
+    const options = shuffle([{ text: correctText, correct: true }, ...distractors]);
+    return {
+      type: "mc",
+      prompt: `What does “${item.verb || item.term || item.connector}” mean?`,
+      sub: sourceName === "connectors" ? `Function: ${item.function || ""}` : "",
+      options,
+      answerText: correctText,
+      itemId: item.id,
+      speak: item.verb || item.term || item.connector
+    };
+  }
+
+  // Reverse MC: given meaning, pick the English term
+  function qReverse(item, sourceName) {
+    const all = poolFor(sourceName);
+    const keyOf = x => x.verb || x.term || x.connector;
+    const correct = keyOf(item);
+    const seen = new Set([correct]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      const t = keyOf(d);
+      if (!t || seen.has(t)) continue;
+      seen.add(t);
+      distractors.push({ text: t, correct: false });
+      if (distractors.length === 3) break;
+    }
+    const options = shuffle([{ text: correct, correct: true }, ...distractors]);
+    return {
+      type: "mc",
+      prompt: `Which one means: “${item.meaning || item.es}”?`,
+      sub: item.example ? `Example: “${item.example}”` : "",
+      options,
+      answerText: correct,
+      itemId: item.id,
+      speak: correct
+    };
+  }
+
+  // Fill in the blank using the example — blanks the FULL phrase (e.g. "figure out", not just "figure")
+  function qFill(item, sourceName) {
+    const phrase = item.verb || item.term || item.connector || "";
+    const full = item.example || "";
+    if (!full || !phrase) return qMeaning(item, sourceName);
+    const words = phrase.trim().split(/\s+/);
+    // try full phrase first (handles multi-word phrasal verbs)
+    const escFull = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+    let re = new RegExp("\\b" + escFull + "\\b", "i");
+    if (!re.test(full) && words.length > 1) {
+      // fallback: just the last word (the particle for phrasal verbs)
+      const last = words[words.length - 1];
+      re = new RegExp("\\b" + last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+      if (!re.test(full)) return qMeaning(item, sourceName);
+      const blanked = full.replace(re, "_____");
+      return {
+        type: "fill",
+        prompt: "Fill in the blank",
+        sentence: blanked,
+        answer: last,
+        accept: [last, phrase],
+        itemId: item.id,
+        hint: item.meaning || item.es || ""
+      };
+    }
+    if (!re.test(full)) return qMeaning(item, sourceName);
+    const blanked = full.replace(re, "_____");
+    return {
+      type: "fill",
+      prompt: "Fill in the blank",
+      sentence: blanked,
+      answer: phrase,
+      accept: [phrase, ...words],
+      itemId: item.id,
+      hint: item.meaning || item.es || ""
+    };
+  }
+
+  // Active recall: given Spanish (or definition), TYPE the English term
+  function qTypeEN(item, sourceName) {
+    const en = item.verb || item.term || item.connector;
+    const es = item.es || item.meaning || "";
+    if (!en || !es) return qMeaning(item, sourceName);
+    return {
+      type: "fill",
+      prompt: "Type the English",
+      sentence: es + (item.example ? `\n\nExample: “${item.example.replace(new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____")}”` : ""),
+      answer: en,
+      accept: [en],
+      itemId: item.id,
+      hint: en.split(" ").length > 1 ? `${en.split(" ").length} words` : `${en.length} letters`
+    };
+  }
+
+  // Listening: play a phrase, choose or type what you hear
+  function qListening(phrase) {
+    const seen = new Set([phrase.text]);
+    const distractors = [];
+    for (const p of shuffle(window.LISTENING.filter(x => x.id !== phrase.id))) {
+      if (!p.text || seen.has(p.text)) continue;
+      seen.add(p.text);
+      distractors.push({ text: p.text, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "listen-mc",
+      prompt: "What do you hear?",
+      text: phrase.text,
+      options: shuffle([{ text: phrase.text, correct: true }, ...distractors]),
+      itemId: phrase.id,
+      answerText: phrase.text
+    };
+  }
+
+  function qListenType(phrase) {
+    return {
+      type: "listen-type",
+      prompt: "Type what you hear",
+      text: phrase.text,
+      answer: phrase.text,
+      itemId: phrase.id,
+      hint: phrase.es || ""
+    };
+  }
+
+  // Match pairs (5 pairs)
+  function qMatch(items, sourceName) {
+    const five = pick(items, 5);
+    const left = five.map(i => ({ id: i.id, text: i.verb || i.term || i.connector }));
+    const right = shuffle(five.map(i => ({ id: i.id, text: i.meaning || i.es })));
+    return {
+      type: "match",
+      prompt: "Match the pairs",
+      left: shuffle(left),
+      right,
+      itemId: "match-" + sourceName + "-" + Date.now()
+    };
+  }
+
+  // Flashcard
+  function qFlash(item) {
+    return {
+      type: "flash",
+      term: item.verb || item.term || item.connector,
+      meaning: item.meaning || item.es,
+      example: item.example || "",
+      itemId: item.id,
+      data: item
+    };
+  }
+
+  // Interview: show question, user picks best answer from options (or reads model)
+  function qInterview(iv) {
+    return {
+      type: "interview",
+      prompt: iv.question,
+      answer: iv.answer,
+      tips: iv.tips,
+      es: iv.es,
+      itemId: iv.id
+    };
+  }
+
+  // Dialogue comprehension
+  function qDialogue(dialogue, qi) {
+    const q = dialogue.quiz[qi];
+    return {
+      type: "mc",
+      prompt: q.q,
+      sub: `Scenario: ${dialogue.title}`,
+      options: shuffle(q.options.map((t, i) => ({ text: t, correct: i === q.answer }))),
+      answerText: q.options[q.answer],
+      itemId: dialogue.id + "-q" + qi,
+      dialogue: dialogue // so app can render dialogue above
+    };
+  }
+
+  // ---------- pools ----------
+  function poolFor(name) {
+    switch (name) {
+      case "phrasal": return window.PHRASAL_VERBS;
+      case "connectors": return window.CONNECTORS;
+      case "tech": return window.TECH_VOCAB;
+      default: return [];
+    }
+  }
+
+  // ---------- session builders ----------
+
+  // Daily lesson: mix of everything, ~12 questions — uses smartPick to avoid repeats
+  function buildDaily() {
+    const qs = [];
+    // 3 phrasal (mix meaning / reverse / type)
+    smartPick(window.PHRASAL_VERBS, 3).forEach((it, i) => {
+      const roll = i % 3;
+      qs.push(roll === 0 ? qMeaning(it, "phrasal") : roll === 1 ? qReverse(it, "phrasal") : qTypeEN(it, "phrasal"));
+    });
+    // 2 connectors
+    smartPick(window.CONNECTORS, 2).forEach((it, i) => {
+      qs.push(i % 2 === 0 ? qMeaning(it, "connectors") : qFill(it, "connectors"));
+    });
+    // 3 tech vocab
+    smartPick(window.TECH_VOCAB, 3).forEach((it, i) => {
+      qs.push(i === 0 ? qMeaning(it, "tech") : i === 1 ? qReverse(it, "tech") : qTypeEN(it, "tech"));
+    });
+    // 2 listening
+    smartPick(window.LISTENING, 2).forEach(p => qs.push(qListening(p)));
+    // 2 match (1 phrasal + 1 tech)
+    qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
+    qs.push(qMatch(smartPick(window.TECH_VOCAB, 10), "tech"));
+    return shuffle(qs);
+  }
+
+  // Module practice
+  function buildModule(moduleId, count) {
+    count = count || 10;
+    const qs = [];
+    if (moduleId === "phrasal") {
+      const items = smartPick(window.PHRASAL_VERBS, count - 1);
+      items.forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "phrasal") : roll === 1 ? qReverse(it, "phrasal") : roll === 2 ? qFill(it, "phrasal") : qTypeEN(it, "phrasal"));
+      });
+      qs.push(qMatch(window.PHRASAL_VERBS, "phrasal"));
+    } else if (moduleId === "connectors") {
+      smartPick(window.CONNECTORS, count).forEach((it, i) => {
+        qs.push(i % 3 === 0 ? qMeaning(it, "connectors") : i % 3 === 1 ? qReverse(it, "connectors") : qFill(it, "connectors"));
+      });
+    } else if (moduleId === "tech") {
+      const items = smartPick(window.TECH_VOCAB, count - 1);
+      items.forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "tech") : roll === 1 ? qReverse(it, "tech") : roll === 2 ? qFill(it, "tech") : qTypeEN(it, "tech"));
+      });
+      qs.push(qMatch(window.TECH_VOCAB, "tech"));
+    } else if (moduleId === "listening") {
+      smartPick(window.LISTENING, count).forEach((p, i) => {
+        qs.push(i % 3 === 0 ? qListenType(p) : qListening(p));
+      });
+    } else if (moduleId === "meetings") {
+      const dlg = pick(window.MEETINGS, 1)[0];
+      qs.push({ type: "dialogue-intro", dialogue: dlg, itemId: dlg.id });
+      dlg.quiz.forEach((_, i) => qs.push(qDialogue(dlg, i)));
+    } else if (moduleId === "interview") {
+      pick(window.INTERVIEW, Math.min(count, window.INTERVIEW.length)).forEach(iv => qs.push(qInterview(iv)));
+    } else if (moduleId === "flashcards") {
+      const all = [
+        ...window.PHRASAL_VERBS.map(i => ({ ...i, _src: "phrasal" })),
+        ...window.TECH_VOCAB.map(i => ({ ...i, _src: "tech" })),
+        ...window.CONNECTORS.map(i => ({ ...i, _src: "connectors" })),
+        ...window.GRAMMAR.map(i => ({ ...i, _src: "grammar" })),
+        ...window.FALSE_FRIENDS.map(i => ({ ...i, _src: "ff" }))
+      ];
+      smartPick(all, count).forEach(it => qs.push(qFlash(it)));
+    } else if (moduleId === "grammar") {
+      return buildGrammar(count);
+    } else if (moduleId === "false-friends") {
+      return buildFalseFriends(count);
+    } else if (moduleId === "idioms") {
+      return buildIdioms(count);
+    } else if (moduleId === "collocations") {
+      return buildCollocations(count);
+    } else if (moduleId === "business-email") {
+      return buildBusinessEmail(count);
+    } else if (moduleId === "placement") {
+      return buildPlacement();
+    } else if (moduleId === "review") {
+      return buildReview(count);
+    }
+    return qs;
+  }
+
+  // Review weak items
+  function buildReview(count) {
+    const weakIds = Storage.weakItems(count || 20);
+    const all = [
+      ...window.PHRASAL_VERBS,
+      ...window.TECH_VOCAB,
+      ...window.CONNECTORS,
+      ...window.LISTENING.map(p => ({ id: p.id, verb: p.text, meaning: p.es, example: p.text }))
+    ];
+    const items = weakIds.map(id => all.find(x => x.id === id)).filter(Boolean);
+    if (items.length === 0) {
+      // fallback: pick random hard-ish items
+      return buildModule("phrasal", 8);
+    }
+    const qs = [];
+    items.slice(0, count || 12).forEach((it, i) => {
+      qs.push(i % 2 === 0 ? qMeaning(it, "phrasal") : qReverse(it, "phrasal"));
+    });
+    return qs;
+  }
+
+  // ---------- Grammar ----------
+  function qGrammar(item) {
+    const options = shuffle(item.options.map(o => ({ text: o, correct: o === item.answer })));
+    return {
+      type: "mc",
+      prompt: item.prompt,
+      sub: item.topic ? item.topic.replace(/-/g, " ") : "",
+      sentence: item.sentence,
+      options,
+      answerText: item.answer + (item.explanation ? " — " + item.explanation : ""),
+      itemId: item.id
+    };
+  }
+
+  function buildGrammar(count) {
+    count = count || 12;
+    const items = smartPick(window.GRAMMAR, count);
+    return items.map(it => qGrammar(it));
+  }
+
+  // ---------- False friends ----------
+  function qFalseFriendMeaning(item) {
+    // given the English word, pick the correct Spanish meaning (trap: the Spanish false friend)
+    const all = window.FALSE_FRIENDS;
+    const seen = new Set([item.es]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.es || seen.has(d.es)) continue;
+      seen.add(d.es);
+      distractors.push({ text: d.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    const options = shuffle([{ text: item.es, correct: true }, ...distractors]);
+    return {
+      type: "mc",
+      prompt: `What does “${item.en}” really mean?`,
+      sub: `Beware: in Spanish you might think “${item.commonMistake}”`,
+      options,
+      answerText: item.en + " = " + item.es + " (NOT " + item.commonMistake + "). " + item.explanation,
+      itemId: item.id,
+      speak: item.en
+    };
+  }
+
+  function qFalseFriendUsage(item) {
+    // given a sentence, pick the correct word
+    const trapOptions = shuffle([
+      { text: item.en, correct: true },
+      { text: item.commonMistake.split(" ")[0], correct: false }
+    ]);
+    // build a simple usage question: fill with the right word
+    return {
+      type: "fill",
+      prompt: "Type the correct word",
+      sentence: item.example.replace(new RegExp(item.en.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
+      answer: item.en.split(" ")[0],
+      accept: [item.en.split(" ")[0]],
+      itemId: item.id,
+      hint: item.es
+    };
+  }
+
+  function buildFalseFriends(count) {
+    count = count || 10;
+    const items = smartPick(window.FALSE_FRIENDS, count);
+    return items.map((it, i) => i % 2 === 0 ? qFalseFriendMeaning(it) : qFalseFriendUsage(it));
+  }
+
+  // ---------- Idioms ----------
+  function qIdiomMeaning(item) {
+    const all = window.IDIOMS;
+    const seen = new Set([item.es]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.es || seen.has(d.es)) continue;
+      seen.add(d.es);
+      distractors.push({ text: d.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `What does the idiom “${item.idiom}” mean?`,
+      sub: `“${item.example}”`,
+      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
+      answerText: item.idiom + " = " + item.es,
+      itemId: item.id,
+      speak: item.idiom
+    };
+  }
+
+  function qIdiomFill(item) {
+    const words = item.idiom.split(" ");
+    const last = words[words.length - 1];
+    const esc = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+    let blanked = item.example;
+    const re = new RegExp("\\b" + esc + "\\b", "i");
+    if (re.test(blanked)) {
+      blanked = blanked.replace(re, "_____");
+    } else {
+      const reLast = new RegExp("\\b" + last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+      if (!reLast.test(blanked)) return qIdiomMeaning(item);
+      blanked = blanked.replace(reLast, "_____");
+    }
+    return {
+      type: "fill",
+      prompt: "Complete the idiom",
+      sentence: blanked,
+      answer: item.idiom,
+      accept: [item.idiom, ...words],
+      itemId: item.id,
+      hint: item.es
+    };
+  }
+
+  function buildIdioms(count) {
+    count = count || 10;
+    const items = smartPick(window.IDIOMS, count);
+    return items.map((it, i) => i % 3 === 0 ? qIdiomFill(it) : qIdiomMeaning(it));
+  }
+
+  // ---------- Collocations ----------
+  function qCollocation(item) {
+    const all = window.COLLOCATIONS;
+    const otherFirst = new Set([item.first]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.first || otherFirst.has(d.first)) continue;
+      otherFirst.add(d.first);
+      distractors.push({ text: d.first + " " + item.second, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `Complete the collocation: “${item.second}”`,
+      sub: item.es,
+      sentence: item.example.replace(new RegExp(item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
+      options: shuffle([{ text: item.first + " " + item.second, correct: true }, ...distractors]),
+      answerText: item.first + " " + item.second + " — " + item.example,
+      itemId: item.id
+    };
+  }
+
+  function buildCollocations(count) {
+    count = count || 10;
+    const items = smartPick(window.COLLOCATIONS, count);
+    return items.map(it => qCollocation(it));
+  }
+
+  // ---------- Business email ----------
+  function qEmailPhrase(item) {
+    const all = window.BUSINESS_EMAIL;
+    const seen = new Set([item.phrase]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.phrase || seen.has(d.phrase)) continue;
+      seen.add(d.phrase);
+      distractors.push({ text: d.phrase, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `Which phrase fits: ${item.es}?`,
+      sub: item.category + " · " + item.when,
+      options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
+      answerText: item.phrase + " — " + item.es,
+      itemId: item.id,
+      speak: item.phrase
+    };
+  }
+
+  function qEmailFill(item) {
+    const words = item.phrase.split(" ");
+    const keyWord = words[Math.floor(words.length / 2)];
+    const esc = keyWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("\\b" + esc + "\\b", "i");
+    if (!re.test(item.phrase)) return qEmailPhrase(item);
+    return {
+      type: "fill",
+      prompt: "Complete the phrase",
+      sentence: item.phrase.replace(re, "_____") + "\n\n(" + item.es + ")",
+      answer: keyWord,
+      accept: [keyWord],
+      itemId: item.id,
+      hint: item.when
+    };
+  }
+
+  function buildBusinessEmail(count) {
+    count = count || 10;
+    const items = smartPick(window.BUSINESS_EMAIL, count);
+    return items.map((it, i) => i % 3 === 0 ? qEmailFill(it) : qEmailPhrase(it));
+  }
+
+  // ---------- Exams ----------
+  function poolItemsForExam(source) {
+    switch (source) {
+      case "grammar": return window.GRAMMAR.map(it => ({ q: qGrammar(it), cat: "grammar" }));
+      case "false-friends": return window.FALSE_FRIENDS.map(it => ({ q: qFalseFriendMeaning(it), cat: "false-friends" }));
+      case "phrasal": return window.PHRASAL_VERBS.flatMap(it => [
+        { q: qMeaning(it, "phrasal"), cat: "phrasal" },
+        { q: qReverse(it, "phrasal"), cat: "phrasal" }
+      ]);
+      case "connectors": return window.CONNECTORS.map(it => ({ q: qMeaning(it, "connectors"), cat: "connectors" }));
+      case "tech": return window.TECH_VOCAB.flatMap(it => [
+        { q: qMeaning(it, "tech"), cat: "tech" },
+        { q: qReverse(it, "tech"), cat: "tech" }
+      ]);
+      case "listening": return window.LISTENING.map(p => ({ q: qListening(p), cat: "listening" }));
+      case "idioms": return window.IDIOMS.map(it => ({ q: qIdiomMeaning(it), cat: "idioms" }));
+      case "collocations": return window.COLLOCATIONS.map(it => ({ q: qCollocation(it), cat: "collocations" }));
+      case "business-email": return window.BUSINESS_EMAIL.map(it => ({ q: qEmailPhrase(it), cat: "business-email" }));
+      case "meetings-quiz": return window.MEETINGS.flatMap(d => d.quiz.map((_, i) => ({ q: qDialogue(d, i), cat: "meetings" })));
+      default: return [];
+    }
+  }
+
+  function buildExam(examId) {
+    const exam = (window.EXAMS || []).find(e => e.id === examId);
+    if (!exam) return [];
+    const total = exam.count;
+    const perSource = Math.max(1, Math.floor(total / exam.sources.length));
+    let picked = [];
+    exam.sources.forEach(src => {
+      const pool = poolItemsForExam(src);
+      picked = picked.concat(pick(pool, perSource));
+    });
+    // top up if short
+    while (picked.length < total) {
+      const src = exam.sources[Math.floor(Math.random() * exam.sources.length)];
+      const pool = poolItemsForExam(src);
+      const extra = pick(pool, 1)[0];
+      if (extra) picked.push(extra);
+      else break;
+    }
+    picked = shuffle(picked).slice(0, total);
+    // tag each question with category for the results breakdown
+    picked.forEach(p => { p.q._examCat = p.cat; });
+    return picked.map(p => p.q);
+  }
+
+  function examResult(score, total, pass) {
+    const pct = total ? Math.round((score / total) * 100) : 0;
+    const passed = score >= pass;
+    let grade;
+    if (pct >= 90) grade = "A";
+    else if (pct >= 80) grade = "B";
+    else if (pct >= 70) grade = "C";
+    else if (pct >= 60) grade = "D";
+    else grade = "F";
+    return { score, total, pass, pct, passed, grade };
+  }
+
+  // ---------- Placement test (15 questions → CEFR estimate) ----------
+  function buildPlacement() {
+    // sample across difficulty using `ce` tags where available
+    const easy = [
+      ...window.PHRASAL_VERBS.filter(x => x.ce === "A2").map(x => ({ ...x, _src: "phrasal" })),
+      ...window.TECH_VOCAB.filter(x => x.ce === "A2").map(x => ({ ...x, _src: "tech" })),
+      ...window.GRAMMAR.filter(x => x.ce === "A1" || x.ce === "A2").map(x => ({ ...x, _src: "grammar" }))
+    ];
+    const medium = [
+      ...window.PHRASAL_VERBS.filter(x => x.ce === "B1").map(x => ({ ...x, _src: "phrasal" })),
+      ...window.CONNECTORS.filter(x => x.ce === "B1").map(x => ({ ...x, _src: "connectors" })),
+      ...window.TECH_VOCAB.filter(x => x.ce === "B1").map(x => ({ ...x, _src: "tech" })),
+      ...window.GRAMMAR.filter(x => x.ce === "B1").map(x => ({ ...x, _src: "grammar" })),
+      ...window.FALSE_FRIENDS.map(x => ({ ...x, _src: "ff" }))
+    ];
+    const hard = [
+      ...window.CONNECTORS.filter(x => x.ce === "B2").map(x => ({ ...x, _src: "connectors" })),
+      ...window.TECH_VOCAB.filter(x => x.ce === "B2").map(x => ({ ...x, _src: "tech" })),
+      ...window.PHRASAL_VERBS.filter(x => x.ce === "B2").map(x => ({ ...x, _src: "phrasal" })),
+      ...window.GRAMMAR.filter(x => x.ce === "B1").map(x => ({ ...x, _src: "grammar" }))
+    ];
+    const qs = [];
+    const ePick = pick(easy, 5);
+    const mPick = pick(medium, 6);
+    const hPick = pick(hard, 4);
+    ePick.forEach(it => {
+      if (it._src === "grammar") qs.push(qGrammar(it));
+      else qs.push(qMeaning(it, it._src));
+      qs[qs.length - 1].level = "A";
+    });
+    mPick.forEach(it => {
+      if (it._src === "grammar") qs.push(qGrammar(it));
+      else if (it._src === "ff") qs.push(qFalseFriendMeaning(it));
+      else qs.push(qMeaning(it, it._src));
+      qs[qs.length - 1].level = "B1";
+    });
+    hPick.forEach(it => {
+      if (it._src === "grammar") qs.push(qGrammar(it));
+      else qs.push(qReverse(it, it._src));
+      qs[qs.length - 1].level = "B2";
+    });
+    return shuffle(qs);
+  }
+
+  function placementResult(score, total) {
+    const pct = total ? (score / total) * 100 : 0;
+    if (pct < 40) return { level: "A2", label: "Elementary", advice: "Focus on basic grammar, articles, and everyday vocabulary. Your foundation needs work before B1." };
+    if (pct < 60) return { level: "B1", label: "Intermediate", advice: "You can handle everyday situations. Now strengthen grammar precision and expand idiomatic vocabulary." };
+    if (pct < 80) return { level: "B2", label: "Upper-Intermediate", advice: "Good level! Work on nuances, phrasal verbs in depth, and professional communication." };
+    return { level: "C1", label: "Advanced", advice: "Excellent! Focus on idioms, advanced grammar, and near-native fluency." };
+  }
+
+  // ---------- rendering ----------
+  // render a question into session-body; calls back via UI actions
+  function render(question, bodyEl, onAnswerReady) {
+    bodyEl.innerHTML = "";
+
+    if (question.type === "dialogue-intro") {
+      const d = question.dialogue;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `
+        <div class="q-prompt">📖 ${d.title}</div>
+        <div class="q-sub">${d.context}</div>
+        <div class="dialogue-box" id="dialogue-box"></div>
+        <button class="btn-check" id="btn-start-dialogue" style="margin-top:16px">Start dialogue</button>
+      `;
+      bodyEl.appendChild(wrap);
+      const box = wrap.querySelector("#dialogue-box");
+      d.lines.forEach(line => {
+        const div = document.createElement("div");
+        div.className = "dialogue-line";
+        div.innerHTML = `
+          <span class="dialogue-speaker">${line.speaker}</span>
+          <span class="dialogue-text">${line.text}</span>
+          <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}" title="Listen">🔊</button>
+        `;
+        box.appendChild(div);
+      });
+      box.querySelectorAll(".btn-play-line").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.say));
+      });
+      wrap.querySelector("#btn-start-dialogue").addEventListener("click", () => {
+        onAnswerReady({ correct: true, noFeedback: true });
+      });
+      return;
+    }
+
+    if (question.type === "mc") {
+      // optional dialogue preview
+      if (question.dialogue) {
+        const dbox = document.createElement("div");
+        dbox.className = "dialogue-box";
+        dbox.style.marginBottom = "16px";
+        question.dialogue.lines.forEach(line => {
+          const div = document.createElement("div");
+          div.className = "dialogue-line";
+          div.innerHTML = `
+            <span class="dialogue-speaker">${line.speaker}</span>
+            <span class="dialogue-text">${line.text}</span>
+            <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}">🔊</button>
+          `;
+          dbox.appendChild(div);
+        });
+        bodyEl.appendChild(dbox);
+        dbox.querySelectorAll(".btn-play-line").forEach(b => {
+          b.addEventListener("click", () => Speech.speak(b.dataset.say));
+        });
+      }
+      const p = document.createElement("div");
+      p.className = "q-prompt";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      if (question.sentence) {
+        const sent = document.createElement("div");
+        sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
+        sent.textContent = question.sentence;
+        bodyEl.appendChild(sent);
+      }
+      if (question.sub) {
+        const s = document.createElement("div");
+        s.className = "q-sub";
+        s.textContent = question.sub;
+        bodyEl.appendChild(s);
+      }
+      if (question.speak) {
+        const wrap = document.createElement("div");
+        wrap.className = "text-center mb-2";
+        wrap.innerHTML = `<button class="btn-listen" style="width:56px;height:56px;font-size:22px">🔊</button>`;
+        wrap.querySelector("button").addEventListener("click", () => Speech.speak(question.speak));
+        bodyEl.appendChild(wrap);
+      }
+      const opts = document.createElement("div");
+      opts.className = "mc-options";
+      question.options.forEach((o, i) => {
+        const b = document.createElement("button");
+        b.className = "mc-option";
+        b.textContent = o.text;
+        b.dataset.idx = i;
+        b.addEventListener("click", () => {
+          if (opts.dataset.locked) return;
+          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
+        });
+        opts.appendChild(b);
+      });
+      bodyEl.appendChild(opts);
+      return;
+    }
+
+    if (question.type === "fill") {
+      const p = document.createElement("div");
+      p.className = "q-prompt";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      const sent = document.createElement("div");
+      sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
+      sent.textContent = question.sentence;
+      bodyEl.appendChild(sent);
+      const input = document.createElement("input");
+      input.className = "fill-input";
+      input.placeholder = "Type the missing word...";
+      input.autocomplete = "off";
+      input.autocapitalize = "off";
+      input.spellcheck = false;
+      bodyEl.appendChild(input);
+      if (question.hint) {
+        const h = document.createElement("div");
+        h.className = "q-sub";
+        h.style.marginTop = "10px";
+        h.textContent = "Hint: " + question.hint;
+        bodyEl.appendChild(h);
+      }
+      setTimeout(() => input.focus(), 100);
+      // enable check on typing via callback pattern: app polls value on Check click
+      onAnswerReady({
+        input,
+        getAnswer: () => input.value,
+        isAnswered: () => input.value.trim().length > 0,
+        check: () => {
+          const ok = (question.accept || [question.answer]).some(a => normalize(a) === normalize(input.value));
+          return { correct: ok, answerText: question.answer };
+        }
+      });
+      return;
+    }
+
+    if (question.type === "listen-mc") {
+      const p = document.createElement("div");
+      p.className = "q-prompt text-center";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      const wrap = document.createElement("div");
+      wrap.className = "listen-btn-wrap";
+      wrap.innerHTML = `
+        <button class="btn-listen" id="btn-play">🔊</button>
+        <button class="btn-slow" id="btn-slow">🐢 Slow</button>
+      `;
+      bodyEl.appendChild(wrap);
+      wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.text));
+      wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.text));
+      // auto-play once
+      setTimeout(() => Speech.speak(question.text), 300);
+      const opts = document.createElement("div");
+      opts.className = "mc-options";
+      question.options.forEach((o, i) => {
+        const b = document.createElement("button");
+        b.className = "mc-option";
+        b.textContent = o.text;
+        b.addEventListener("click", () => {
+          if (opts.dataset.locked) return;
+          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
+        });
+        opts.appendChild(b);
+      });
+      bodyEl.appendChild(opts);
+      return;
+    }
+
+    if (question.type === "listen-type") {
+      const p = document.createElement("div");
+      p.className = "q-prompt text-center";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      const wrap = document.createElement("div");
+      wrap.className = "listen-btn-wrap";
+      wrap.innerHTML = `
+        <button class="btn-listen" id="btn-play">🔊</button>
+        <button class="btn-slow" id="btn-slow">🐢 Slow</button>
+      `;
+      bodyEl.appendChild(wrap);
+      wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.text));
+      wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.text));
+      setTimeout(() => Speech.speak(question.text), 300);
+      const input = document.createElement("input");
+      input.className = "fill-input";
+      input.placeholder = "Type what you hear...";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      bodyEl.appendChild(input);
+      setTimeout(() => input.focus(), 100);
+      onAnswerReady({
+        input,
+        getAnswer: () => input.value,
+        isAnswered: () => input.value.trim().length > 0,
+        check: () => {
+          const ok = normalize(input.value) === normalize(question.answer);
+          return { correct: ok, answerText: question.answer };
+        }
+      });
+      return;
+    }
+
+    if (question.type === "match") {
+      const p = document.createElement("div");
+      p.className = "q-prompt";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      const grid = document.createElement("div");
+      grid.className = "match-grid";
+      let selLeft = null, selRight = null, matched = 0;
+      const total = question.left.length;
+      question.left.forEach(item => {
+        const b = document.createElement("button");
+        b.className = "match-item";
+        b.textContent = item.text;
+        b.dataset.side = "left";
+        b.dataset.id = item.id;
+        grid.appendChild(b);
+      });
+      question.right.forEach(item => {
+        const b = document.createElement("button");
+        b.className = "match-item";
+        b.textContent = item.text;
+        b.dataset.side = "right";
+        b.dataset.id = item.id;
+        grid.appendChild(b);
+      });
+      bodyEl.appendChild(grid);
+      grid.addEventListener("click", e => {
+        const b = e.target.closest(".match-item");
+        if (!b || b.classList.contains("matched")) return;
+        const side = b.dataset.side;
+        if (side === "left") {
+          grid.querySelectorAll('[data-side="left"]').forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+          selLeft = b;
+        } else {
+          grid.querySelectorAll('[data-side="right"]').forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+          selRight = b;
+        }
+        if (selLeft && selRight) {
+          if (selLeft.dataset.id === selRight.dataset.id) {
+            selLeft.classList.remove("selected");
+            selRight.classList.remove("selected");
+            selLeft.classList.add("matched");
+            selRight.classList.add("matched");
+            matched++;
+            selLeft = selRight = null;
+            if (matched === total) {
+              onAnswerReady({ correct: true, answerText: "All pairs matched!" });
+            }
+          } else {
+            const l = selLeft, r = selRight;
+            l.classList.add("shake"); r.classList.add("shake");
+            setTimeout(() => {
+              l.classList.remove("shake", "selected");
+              r.classList.remove("shake", "selected");
+            }, 450);
+            selLeft = selRight = null;
+          }
+        }
+      });
+      // for match, "correct" is handled incrementally; provide no check button logic
+      onAnswerReady({ isMatch: true, isAnswered: () => matched === total, check: () => ({ correct: matched === total, answerText: "" }) });
+      return;
+    }
+
+    if (question.type === "flash") {
+      const scene = document.createElement("div");
+      scene.className = "flashcard-scene";
+      scene.innerHTML = `
+        <div class="flashcard" id="flashcard">
+          <div class="flashcard-face">
+            <div class="flashcard-term">${question.term}</div>
+            <button class="btn-listen" style="width:48px;height:48px;font-size:18px;margin-top:8px" id="flash-say">🔊</button>
+            <div class="flashcard-hint">Tap the card to flip</div>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <div class="flashcard-meaning">${question.meaning}</div>
+            ${question.example ? `<div class="flashcard-example">“${question.example}”</div>` : ""}
+          </div>
+        </div>
+      `;
+      bodyEl.appendChild(scene);
+      const card = scene.querySelector("#flashcard");
+      scene.querySelector("#flash-say").addEventListener("click", e => {
+        e.stopPropagation();
+        Speech.speak(question.term);
+      });
+      card.addEventListener("click", () => card.classList.toggle("flipped"));
+      setTimeout(() => Speech.speak(question.term), 200);
+      const actions = document.createElement("div");
+      actions.className = "flash-actions";
+      actions.innerHTML = `
+        <button class="btn-dunno" id="flash-no">❌ Still learning</button>
+        <button class="btn-know" id="flash-yes">✅ Got it</button>
+      `;
+      bodyEl.appendChild(actions);
+      actions.querySelector("#flash-yes").addEventListener("click", () => {
+        onAnswerReady({ correct: true, answerText: question.meaning });
+      });
+      actions.querySelector("#flash-no").addEventListener("click", () => {
+        onAnswerReady({ correct: false, answerText: question.meaning });
+      });
+      return;
+    }
+
+    if (question.type === "interview") {
+      const p = document.createElement("div");
+      p.className = "q-prompt";
+      p.textContent = "🎤 " + question.prompt;
+      bodyEl.appendChild(p);
+      const es = document.createElement("div");
+      es.className = "q-sub";
+      es.textContent = question.es || "";
+      bodyEl.appendChild(es);
+      const btn = document.createElement("button");
+      btn.className = "btn-check";
+      btn.textContent = "Show model answer";
+      btn.style.marginTop = "16px";
+      bodyEl.appendChild(btn);
+      btn.addEventListener("click", () => {
+        btn.remove();
+        const ans = document.createElement("div");
+        ans.className = "card";
+        ans.style.marginTop = "12px";
+        ans.innerHTML = `
+          <div style="font-weight:800;margin-bottom:8px;color:var(--green-dark)">Model answer</div>
+          <p style="line-height:1.6;margin-bottom:12px">${question.answer}</p>
+          <div style="font-weight:800;margin-bottom:4px;color:var(--blue-dark)">💡 Tip</div>
+          <p style="font-size:14px;color:var(--gray-text)">${question.tips}</p>
+        `;
+        bodyEl.appendChild(ans);
+        Speech.speak(question.answer);
+        // mark as reviewed
+        onAnswerReady({ correct: true, isInterview: true, answerText: question.answer });
+      });
+      return;
+    }
+  }
+
+  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+})();

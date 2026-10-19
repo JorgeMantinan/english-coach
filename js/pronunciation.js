@@ -1,0 +1,319 @@
+// Pronunciation game engine — builders + render for sound exercises
+window.Pron = (function () {
+  const D = () => window.PRON;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function pick(arr, n) { return shuffle(arr).slice(0, n); }
+
+  // ---------- question builders ----------
+
+  // 1. Which vowel map: given a Spanish description, pick the English vowel
+  function qVowelMap() {
+    const map = D().vowelMap;
+    const correct = pick(map, 1)[0];
+    const distractors = pick(map.filter(m => m.eng !== correct.eng), 3);
+    return {
+      type: "mc",
+      prompt: `Which English vowel sounds like: “${correct.spanish}”?`,
+      sub: "Words: " + correct.example.split(",").slice(0, 3).join(", "),
+      options: shuffle([
+        { text: correct.eng + "  (e.g. " + correct.example.split(",")[0].trim() + ")", correct: true },
+        ...distractors.map(d => ({ text: d.eng + "  (e.g. " + d.example.split(",")[0].trim() + ")", correct: false }))
+      ]),
+      answerText: correct.eng + " = " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
+      itemId: "pv-map-" + correct.eng.replace(/\//g, ""),
+      speak: correct.example
+    };
+  }
+
+  // 2. Sound of a vowel in a word (highlighted)
+  function qSoundInWord() {
+    const v = pick(D().vowels, 1)[0];
+    const w = pick(v.words, 1)[0];
+    const allSounds = D().vowels;
+    const distractors = pick(allSounds.filter(x => x.id !== v.id), 3);
+    return {
+      type: "mc",
+      prompt: `What sound does the vowel make in “${w}”?`,
+      sub: "The main vowel sound in this word",
+      options: shuffle([
+        { text: v.ipa + " — " + v.name, correct: true },
+        ...distractors.map(d => ({ text: d.ipa + " — " + d.name, correct: false }))
+      ]),
+      answerText: w + " = " + v.ipa + " (" + v.name + "). " + v.es,
+      itemId: "pv-sound-" + w,
+      speak: w
+    };
+  }
+
+  // 3. Minimal pair listening: hear one, pick which word it was
+  function qMinimalPairListen() {
+    const mp = pick(D().minimalPairs, 1)[0];
+    // randomize whether audio plays a or b
+    const playA = Math.random() < 0.5;
+    const target = playA ? mp.a : mp.b;
+    const other = playA ? mp.b : mp.a;
+    return {
+      type: "mc",
+      prompt: "Listen and pick the word you hear",
+      sub: "Focus: " + mp.focus + " · " + mp.es,
+      options: shuffle([
+        { text: mp.a, correct: !playA },
+        { text: mp.b, correct: playA }
+      ]),
+      answerText: "You heard: “" + target + "” (" + mp.focus + "). " + mp.tip,
+      itemId: "pv-mp-" + mp.id,
+      listenWord: target, // render will speak this
+      speak: target
+    };
+  }
+
+  // 4. Odd one out: which word has a different vowel sound
+  function qOddOne() {
+    const g = pick(D().oddGroups, 1)[0];
+    return {
+      type: "mc",
+      prompt: "Which word has a DIFFERENT vowel sound?",
+      sub: "Focus: " + g.focus,
+      options: shuffle(g.words.map((w, i) => ({ text: w, correct: i === g.odd }))),
+      answerText: g.words[g.odd] + " is different. " + g.explain,
+      itemId: "pv-odd-" + g.id
+    };
+  }
+
+  // 5. Letter rule: how does this letter sound in this context
+  function qLetterRule() {
+    const r = pick(D().letterRules, 1)[0];
+    // some rules have variant example arrays (examples_long, examples_t, etc.)
+    const ex = r.examples || r.examples_long || r.examples_short || r.examples_cute ||
+               r.examples_blue || r.examples_t || r.examples_d || r.examples_id ||
+               r.examples_au || r.examples_ow || ["example"];
+    const distractorRules = pick(D().letterRules.filter(x => x.id !== r.id && (x.examples || x.examples_long)), 3);
+    return {
+      type: "mc",
+      prompt: `How does the letter “${r.letter}” sound ${r.when}?`,
+      sub: "Examples: " + ex.slice(0, 3).join(", "),
+      options: shuffle([
+        { text: r.sound + " — " + r.es, correct: true },
+        ...distractorRules.map(x => ({
+          text: x.sound + " — " + x.es, correct: false
+        }))
+      ]),
+      answerText: r.letter + " " + r.when + " → " + r.sound + ". " + r.es + (r.trap ? " ⚠ " + r.trap : ""),
+      itemId: "pv-rule-" + r.id,
+      speak: ex.join(", ")
+    };
+  }
+
+  // 6. Spelling from sound: hear a word, pick the correct spelling
+  function qSpellingFromSound() {
+    const v = pick(D().vowels, 1)[0];
+    const correct = pick(v.words, 1)[0];
+    // make distractors: similar words with different vowel spellings
+    const allWords = D().vowels.flatMap(x => x.words);
+    const distractors = pick(allWords.filter(w => w !== correct && w.length === correct.length), 3);
+    if (distractors.length < 3) return qSoundInWord();
+    return {
+      type: "mc",
+      prompt: "Listen and pick the correct spelling",
+      sub: "The word uses the sound " + v.ipa + " (" + v.name + ")",
+      options: shuffle([
+        { text: correct, correct: true },
+        ...distractors.map(d => ({ text: d, correct: false }))
+      ]),
+      answerText: correct + " — " + v.es,
+      itemId: "pv-spell-" + correct,
+      listenWord: correct,
+      speak: correct
+    };
+  }
+
+  // 7. Which Spanish vowel is closest (reverse of qVowelMap)
+  function qSpanishForEnglish() {
+    const map = D().vowelMap;
+    const correct = pick(map, 1)[0];
+    return {
+      type: "mc",
+      prompt: `The vowel ${correct.eng} is closest to which Spanish sound?`,
+      sub: "Example words: " + correct.example.split(",").slice(0, 3).join(", "),
+      options: shuffle([
+        { text: correct.spanish, correct: true },
+        ...pick(map.filter(m => m.eng !== correct.eng), 3).map(m => ({ text: m.spanish, correct: false }))
+      ]),
+      answerText: correct.eng + " ≈ " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
+      itemId: "pv-es-" + correct.eng.replace(/\//g, ""),
+      speak: correct.example
+    };
+  }
+
+  // 8. Consonant trap: which is the correct sound
+  function qConsonantTrap() {
+    const c = pick(D().consonants, 1)[0];
+    const distractors = pick(D().consonants.filter(x => x.id !== c.id), 3);
+    return {
+      type: "mc",
+      prompt: `How is the sound ${c.name} pronounced?`,
+      sub: "Examples: " + c.words.slice(0, 4).join(", "),
+      options: shuffle([
+        { text: c.ipa + " — " + c.es, correct: true },
+        ...distractors.map(d => ({ text: d.ipa + " — " + d.es, correct: false }))
+      ]),
+      answerText: c.ipa + " = " + c.es + (c.tip ? " 💡 " + c.tip : ""),
+      itemId: "pv-c-" + c.id,
+      speak: c.words[0]
+    };
+  }
+
+  // 9. Which minimal pair matches the description
+  function qMinimalPairMeaning() {
+    const mp = pick(D().minimalPairs, 1)[0];
+    const others = pick(D().minimalPairs.filter(x => x.id !== mp.id), 3);
+    return {
+      type: "mc",
+      prompt: `Which pair shows: “${mp.focus}”?`,
+      sub: mp.es,
+      options: shuffle([
+        { text: mp.a + " / " + mp.b, correct: true },
+        ...others.map(o => ({ text: o.a + " / " + o.b, correct: false }))
+      ]),
+      answerText: mp.a + " / " + mp.b + " — " + mp.tip,
+      itemId: "pv-mpm-" + mp.id,
+      speak: mp.a
+    };
+  }
+
+  // 10. Vowel map explorer — pick the vowel for a given example word
+  function qVowelForWord() {
+    const v = pick(D().vowels, 1)[0];
+    const w = pick(v.words, 1)[0];
+    const others = pick(D().vowels.filter(x => x.id !== v.id), 3);
+    return {
+      type: "mc",
+      prompt: `Which vowel sound is in “${w}”?`,
+      options: shuffle([
+        { text: v.ipa + " — " + v.es.split(".")[0], correct: true },
+        ...others.map(o => ({ text: o.ipa + " — " + o.es.split(".")[0], correct: false }))
+      ]),
+      answerText: w + " → " + v.ipa + " (" + v.name + "). " + v.tip,
+      itemId: "pv-vw-" + w,
+      speak: w
+    };
+  }
+
+  // ---------- module builder ----------
+  function buildPronunciation(count) {
+    count = count || 10;
+    const builders = [
+      qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne,
+      qLetterRule, qSpellingFromSound, qSpanishForEnglish,
+      qConsonantTrap, qMinimalPairMeaning, qVowelForWord
+    ];
+    const qs = [];
+    for (let i = 0; i < count; i++) {
+      const b = builders[i % builders.length];
+      qs.push(b());
+    }
+    return qs;
+  }
+
+  // ---------- render hook (adds audio for listen-type questions) ----------
+  // Wrap Games.render to auto-play listenWord questions
+  const origRender = Games.render;
+  Games.render = function (question, bodyEl, onAnswerReady) {
+    origRender(question, bodyEl, onAnswerReady);
+    if (question.listenWord) {
+      setTimeout(() => Speech.speak(question.listenWord), 350);
+    }
+    if (question.speak && question.type === "mc" && !question.listenWord) {
+      // add a small speaker button near the prompt for sound questions
+      const promptEl = bodyEl.querySelector(".q-prompt");
+      if (promptEl && /vowel|sound|hear|pronounc|letter/i.test(question.prompt)) {
+        const btn = document.createElement("button");
+        btn.className = "btn-play-line";
+        btn.style.marginLeft = "8px";
+        btn.textContent = "🔊";
+        btn.addEventListener("click", () => {
+          const t = question.speak;
+          if (t.includes(",")) Speech.speakExamples(t);
+          else Speech.speak(t);
+        });
+        promptEl.appendChild(btn);
+      }
+    }
+  };
+
+  // ---------- reference view data ----------
+  // Big card grid: one card per sound, tappable, with individual word audio
+  function soundCardHTML(item, kind) {
+    // item can be a vowelMap entry (eng/spanish/example/warning) or a consonant (ipa/name/es/words/tip)
+    const ipa = kind === "vowel" ? item.eng : item.ipa;
+    const label = kind === "vowel" ? "Vowel" : "Consonant";
+    const spanish = kind === "vowel" ? item.spanish : item.es;
+    const example = kind === "vowel" ? item.example : item.words.join(", ");
+    const warning = kind === "vowel" ? item.warning : item.tip;
+    const name = kind === "vowel" ? "" : item.name;
+    const words = example.split(",").map(w => w.trim()).filter(Boolean);
+    const color = kind === "vowel" ? "var(--green)" : "var(--blue)";
+    return `
+      <div class="sound-card" data-ipa="${ipa}">
+        <div class="sound-card-top">
+          <span class="sound-ipa" style="color:${color}">${ipa}</span>
+          <span class="sound-kind">${label}${name ? " · " + name : ""}</span>
+        </div>
+        <div class="sound-es">${spanish}</div>
+        ${warning ? `<div class="sound-warn">⚠️ ${warning}</div>` : ""}
+        <div class="sound-words">
+          ${words.map(w => `<button class="sound-word" data-say="${w}">${w}</button>`).join("")}
+        </div>
+        <button class="sound-all" data-say="${example}">🔊 Play all</button>
+      </div>`;
+  }
+
+  function soundChartHTML() {
+    const v = D().vowelMap;
+    const c = D().consonants;
+    const mp = D().minimalPairs;
+    return `
+      <div class="sound-chart" id="sound-chart">
+        <div class="sound-filters">
+          <button class="sound-filter active" data-cat="all">All sounds</button>
+          <button class="sound-filter" data-cat="vowel">Vowels (${v.length})</button>
+          <button class="sound-filter" data-cat="consonant">Consonants (${c.length})</button>
+          <button class="sound-filter" data-cat="minimal">Minimal pairs (${mp.length})</button>
+        </div>
+        <div class="sound-grid" id="sound-grid">
+          ${v.map(m => soundCardHTML(m, "vowel")).join("")}
+          ${c.map(x => soundCardHTML(x, "consonant")).join("")}
+        </div>
+        <div class="sound-grid hidden" id="sound-minimal-grid">
+          ${mp.map(p => `
+            <div class="sound-card" style="border-color:var(--orange)">
+              <div class="sound-card-top">
+                <span class="sound-ipa" style="color:var(--orange);font-size:20px">${p.focus}</span>
+              </div>
+              <div class="sound-es">${p.es}</div>
+              ${p.tip ? `<div class="sound-warn">💡 ${p.tip}</div>` : ""}
+              <div class="sound-words">
+                <button class="sound-word" data-say="${p.a}">${p.a}</button>
+                <button class="sound-word" data-say="${p.b}">${p.b}</button>
+              </div>
+              <button class="sound-all" data-say="${p.a}, ${p.b}" style="background:var(--orange);border-color:#cc7700">🔊 Hear both</button>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  function vowelReferenceHTML() {
+    // kept for backward compat — now returns the full chart
+    return soundChartHTML();
+  }
+
+  return { buildPronunciation, qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne, qLetterRule, qSpellingFromSound, qSpanishForEnglish, qConsonantTrap, qMinimalPairMeaning, qVowelForWord, soundChartHTML, soundCardHTML, vowelReferenceHTML, shuffle, pick };
+})();

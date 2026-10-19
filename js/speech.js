@@ -1,0 +1,125 @@
+// Text-to-speech with US English voice
+// Includes a Chrome workaround: speechSynthesis stops long utterances after ~15s.
+// We keep it alive by nudging pause/resume every 10s while speaking.
+window.Speech = (function () {
+  let voices = [];
+  let preferred = null;
+  let keepAlive = null;
+
+  function loadVoices() {
+    voices = window.speechSynthesis.getVoices();
+    preferred =
+      voices.find(v => /en[-_]US/i.test(v.lang) && /google|natural|samantha|ava|allison|aria|jenny/i.test(v.name)) ||
+      voices.find(v => /en[-_]US/i.test(v.lang)) ||
+      voices.find(v => /^en/i.test(v.lang)) ||
+      null;
+  }
+
+  if (typeof speechSynthesis !== "undefined") {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function stopKeepAlive() {
+    if (keepAlive) { clearInterval(keepAlive); keepAlive = null; }
+  }
+
+  function speak(text, opts) {
+    opts = opts || {};
+    if (typeof speechSynthesis === "undefined") return;
+    speechSynthesis.cancel();
+    stopKeepAlive();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    if (preferred) u.voice = preferred;
+    u.rate = opts.rate || 1.0;
+    u.pitch = opts.pitch || 1.0;
+    // Chrome bug workaround: nudge the engine every 10s so long text doesn't stop
+    u.onstart = () => {
+      stopKeepAlive();
+      keepAlive = setInterval(() => {
+        if (speechSynthesis.speaking) {
+          speechSynthesis.pause();
+          speechSynthesis.resume();
+        } else {
+          stopKeepAlive();
+        }
+      }, 10000);
+    };
+    u.onend = stopKeepAlive;
+    u.onerror = stopKeepAlive;
+    speechSynthesis.speak(u);
+    return u;
+  }
+
+  function speakSlow(text) {
+    return speak(text, { rate: 0.7 });
+  }
+
+  // Speak a list of words one by one with a short pause between each.
+  // Much clearer for learning than one long string.
+  function speakList(words, opts) {
+    opts = opts || {};
+    if (typeof speechSynthesis === "undefined") return;
+    speechSynthesis.cancel();
+    stopKeepAlive();
+    const pause = opts.pause != null ? opts.pause : 350; // ms between words
+    const rate = opts.rate || 0.9;
+    words.forEach((w, i) => {
+      const u = new SpeechSynthesisUtterance(w);
+      u.lang = "en-US";
+      if (preferred) u.voice = preferred;
+      u.rate = rate;
+      u.pitch = opts.pitch || 1.0;
+      speechSynthesis.speak(u);
+      // schedule a silent pause after each word (except the last)
+      if (i < words.length - 1) {
+        // use a pause via a separate silent utterance of a space at very slow rate,
+        // but simpler: rely on natural gap by not canceling between them.
+      }
+    });
+  }
+
+  // Speak a comma-separated string, but split it so each word is a separate utterance
+  // with a tiny gap. This avoids Chrome cutting long strings and makes each word distinct.
+  function speakExamples(str, opts) {
+    opts = opts || {};
+    if (!str) return;
+    const words = String(str).split(",").map(w => w.trim()).filter(Boolean);
+    if (words.length === 0) return;
+    if (words.length === 1) { speak(words[0], opts); return; }
+    if (typeof speechSynthesis === "undefined") return;
+    speechSynthesis.cancel();
+    stopKeepAlive();
+    const gap = opts.gap != null ? opts.gap : 280; // ms
+    words.forEach((w, i) => {
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(w);
+        u.lang = "en-US";
+        if (preferred) u.voice = preferred;
+        u.rate = opts.rate || 0.9;
+        u.pitch = opts.pitch || 1.0;
+        if (i === 0) {
+          u.onstart = () => {
+            stopKeepAlive();
+            keepAlive = setInterval(() => {
+              if (speechSynthesis.speaking) {
+                speechSynthesis.pause();
+                speechSynthesis.resume();
+              } else {
+                stopKeepAlive();
+              }
+            }, 10000);
+          };
+        }
+        if (i === words.length - 1) {
+          u.onend = stopKeepAlive;
+          u.onerror = stopKeepAlive;
+        }
+        speechSynthesis.speak(u);
+      }, i * (gap + 400)); // estimate utterance duration + gap
+    });
+  }
+
+  return { speak, speakSlow, speakList, speakExamples, loadVoices };
+})();
