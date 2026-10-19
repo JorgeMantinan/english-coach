@@ -50,16 +50,19 @@ html, body {
   height: var(--nav-h);
   background: #fff;
   border-bottom: 2px solid var(--gray-border);
-  display: flex; justify-content: center; gap: 4px;
+  display: flex; justify-content: safe center; gap: 4px;
   padding: 0 8px; z-index: 99;
   overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
 }
+.app-nav::-webkit-scrollbar { display: none; } /* Chrome/Safari */
 .nav-btn {
   border: none; background: none;
   font-family: inherit; font-weight: 700; font-size: 14px;
   color: var(--gray-text); cursor: pointer;
   padding: 0 14px; border-bottom: 3px solid transparent;
   white-space: nowrap; transition: color .15s;
+  flex-shrink: 0;
 }
 .nav-btn:hover { color: var(--text); }
 .nav-btn.active { color: var(--green); border-bottom-color: var(--green); }
@@ -380,6 +383,11 @@ html, body {
   .module-grid { grid-template-columns: repeat(2, 1fr); }
   .header-stats { gap: 10px; }
   .stat { font-size: 13px; }
+  /* nav: compact so all buttons fit / scroll cleanly */
+  .app-nav { justify-content: flex-start; gap: 2px; padding: 0 4px; }
+  .nav-btn { font-size: 12px; padding: 0 10px; }
+  .logo-text { display: none; } /* hide wordmark on small screens */
+  .app-header { padding: 0 10px; }
 }
 
 /* Utility */
