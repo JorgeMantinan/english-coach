@@ -286,7 +286,10 @@ window.Pron = (function () {
     return `
       <div class="sound-card" data-ipa="${ipa}" data-kind="${kind}">
         <div class="sound-card-top">
-          <span class="sound-ipa" style="color:${color}">${ipa}</span>
+          <button class="sound-ipa-btn" data-say="${wordText(words[0])}" title="Hear this sound">
+            <span class="sound-ipa" style="color:${color}">${ipa}</span>
+            <span class="ipa-play">🔊</span>
+          </button>
           <span class="sound-kind">${label}${name ? " · " + name : ""}</span>
         </div>
         <div class="sound-es">${spanish}</div>
@@ -306,6 +309,8 @@ window.Pron = (function () {
     const v = D().vowels;
     const c = D().consonants;
     const mp = D().minimalPairs;
+    const vowelFirst = v.map(x => wordText(x.words[0])).join(", ");
+    const consFirst = c.map(x => wordText(x.words[0])).join(", ");
     return `
       <div class="sound-chart" id="sound-chart">
         <div class="sound-filters">
@@ -313,6 +318,13 @@ window.Pron = (function () {
           <button class="sound-filter" data-cat="vowel">Vowels (${v.length})</button>
           <button class="sound-filter" data-cat="consonant">Consonants (${c.length})</button>
           <button class="sound-filter" data-cat="minimal">Minimal pairs (${mp.length})</button>
+        </div>
+        <div class="card" style="padding:12px 14px;margin-bottom:12px">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px">🎧 Quick listen — one example word per sound, in order</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-play-line" data-say="${vowelFirst}" style="background:var(--green);color:#fff;border-color:var(--green-dark)">▶ Hear all ${v.length} vowels</button>
+            <button class="btn-play-line" data-say="${consFirst}" style="background:var(--blue);color:#fff;border-color:var(--blue-dark)">▶ Hear all ${c.length} consonants</button>
+          </div>
         </div>
         <div class="sound-grid" id="sound-grid">
           ${v.map(x => soundCardHTML(x, "vowel")).join("")}

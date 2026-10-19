@@ -470,6 +470,14 @@ body.dark .sound-filter.active { background: #0a3a52; color: #7dd3fc; }
   border-radius: 16px; padding: 16px;
 }
 .sound-card-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.sound-ipa-btn {
+  border: none; background: none; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.sound-ipa-btn .sound-ipa { font-size: 30px; font-weight: 900; }
+.ipa-play { font-size: 16px; opacity: .55; }
+.sound-ipa-btn:hover .ipa-play { opacity: 1; }
+.sound-ipa-btn:hover .sound-ipa { text-decoration: underline; }
 .sound-ipa { font-size: 30px; font-weight: 900; }
 .sound-kind { font-size: 12px; color: var(--gray-text); font-weight: 700; }
 .sound-es { font-size: 14px; line-height: 1.5; margin-bottom: 6px; }
