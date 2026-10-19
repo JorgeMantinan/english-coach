@@ -10,8 +10,8 @@ window.Storage = (function () {
     practicedCount: 0,
     // per-item stats: { [id]: { correct: n, wrong: n, lastSeen: ts } }
     itemStats: {},
-    // weak items sorted by wrong count (for Review)
-    // we recompute from itemStats on demand
+    // study days for the heatmap: ["YYYY-MM-DD", ...]
+    studyDates: [],
     dailyLessonDoneDate: null // "YYYY-MM-DD" — one per day
   };
 
@@ -83,6 +83,10 @@ window.Storage = (function () {
     } else {
       data.practicedCount = (data.practicedCount || 0) + 1;
     }
+    // record study day for heatmap
+    if (!data.studyDates) data.studyDates = [];
+    const t = today();
+    if (!data.studyDates.includes(t)) data.studyDates.push(t);
     updateStreak(data);
     save(data);
     return data;
@@ -101,9 +105,14 @@ window.Storage = (function () {
     return entries.slice(0, limit || 20).map(([id]) => id);
   }
 
+  function getStudyDates() {
+    const data = load();
+    return data.studyDates || [];
+  }
+
   function reset() {
     save({ ...defaults });
   }
 
-  return { load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems, reset, today };
+  return { load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems, getStudyDates, reset, today };
 })();

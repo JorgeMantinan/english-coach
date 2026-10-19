@@ -468,14 +468,23 @@
           minGrid.classList.add("hidden");
           grid.classList.remove("hidden");
           grid.querySelectorAll(".sound-card").forEach(card => {
-            const ipa = card.dataset.ipa || "";
-            const isVowel = (window.PRON.vowelMap || []).some(m => m.eng === ipa);
-            const isConsonant = (window.PRON.consonants || []).some(m => m.ipa === ipa);
+            const kind = card.dataset.kind || "";
             if (cat === "all") card.style.display = "";
-            else if (cat === "vowel") card.style.display = isVowel ? "" : "none";
-            else if (cat === "consonant") card.style.display = isConsonant ? "" : "none";
+            else card.style.display = (kind === cat) ? "" : "none";
           });
         }
+      });
+    });
+
+    // "+" expanders for hidden words
+    main.querySelectorAll("[data-more]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.more + "-hidden";
+        const el = document.getElementById(id);
+        if (!el) return;
+        const nowHidden = el.classList.toggle("hidden");
+        const n = el.querySelectorAll(".sound-word").length;
+        btn.textContent = nowHidden ? `+ ${n} more` : "Show less";
       });
     });
 

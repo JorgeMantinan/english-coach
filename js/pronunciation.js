@@ -12,6 +12,12 @@ window.Pron = (function () {
   }
   function pick(arr, n) { return shuffle(arr).slice(0, n); }
 
+  // word helpers: words can be "string" or {w, ipa}
+  function wordText(x) { return typeof x === "string" ? x : (x && x.w) || ""; }
+  function wordIpa(x) { return typeof x === "string" ? "" : (x && x.ipa) || ""; }
+  function wordsText(arr) { return (arr || []).map(wordText); }
+  function wordsJoined(arr, sep) { return wordsText(arr).join(sep || ", "); }
+
   // ---------- question builders ----------
 
   // 1. Which vowel map: given a Spanish description, pick the English vowel
@@ -36,18 +42,19 @@ window.Pron = (function () {
   // 2. Sound of a vowel in a word (highlighted)
   function qSoundInWord() {
     const v = pick(D().vowels, 1)[0];
-    const w = pick(v.words, 1)[0];
+    const wObj = pick(v.words, 1)[0];
+    const w = wordText(wObj);
     const allSounds = D().vowels;
     const distractors = pick(allSounds.filter(x => x.id !== v.id), 3);
     return {
       type: "mc",
       prompt: `What sound does the vowel make in “${w}”?`,
-      sub: "The main vowel sound in this word",
+      sub: (wordIpa(wObj) ? wordIpa(wObj) + " · " : "") + "The main vowel sound in this word",
       options: shuffle([
         { text: v.ipa + " — " + v.name, correct: true },
         ...distractors.map(d => ({ text: d.ipa + " — " + d.name, correct: false }))
       ]),
-      answerText: w + " = " + v.ipa + " (" + v.name + "). " + v.es,
+      answerText: w + " " + wordIpa(wObj) + " = " + v.ipa + " (" + v.name + "). " + v.es,
       itemId: "pv-sound-" + w,
       speak: w
     };
@@ -115,9 +122,10 @@ window.Pron = (function () {
   // 6. Spelling from sound: hear a word, pick the correct spelling
   function qSpellingFromSound() {
     const v = pick(D().vowels, 1)[0];
-    const correct = pick(v.words, 1)[0];
-    // make distractors: similar words with different vowel spellings
-    const allWords = D().vowels.flatMap(x => x.words);
+    const correctObj = pick(v.words, 1)[0];
+    const correct = wordText(correctObj);
+    // make distractors: words with the same length from other sounds
+    const allWords = D().vowels.flatMap(x => x.words).map(wordText);
     const distractors = pick(allWords.filter(w => w !== correct && w.length === correct.length), 3);
     if (distractors.length < 3) return qSoundInWord();
     return {
@@ -128,7 +136,7 @@ window.Pron = (function () {
         { text: correct, correct: true },
         ...distractors.map(d => ({ text: d, correct: false }))
       ]),
-      answerText: correct + " — " + v.es,
+      answerText: correct + " " + wordIpa(correctObj) + " — " + v.es,
       itemId: "pv-spell-" + correct,
       listenWord: correct,
       speak: correct
@@ -160,14 +168,14 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `How is the sound ${c.name} pronounced?`,
-      sub: "Examples: " + c.words.slice(0, 4).join(", "),
+      sub: "Examples: " + wordsJoined(c.words.slice(0, 4)),
       options: shuffle([
         { text: c.ipa + " — " + c.es, correct: true },
         ...distractors.map(d => ({ text: d.ipa + " — " + d.es, correct: false }))
       ]),
       answerText: c.ipa + " = " + c.es + (c.tip ? " 💡 " + c.tip : ""),
       itemId: "pv-c-" + c.id,
-      speak: c.words[0]
+      speak: wordText(c.words[0])
     };
   }
 
@@ -192,16 +200,18 @@ window.Pron = (function () {
   // 10. Vowel map explorer — pick the vowel for a given example word
   function qVowelForWord() {
     const v = pick(D().vowels, 1)[0];
-    const w = pick(v.words, 1)[0];
+    const wObj = pick(v.words, 1)[0];
+    const w = wordText(wObj);
     const others = pick(D().vowels.filter(x => x.id !== v.id), 3);
     return {
       type: "mc",
       prompt: `Which vowel sound is in “${w}”?`,
+      sub: wordIpa(wObj) || undefined,
       options: shuffle([
         { text: v.ipa + " — " + v.es.split(".")[0], correct: true },
         ...others.map(o => ({ text: o.ipa + " — " + o.es.split(".")[0], correct: false }))
       ]),
-      answerText: w + " → " + v.ipa + " (" + v.name + "). " + v.tip,
+      answerText: w + " " + wordIpa(wObj) + " → " + v.ipa + " (" + v.name + "). " + v.tip,
       itemId: "pv-vw-" + w,
       speak: w
     };
@@ -250,46 +260,62 @@ window.Pron = (function () {
   };
 
   // ---------- reference view data ----------
-  // Big card grid: one card per sound, tappable, with individual word audio
+  // Big card grid: one card per sound, IPA under each word, "+" expands the list
+  const VISIBLE_WORDS = 4;
+
   function soundCardHTML(item, kind) {
-    // item can be a vowelMap entry (eng/spanish/example/warning) or a consonant (ipa/name/es/words/tip)
-    const ipa = kind === "vowel" ? item.eng : item.ipa;
+    // item is a full vowel or consonant object with words:[{w,ipa}]
+    const ipa = item.ipa;
     const label = kind === "vowel" ? "Vowel" : "Consonant";
-    const spanish = kind === "vowel" ? item.spanish : item.es;
-    const example = kind === "vowel" ? item.example : item.words.join(", ");
-    const warning = kind === "vowel" ? item.warning : item.tip;
-    const name = kind === "vowel" ? "" : item.name;
-    const words = example.split(",").map(w => w.trim()).filter(Boolean);
+    const spanish = item.es;
+    const warning = item.tip;
+    const name = item.name || "";
+    const words = item.words || [];
     const color = kind === "vowel" ? "var(--green)" : "var(--blue)";
+    const visible = words.slice(0, VISIBLE_WORDS);
+    const hidden = words.slice(VISIBLE_WORDS);
+    const cardId = "sc-" + item.id;
+    const allText = words.map(x => wordText(x)).join(", ");
+    const wordBtn = (x, extraClass) => {
+      const t = wordText(x);
+      const ip = wordIpa(x);
+      return `<button class="sound-word ${extraClass || ""}" data-say="${t}" title="${t} ${ip}">
+        <span class="sw-w">${t}</span>${ip ? `<span class="sw-ipa">${ip}</span>` : ""}
+      </button>`;
+    };
     return `
-      <div class="sound-card" data-ipa="${ipa}">
+      <div class="sound-card" data-ipa="${ipa}" data-kind="${kind}">
         <div class="sound-card-top">
           <span class="sound-ipa" style="color:${color}">${ipa}</span>
           <span class="sound-kind">${label}${name ? " · " + name : ""}</span>
         </div>
         <div class="sound-es">${spanish}</div>
-        ${warning ? `<div class="sound-warn">⚠️ ${warning}</div>` : ""}
+        ${warning ? `<div class="sound-warn">💡 ${warning}</div>` : ""}
         <div class="sound-words">
-          ${words.map(w => `<button class="sound-word" data-say="${w}">${w}</button>`).join("")}
+          ${visible.map(x => wordBtn(x)).join("")}
+          ${hidden.length ? `<button class="sound-more" data-more="${cardId}">+ ${hidden.length} more</button>` : ""}
         </div>
-        <button class="sound-all" data-say="${example}">🔊 Play all</button>
+        <div class="sound-words hidden" id="${cardId}-hidden">
+          ${hidden.map(x => wordBtn(x)).join("")}
+        </div>
+        <button class="sound-all" data-say="${allText}">🔊 Play all</button>
       </div>`;
   }
 
   function soundChartHTML() {
-    const v = D().vowelMap;
+    const v = D().vowels;
     const c = D().consonants;
     const mp = D().minimalPairs;
     return `
       <div class="sound-chart" id="sound-chart">
         <div class="sound-filters">
-          <button class="sound-filter active" data-cat="all">All sounds</button>
+          <button class="sound-filter active" data-cat="all">All sounds (${v.length + c.length})</button>
           <button class="sound-filter" data-cat="vowel">Vowels (${v.length})</button>
           <button class="sound-filter" data-cat="consonant">Consonants (${c.length})</button>
           <button class="sound-filter" data-cat="minimal">Minimal pairs (${mp.length})</button>
         </div>
         <div class="sound-grid" id="sound-grid">
-          ${v.map(m => soundCardHTML(m, "vowel")).join("")}
+          ${v.map(x => soundCardHTML(x, "vowel")).join("")}
           ${c.map(x => soundCardHTML(x, "consonant")).join("")}
         </div>
         <div class="sound-grid hidden" id="sound-minimal-grid">
@@ -301,8 +327,8 @@ window.Pron = (function () {
               <div class="sound-es">${p.es}</div>
               ${p.tip ? `<div class="sound-warn">💡 ${p.tip}</div>` : ""}
               <div class="sound-words">
-                <button class="sound-word" data-say="${p.a}">${p.a}</button>
-                <button class="sound-word" data-say="${p.b}">${p.b}</button>
+                <button class="sound-word" data-say="${p.a}"><span class="sw-w">${p.a}</span></button>
+                <button class="sound-word" data-say="${p.b}"><span class="sw-w">${p.b}</span></button>
               </div>
               <button class="sound-all" data-say="${p.a}, ${p.b}" style="background:var(--orange);border-color:#cc7700">🔊 Hear both</button>
             </div>`).join("")}
@@ -311,9 +337,8 @@ window.Pron = (function () {
   }
 
   function vowelReferenceHTML() {
-    // kept for backward compat — now returns the full chart
     return soundChartHTML();
   }
 
-  return { buildPronunciation, qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne, qLetterRule, qSpellingFromSound, qSpanishForEnglish, qConsonantTrap, qMinimalPairMeaning, qVowelForWord, soundChartHTML, soundCardHTML, vowelReferenceHTML, shuffle, pick };
+  return { buildPronunciation, qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne, qLetterRule, qSpellingFromSound, qSpanishForEnglish, qConsonantTrap, qMinimalPairMeaning, qVowelForWord, soundChartHTML, soundCardHTML, vowelReferenceHTML, wordText, wordIpa, shuffle, pick };
 })();

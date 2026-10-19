@@ -462,5 +462,134 @@ window.MEETINGS = [
       {q:"What is the developer doing?", options:["Hiking with dog and gaming","Going to the mountains","Working"], answer:0},
       {q:"How long is the trail?", options:["One mile","Three miles","Ten miles"], answer:1}
     ]
+  },
+  {
+    id:"mt26", title:"Telling Your Manager You're Stuck", minutes:6,
+    context:"You've been stuck on a problem for a while and need to be honest about it.",
+    lines:[
+      {speaker:"You", text:"Hey, do you have a minute? I want to be transparent about the search feature."},
+      {speaker:"Manager", text:"Of course. How's it going?"},
+      {speaker:"You", text:"I've been stuck on the indexing part for two days. I've tried three approaches and none perform well enough."},
+      {speaker:"Manager", text:"Thanks for flagging it early. What have you tried?"},
+      {speaker:"You", text:"Full-text search, a trigram index, and a caching layer. Each one has a bottleneck."},
+      {speaker:"Manager", text:"Have you asked Jake? He solved something similar last quarter."},
+      {speaker:"You", text:"No, I didn't want to bother him. But you're right — I'll reach out this afternoon."},
+      {speaker:"Manager", text:"Good. And remember: being stuck is normal. Asking for help is a strength, not a weakness."}
+    ],
+    keyPhrases:["I want to be transparent about...","I've been stuck on...","Have you tried asking...?","Being stuck is normal."],
+    quiz:[
+      {q:"How long has the developer been stuck?", options:["Two hours","Two days","Two weeks"], answer:1},
+      {q:"What does the manager suggest?", options:["Rewrite everything","Ask Jake for help","Take a vacation"], answer:1}
+    ]
+  },
+  {
+    id:"mt27", title:"Explaining a Technical Tradeoff to Product", minutes:10,
+    context:"Product wants a feature fast. You need to explain the technical tradeoff without jargon.",
+    lines:[
+      {speaker:"PM", text:"Can we ship the real-time notifications by Friday?"},
+      {speaker:"You", text:"We could, but it would mean using polling instead of WebSockets. That drains more battery on mobile."},
+      {speaker:"PM", text:"What does that mean for the user?"},
+      {speaker:"You", text:"They'd get notifications a few seconds later, and their phone would use more data. For most users it's fine, but power users would notice."},
+      {speaker:"PM", text:"How long for the proper version?"},
+      {speaker:"You", text:"Two more weeks. We'd use WebSockets and it would feel instant."},
+      {speaker:"PM", text:"Let's do the fast one now and schedule the proper one next sprint."},
+      {speaker:"You", text:"Sounds good. I'll add a ticket so we don't forget."}
+    ],
+    keyPhrases:["We could, but...","What does that mean for the user?","They'd notice...","Let's do the fast one now and..."],
+    quiz:[
+      {q:"What's the tradeoff?", options:["Cost vs speed","Battery/data vs shipping fast","Team size"], answer:1},
+      {q:"What do they decide?", options:["Skip the feature","Ship fast now, proper version later","Wait two weeks"], answer:1}
+    ]
+  },
+  {
+    id:"mt28", title:"First 1:1 with a New Teammate", minutes:8,
+    context:"A new person joins. You're their buddy. Have a friendly getting-to-know-you chat.",
+    lines:[
+      {speaker:"You", text:"Hey Maria, welcome aboard! How's your first morning going?"},
+      {speaker:"Maria", text:"Good, thanks! Still setting up my environment, but everyone's been helpful."},
+      {speaker:"You", text:"That's great. Don't hesitate to ask — we've all been new. What stack did you work with before?"},
+      {speaker:"Maria", text:"Mostly Java and Spring. I'm excited to learn more about Node and React here."},
+      {speaker:"You", text:"Nice, you'll pick it up fast. Any questions about how we work?"},
+      {speaker:"Maria", text:"Just one — how do you handle code reviews? Is it formal?"},
+      {speaker:"You", text:"Pretty casual. Open a PR, request a review, discuss in the comments. We use emojis a lot 😄"},
+      {speaker:"Maria", text:"Haha, perfect. Thanks for making this easy."}
+    ],
+    keyPhrases:["Don't hesitate to ask.","What stack did you work with before?","You'll pick it up fast.","Any questions about how we work?"],
+    quiz:[
+      {q:"What is Maria's background?", options:["Python","Java and Spring","PHP"], answer:1},
+      {q:"How are code reviews described?", options:["Formal and slow","Casual with emojis","Nonexistent"], answer:1}
+    ]
+  },
+  {
+    id:"mt29", title:"Saying No to an Extra Meeting", minutes:5,
+    context:"Someone invites you to a meeting that's not essential. You politely decline and offer an async alternative.",
+    lines:[
+      {speaker:"Colleague", text:"Hey, can you join our design sync tomorrow at 3?"},
+      {speaker:"You", text:"I'd rather not, if that's okay. I have a deep-work block that afternoon."},
+      {speaker:"Colleague", text:"No worries. We mainly need your input on the API shape."},
+      {speaker:"You", text:"Happy to help — could you share the doc and I'll leave comments? Or we could do a quick async review on Slack."},
+      {speaker:"Colleague", text:"That works. I'll send the doc over."},
+      {speaker:"You", text:"Perfect. If there's something that really needs live discussion, let me know and I'll make time."}
+    ],
+    keyPhrases:["I'd rather not, if that's okay.","I have a deep-work block.","Could you share the doc and I'll leave comments?","If it really needs live discussion..."],
+    quiz:[
+      {q:"Why does the developer decline?", options:["They dislike the colleague","They have a deep-work block","They're on vacation"], answer:1},
+      {q:"What alternative do they offer?", options:["Cancel the meeting","Async review on Slack / doc comments","A different time"], answer:1}
+    ]
+  },
+  {
+    id:"mt30", title:"Presenting a Small Win in All-Hands", minutes:6,
+    context:"Your team shares updates in a company-wide all-hands. You present a small victory.",
+    lines:[
+      {speaker:"Host", text:"Next up, Jorge from the platform team has a quick update."},
+      {speaker:"You", text:"Thanks! Quick win to share: last month our API response time averaged 800ms. After the caching work Sarah and I did, it's now under 200ms."},
+      {speaker:"Host", text:"That's a huge improvement. What did you change?"},
+      {speaker:"You", text:"We added a Redis cache layer for the hottest endpoints and fixed an N+1 query that was hammering the database."},
+      {speaker:"Host", text:"Nice. What's the impact for users?"},
+      {speaker:"You", text:"Pages load about four times faster, and we've seen a 12% increase in completed checkouts."},
+      {speaker:"Host", text:"Awesome work. Congrats to the platform team!"},
+      {speaker:"You", text:"Thanks, everyone. Shoutout to Sarah for the query optimization."}
+    ],
+    keyPhrases:["Quick win to share:...","After the work we did,...","Shoutout to...","That's a huge improvement."],
+    quiz:[
+      {q:"What was the response time before/after?", options:["800ms → 200ms","200ms → 800ms","No change"], answer:0},
+      {q:"What was the user impact?", options:["Slower pages","12% more completed checkouts","No impact"], answer:1}
+    ]
+  },
+  {
+    id:"mt31", title:"Handling a Hostile or Sharp Question", minutes:7,
+    context:"In a demo, a stakeholder asks a pointed question. Stay calm and professional.",
+    lines:[
+      {speaker:"Stakeholder", text:"Why did this take three months? My team estimated two weeks."},
+      {speaker:"You", text:"That's a fair question. The original estimate was for the happy path. During the work we discovered we needed to handle edge cases around data migration that weren't in the original scope."},
+      {speaker:"Stakeholder", text:"Couldn't you have found that earlier?"},
+      {speaker:"You", text:"Possibly. In hindsight, we should have spiked the migration risk in week one. I've noted that for our next project so we surface risks faster."},
+      {speaker:"Stakeholder", text:"Okay. Is it done now?"},
+      {speaker:"You", text:"Yes, it went live yesterday and metrics look good. I'll send you the dashboard link."}
+    ],
+    keyPhrases:["That's a fair question.","The original estimate was for...","In hindsight, we should have...","I've noted that for next time."],
+    quiz:[
+      {q:"Why did it take longer?", options:["The team was lazy","Undiscovered data migration edge cases","Wrong technology"], answer:1},
+      {q:"How does the developer respond to the sharp follow-up?", options:["Gets defensive","Admits hindsight and notes a lesson","Ignores it"], answer:1}
+    ]
+  },
+  {
+    id:"mt32", title:"Asking for Help Understanding American Small Talk", minutes:5,
+    context:"You hear coworkers using expressions you don't understand. You ask naturally.",
+    lines:[
+      {speaker:"You", text:"Hey, quick question — earlier someone said they were 'swamped' this week. What does that mean?"},
+      {speaker:"Coworker", text:"Oh, 'swamped' means really busy, overwhelmed. Like so much work you can't keep up."},
+      {speaker:"You", text:"Got it. So if I say 'I'm swamped right now', that means I'm too busy?"},
+      {speaker:"Coworker", text:"Exactly. It's a polite way to say no to extra work."},
+      {speaker:"You", text:"Nice. Any other phrases I should know for busy weeks?"},
+      {speaker:"Coworker", text:"'Buried in work', 'up to my ears', and 'juggling a lot' all mean the same thing."},
+      {speaker:"You", text:"Haha, Americans have a lot of ways to say 'busy'. Thanks!"},
+      {speaker:"Coworker", text:"Anytime. Ask away — that's how you pick it up."}
+    ],
+    keyPhrases:["What does that mean?","Got it. So if I say...","Any other phrases I should know?","Ask away — that's how you pick it up."],
+    quiz:[
+      {q:"What does 'swamped' mean?", options:["Wet","Very busy","Angry"], answer:1},
+      {q:"What other phrases mean the same?", options:["Relaxed, free, easy","Buried in work, up to my ears","Done, finished, complete"], answer:1}
+    ]
   }
 ];
