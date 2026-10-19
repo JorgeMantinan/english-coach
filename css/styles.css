@@ -505,3 +505,20 @@ body.dark .sound-more:hover { background: #0a3a52; }
   font-weight: 800; font-size: 13px; cursor: pointer; width: 100%;
 }
 .sound-all:hover { filter: brightness(1.05); }
+
+/* Heatmap (GitHub-style) */
+.heatmap { overflow-x: auto; padding-bottom: 4px; }
+.hm-months, .hm-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; }
+.hm-months { grid-template-rows: 14px; gap: 3px; margin-bottom: 4px; }
+.hm-month { font-size: 10px; color: var(--gray-text); font-weight: 700; }
+.hm-cell { width: 12px; height: 12px; border-radius: 3px; background: var(--gray-border); }
+.hm-off { background: var(--gray-border); }
+.hm-on { background: var(--green); }
+.hm-on:nth-child(3n) { background: var(--green-dark); }
+.hm-today { outline: 2px solid var(--blue); outline-offset: 1px; }
+.hm-future { background: transparent; }
+.hm-legend { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--gray-text); justify-content: flex-end; }
+body.dark .hm-off { background: #2a2a3a; }
+
+/* Reading passage */
+.dialogue-box[style*="pre-wrap"] { background: var(--gray-bg); }

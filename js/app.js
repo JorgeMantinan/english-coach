@@ -110,6 +110,18 @@
           <span class="p-icon">📧</span>
           <span><span class="p-title">Business Email</span><span class="p-desc">${window.BUSINESS_EMAIL.length} phrases · professional writing</span></span>
         </button>
+        <button class="practice-option" data-mod="reading">
+          <span class="p-icon">📄</span>
+          <span><span class="p-title">Reading</span><span class="p-desc">${window.READING.length} workplace texts · emails, Slack, tickets</span></span>
+        </button>
+        <button class="practice-option" data-mod="numbers-dates">
+          <span class="p-icon">🔢</span>
+          <span><span class="p-title">Numbers & Dates</span><span class="p-desc">${window.NUMBERS_DATES.length} · how Americans say them</span></span>
+        </button>
+        <button class="practice-option" data-mod="hr-vocab">
+          <span class="p-icon">💼</span>
+          <span><span class="p-title">HR Vocabulary</span><span class="p-desc">${window.HR_VOCAB.length} · PTO, 401k, benefits, vesting</span></span>
+        </button>
         <button class="practice-option" data-mod="flashcards">
           <span class="p-icon">🃏</span>
           <span><span class="p-title">Flashcards</span><span class="p-desc">All vocabulary · flip & learn</span></span>
@@ -129,6 +141,7 @@
       b.addEventListener("click", () => {
         const mod = b.dataset.mod;
         if (mod === "pronunciation") startSession(Pron.buildPronunciation(10), false);
+        else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(b.dataset.mod, 10), false);
       });
     });
@@ -145,6 +158,9 @@
       { id: "idioms", icon: "💬", name: "Idioms", count: window.IDIOMS.length, color: "#ffc800" },
       { id: "collocations", icon: "🧱", name: "Collocations", count: window.COLLOCATIONS.length, color: "#ff9600" },
       { id: "business-email", icon: "📧", name: "Business Email", count: window.BUSINESS_EMAIL.length, color: "#1cb0f6" },
+      { id: "reading", icon: "📄", name: "Reading", count: window.READING.length, color: "#58cc02" },
+      { id: "numbers-dates", icon: "🔢", name: "Numbers & Dates", count: window.NUMBERS_DATES.length, color: "#ff9600" },
+      { id: "hr-vocab", icon: "💼", name: "HR Vocabulary", count: window.HR_VOCAB.length, color: "#ce82ff" },
       { id: "listening", icon: "🎧", name: "Listening", count: window.LISTENING.length, color: "#ff9600" },
       { id: "meetings", icon: "🗣️", name: "Meeting Dialogues", count: window.MEETINGS.length, color: "#ff4b4b" },
       { id: "interview", icon: "🎤", name: "Interview Prep", count: window.INTERVIEW.length, color: "#ffc800" },
@@ -156,8 +172,8 @@
       ${modules.map(m => {
         let pct = 0;
         const stats = data.itemStats || {};
-        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email") {
-          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL };
+        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email" || m.id === "hr-vocab" || m.id === "numbers-dates") {
+          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL, "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES };
           const pool = poolMap[m.id] || Games.poolFor(m.id);
           if (pool && pool.length) {
             const good = pool.filter(it => stats[it.id] && stats[it.id].correct > stats[it.id].wrong).length;
@@ -179,6 +195,7 @@
       c.addEventListener("click", () => {
         const mod = c.dataset.mod;
         if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
+        else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(mod, mod === "meetings" ? 5 : 12), false);
       });
     });
@@ -196,6 +213,9 @@
       { id: "idioms", icon: "💬", title: "Idioms only", desc: "10 idioms with meanings" },
       { id: "collocations", icon: "🧱", title: "Collocations only", desc: "10 word partnerships" },
       { id: "business-email", icon: "📧", title: "Business Email only", desc: "10 professional phrases" },
+      { id: "reading", icon: "📄", title: "Reading comprehension", desc: "Workplace texts: emails, Slack, tickets" },
+      { id: "numbers-dates", icon: "🔢", title: "Numbers & Dates", desc: "How Americans say them out loud" },
+      { id: "hr-vocab", icon: "💼", title: "HR Vocabulary", desc: "PTO, 401k, benefits, vesting" },
       { id: "listening", icon: "🎧", title: "Listening only", desc: "10 phrases with audio" },
       { id: "flashcards", icon: "🃏", title: "Flashcards", desc: "Flip through vocabulary" }
     ];
@@ -211,6 +231,8 @@
         const mod = b.dataset.mod;
         if (mod === "pronunciation") {
           startSession(Pron.buildPronunciation(10), false);
+        } else if (mod === "reading") {
+          startSession(Games.buildModule("reading", 1), false);
         } else if (mod === "mixed") {
           const qs = [
             ...Games.buildModule("phrasal", 3),
@@ -498,6 +520,112 @@
     });
   }
 
+  // ---------- Speech practice (Web Speech API) ----------
+  function viewSpeak() {
+    const supported = SpeechPractice.isSupported();
+    main.innerHTML = `
+      <div class="section-title">🎙️ Speak & be understood</div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">How it works</div>
+        <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
+          You'll see a sentence. Press <b>Record</b>, say it out loud, and the app compares what it heard
+          to the target. A score out of 100 shows how close you were.
+        </p>
+        <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
+          ${supported
+            ? '<span style="color:var(--green-dark);font-weight:700">✓ Voice recognition available in this browser</span>'
+            : '<span style="color:var(--red);font-weight:700">✗ Not supported here — use Chrome or Edge on desktop for best results.</span>'}
+        </p>
+      </div>
+      ${supported ? `
+      <div class="card" id="speak-card" style="text-align:center;padding:28px 20px">
+        <div style="font-size:13px;color:var(--gray-text);margin-bottom:8px" id="speak-focus">Loading…</div>
+        <div style="font-size:22px;font-weight:800;line-height:1.4;margin-bottom:6px" id="speak-target"></div>
+        <div style="font-size:14px;color:var(--gray-text);margin-bottom:16px" id="speak-es"></div>
+        <button class="btn-listen" id="btn-hear-model" style="width:56px;height:56px;font-size:22px;margin-bottom:16px" title="Hear the model">🔊</button>
+        <div style="margin-bottom:16px">
+          <button class="btn-check" id="btn-record" style="background:var(--red);max-width:220px;margin:0 auto">🎙️ Record</button>
+        </div>
+        <div id="speak-result" style="min-height:60px"></div>
+        <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-check" id="btn-next-speak" style="background:var(--green);max-width:180px">Next sentence →</button>
+          <button class="btn-check" id="btn-speak-again" style="background:var(--blue);max-width:180px">🔁 New set</button>
+        </div>
+      </div>` : `
+      <div class="card text-center" style="padding:32px">
+        <div style="font-size:48px;margin-bottom:12px">🖥️</div>
+        <div style="font-weight:800;margin-bottom:8px">Try this on desktop Chrome or Edge</div>
+        <p style="color:var(--gray-text);font-size:14px">Voice recognition isn't available in this browser. In the meantime, use the 🔊 Sounds section to train your ear.</p>
+        <button class="btn-start" id="btn-goto-sounds" style="margin-top:16px;background:var(--blue);color:#fff">Go to Sounds</button>
+      </div>`}
+    `;
+    if (!supported) {
+      const g = document.getElementById("btn-goto-sounds");
+      if (g) g.addEventListener("click", () => navigate("sounds"));
+      return;
+    }
+
+    let prompts = SpeechPractice.pickPrompts(8);
+    let idx = 0;
+
+    function renderPrompt() {
+      const p = prompts[idx];
+      document.getElementById("speak-focus").textContent = p.focus;
+      document.getElementById("speak-target").textContent = p.text;
+      document.getElementById("speak-es").textContent = p.es;
+      document.getElementById("speak-result").innerHTML = "";
+      const rec = document.getElementById("btn-record");
+      rec.disabled = false;
+      rec.textContent = "🎙️ Record";
+      rec.style.background = "var(--red)";
+    }
+
+    document.getElementById("btn-hear-model").addEventListener("click", () => {
+      Speech.speak(prompts[idx].text, { rate: 0.85 });
+    });
+
+    document.getElementById("btn-next-speak").addEventListener("click", () => {
+      idx = (idx + 1) % prompts.length;
+      renderPrompt();
+    });
+    document.getElementById("btn-speak-again").addEventListener("click", () => {
+      prompts = SpeechPractice.pickPrompts(8);
+      idx = 0;
+      renderPrompt();
+    });
+
+    document.getElementById("btn-record").addEventListener("click", async () => {
+      const rec = document.getElementById("btn-record");
+      const result = document.getElementById("speak-result");
+      rec.disabled = true;
+      rec.textContent = "🎤 Listening…";
+      rec.style.background = "var(--orange)";
+      result.innerHTML = '<div style="color:var(--gray-text)">Say it now…</div>';
+      try {
+        const heard = await SpeechPractice.recognizeOnce("en-US");
+        const target = prompts[idx].text;
+        const score = Math.round(SpeechPractice.similarity(target, heard) * 100);
+        const color = score >= 85 ? "var(--green)" : score >= 60 ? "var(--orange)" : "var(--red)";
+        const verdict = score >= 85 ? "Excellent!" : score >= 60 ? "Good — keep going" : "Needs work — listen and repeat";
+        Storage.recordAnswer("speak-" + idx, score >= 60);
+        result.innerHTML = `
+          <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${score}/100</div>
+          <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
+          <div style="font-size:14px;color:var(--gray-text);margin-bottom:4px"><b>Target:</b> ${target}</div>
+          <div style="font-size:14px;color:var(--gray-text)"><b>Heard:</b> “${heard}”</div>`;
+        if (score >= 60) Sfx.correct(); else Sfx.wrong();
+      } catch (e) {
+        result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${e.message}</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
+      }
+      rec.disabled = false;
+      rec.textContent = "🎙️ Record";
+      rec.style.background = "var(--red)";
+    });
+
+    renderPrompt();
+  }
+
   function viewExams() {
     const history = JSON.parse(localStorage.getItem("englishCoach.examHistory") || "[]");
     main.innerHTML = `
@@ -540,6 +668,54 @@
     });
   }
 
+  // GitHub-style contribution heatmap (last 20 weeks)
+  function heatmapHTML() {
+    const studied = new Set(Storage.getStudyDates());
+    const today = new Date();
+    // end on the upcoming Saturday so columns are full weeks
+    const end = new Date(today);
+    end.setDate(end.getDate() + (6 - end.getDay()));
+    const weeks = 20;
+    const days = weeks * 7;
+    const start = new Date(end);
+    start.setDate(start.getDate() - days + 1);
+    const monthLabels = [];
+    let lastMonth = -1;
+    let cells = "";
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start);
+      d.setDate(d.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const isFuture = d > today;
+      const active = studied.has(iso) && !isFuture;
+      const isToday = iso === today.toISOString().slice(0, 10);
+      const week = Math.floor(i / 7);
+      // month label at top of each column when month changes
+      if (d.getDay() === 0) { // Sunday = start of week column
+        if (d.getMonth() !== lastMonth) {
+          monthLabels[week] = d.toLocaleString("en", { month: "short" });
+          lastMonth = d.getMonth();
+        } else {
+          monthLabels[week] = monthLabels[week] || "";
+        }
+      }
+      const cls = isFuture ? "hm-cell hm-future" : active ? "hm-cell hm-on" : isToday ? "hm-cell hm-today" : "hm-cell hm-off";
+      cells += `<div class="${cls}" title="${iso}${active ? " — studied" : ""}"></div>`;
+    }
+    const monthRow = Array.from({ length: weeks }, (_, w) => `<div class="hm-month">${monthLabels[w] || ""}</div>`).join("");
+    return `
+      <div class="heatmap">
+        <div class="hm-months">${monthRow}</div>
+        <div class="hm-grid">${cells}</div>
+        <div class="hm-legend">
+          <span>Less</span>
+          <span class="hm-cell hm-off"></span>
+          <span class="hm-cell hm-on"></span>
+          <span>More</span>
+        </div>
+      </div>`;
+  }
+
   function viewStats() {
     const data = Storage.load();
     const stats = data.itemStats || {};
@@ -557,6 +733,11 @@
         <div class="stat-card"><div class="stat-value">${acc}%</div><div class="stat-label">Accuracy</div></div>
       </div>
       <div class="card">
+        <div style="font-weight:800;margin-bottom:4px">📅 Study activity</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px">Last 20 weeks. Each square is a day — darker = you studied.</p>
+        ${heatmapHTML()}
+      </div>
+      <div class="card">
         <div style="font-weight:800;margin-bottom:12px">Content loaded</div>
         <ul class="weak-list">
           <li><span>Grammar exercises</span><span>${window.GRAMMAR.length}</span></li>
@@ -567,6 +748,10 @@
           <li><span>Meeting dialogues</span><span>${window.MEETINGS.length}</span></li>
           <li><span>Listening phrases</span><span>${window.LISTENING.length}</span></li>
           <li><span>Interview questions</span><span>${window.INTERVIEW.length}</span></li>
+          <li><span>Reading texts</span><span>${window.READING.length}</span></li>
+          <li><span>Numbers/dates</span><span>${window.NUMBERS_DATES.length}</span></li>
+          <li><span>HR vocabulary</span><span>${window.HR_VOCAB.length}</span></li>
+          <li><span>Pronunciation sounds</span><span>${window.PRON.vowels.length + window.PRON.consonants.length}</span></li>
         </ul>
       </div>
       <div class="card">
@@ -1025,6 +1210,7 @@
     else if (view === "lessons") viewLessons();
     else if (view === "practice") viewPractice();
     else if (view === "sounds") viewSounds();
+    else if (view === "speak") viewSpeak();
     else if (view === "exams") viewExams();
     else if (view === "level") viewLevel();
     else if (view === "review") viewReview();

@@ -322,6 +322,12 @@ window.Games = (function () {
       return buildCollocations(count);
     } else if (moduleId === "business-email") {
       return buildBusinessEmail(count);
+    } else if (moduleId === "reading") {
+      return buildReading(count);
+    } else if (moduleId === "hr-vocab") {
+      return buildHRVocab(count);
+    } else if (moduleId === "numbers-dates") {
+      return buildNumbersDates(count);
     } else if (moduleId === "placement") {
       return buildPlacement();
     } else if (moduleId === "review") {
@@ -544,6 +550,138 @@ window.Games = (function () {
     return items.map((it, i) => i % 3 === 0 ? qEmailFill(it) : qEmailPhrase(it));
   }
 
+  // ---------- Reading comprehension ----------
+  function qReading(text, qi) {
+    const q = text.questions[qi];
+    return {
+      type: "reading",
+      prompt: q.q,
+      passage: text.text,
+      passageTitle: text.title + " (" + text.type + ")",
+      options: shuffle(q.options.map((t, i) => ({ text: t, correct: i === q.answer }))),
+      answerText: q.options[q.answer],
+      itemId: text.id + "-q" + qi
+    };
+  }
+
+  function buildReading(count) {
+    count = count || 1; // number of texts (each yields 3-4 questions)
+    const texts = smartPick(window.READING, count);
+    const qs = [];
+    texts.forEach(t => {
+      qs.push({ type: "reading-intro", passage: t.text, passageTitle: t.title + " (" + t.type + ")", itemId: t.id });
+      t.questions.forEach((_, i) => qs.push(qReading(t, i)));
+    });
+    return qs;
+  }
+
+  // ---------- HR vocabulary ----------
+  function qHRMeaning(item) {
+    const all = window.HR_VOCAB;
+    const seen = new Set([item.es]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.es || seen.has(d.es)) continue;
+      seen.add(d.es);
+      distractors.push({ text: d.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `What does “${item.term}” mean?`,
+      sub: item.when,
+      sentence: item.example,
+      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
+      answerText: item.term + " = " + item.es + " · " + item.example,
+      itemId: item.id,
+      speak: item.term
+    };
+  }
+
+  function qHRFill(item) {
+    const words = item.term.replace(/\(.*?\)/g, "").trim().split(/\s+/);
+    const key = words[words.length - 1];
+    const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("\\b" + esc + "\\b", "i");
+    if (!re.test(item.example)) return qHRMeaning(item);
+    return {
+      type: "fill",
+      prompt: "Complete the term",
+      sentence: item.example.replace(re, "_____"),
+      answer: key,
+      accept: [key],
+      itemId: item.id,
+      hint: item.term + " — " + item.es
+    };
+  }
+
+  function buildHRVocab(count) {
+    count = count || 10;
+    const items = smartPick(window.HR_VOCAB, count);
+    return items.map((it, i) => i % 3 === 0 ? qHRFill(it) : qHRMeaning(it));
+  }
+
+  // ---------- Numbers / dates / times ----------
+  function qNumberDate(item) {
+    const all = window.NUMBERS_DATES;
+    const sameKind = all.filter(x => x.kind === item.kind && x.id !== item.id);
+    const distractors = pick(sameKind.length >= 3 ? sameKind : all.filter(x => x.id !== item.id), 3);
+    return {
+      type: "mc",
+      prompt: `How do you say “${item.written}” out loud?`,
+      sub: item.kind === "number" ? "Number" : item.kind === "time" ? "Time" : item.kind === "date" ? "Date" : "Other",
+      options: shuffle([
+        { text: item.spoken, correct: true },
+        ...distractors.map(d => ({ text: d.spoken, correct: false }))
+      ]),
+      answerText: item.written + " = " + item.spoken + " (" + item.es + "). " + item.trap,
+      itemId: item.id,
+      speak: item.spoken
+    };
+  }
+
+  function qNumberDateReverse(item) {
+    const all = window.NUMBERS_DATES;
+    const distractors = pick(all.filter(x => x.id !== item.id && x.written !== item.written), 3);
+    return {
+      type: "mc",
+      prompt: `Which number is: “${item.spoken}”?`,
+      sub: item.es,
+      options: shuffle([
+        { text: item.written, correct: true },
+        ...distractors.map(d => ({ text: d.written, correct: false }))
+      ]),
+      answerText: item.spoken + " = " + item.written + " · " + item.trap,
+      itemId: item.id,
+      speak: item.spoken
+    };
+  }
+
+  function qNumberDateListen(item) {
+    return {
+      type: "mc",
+      prompt: "Listen and pick what you hear",
+      sub: "Say it out loud first, then check",
+      options: shuffle([
+        { text: item.written + " — " + item.spoken, correct: true },
+        ...pick(window.NUMBERS_DATES.filter(x => x.id !== item.id), 3).map(d => ({ text: d.written + " — " + d.spoken, correct: false }))
+      ]),
+      answerText: item.spoken + " = " + item.written + " · " + item.trap,
+      itemId: item.id,
+      listenWord: item.spoken,
+      speak: item.spoken
+    };
+  }
+
+  function buildNumbersDates(count) {
+    count = count || 10;
+    const items = smartPick(window.NUMBERS_DATES, count);
+    return items.map((it, i) => {
+      const roll = i % 3;
+      return roll === 0 ? qNumberDate(it) : roll === 1 ? qNumberDateReverse(it) : qNumberDateListen(it);
+    });
+  }
+
   // ---------- Exams ----------
   function poolItemsForExam(source) {
     switch (source) {
@@ -687,6 +825,61 @@ window.Games = (function () {
       wrap.querySelector("#btn-start-dialogue").addEventListener("click", () => {
         onAnswerReady({ correct: true, noFeedback: true });
       });
+      return;
+    }
+
+    if (question.type === "reading-intro") {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `
+        <div class="q-prompt">📄 ${question.passageTitle}</div>
+        <div class="dialogue-box" style="white-space:pre-wrap;font-size:15px;line-height:1.6;max-height:340px;overflow-y:auto">${question.passage}</div>
+        <button class="btn-check" id="btn-start-reading" style="margin-top:16px">I've read it — ask me questions</button>
+      `;
+      bodyEl.appendChild(wrap);
+      const playBtn = document.createElement("button");
+      playBtn.className = "btn-play-line";
+      playBtn.style.cssText = "margin-top:10px";
+      playBtn.textContent = "🔊 Read it aloud";
+      playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
+      wrap.appendChild(playBtn);
+      wrap.querySelector("#btn-start-reading").addEventListener("click", () => {
+        onAnswerReady({ correct: true, noFeedback: true });
+      });
+      return;
+    }
+
+    if (question.type === "reading") {
+      // passage above, question below
+      const pbox = document.createElement("div");
+      pbox.className = "dialogue-box";
+      pbox.style.cssText = "white-space:pre-wrap;font-size:14px;line-height:1.55;max-height:200px;overflow-y:auto;margin-bottom:16px;opacity:.9";
+      pbox.textContent = question.passage;
+      bodyEl.appendChild(pbox);
+      const playBtn = document.createElement("button");
+      playBtn.className = "btn-play-line";
+      playBtn.style.cssText = "margin-bottom:12px";
+      playBtn.textContent = "🔊 Read passage aloud";
+      playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
+      bodyEl.appendChild(playBtn);
+      const p = document.createElement("div");
+      p.className = "q-prompt";
+      p.textContent = question.prompt;
+      bodyEl.appendChild(p);
+      const opts = document.createElement("div");
+      opts.className = "mc-options";
+      question.options.forEach((o, i) => {
+        const b = document.createElement("button");
+        b.className = "mc-option";
+        b.textContent = o.text;
+        b.addEventListener("click", () => {
+          if (opts.dataset.locked) return;
+          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
+        });
+        opts.appendChild(b);
+      });
+      bodyEl.appendChild(opts);
       return;
     }
 
@@ -998,5 +1191,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();
