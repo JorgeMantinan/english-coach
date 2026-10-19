@@ -328,6 +328,10 @@ window.Games = (function () {
       return buildHRVocab(count);
     } else if (moduleId === "numbers-dates") {
       return buildNumbersDates(count);
+    } else if (moduleId === "tech-stack") {
+      return buildTechStack(count);
+    } else if (moduleId === "daily-life") {
+      return buildDailyLife(count);
     } else if (moduleId === "placement") {
       return buildPlacement();
     } else if (moduleId === "review") {
@@ -679,6 +683,147 @@ window.Games = (function () {
     return items.map((it, i) => {
       const roll = i % 3;
       return roll === 0 ? qNumberDate(it) : roll === 1 ? qNumberDateReverse(it) : qNumberDateListen(it);
+    });
+  }
+
+  // ---------- Tech stack (your stack: Next/NestJS/Prisma/Redis/Stripe) ----------
+  function qTechStackMeaning(item) {
+    const all = window.TECH_STACK;
+    const seen = new Set([item.es]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.es || seen.has(d.es)) continue;
+      seen.add(d.es);
+      distractors.push({ text: d.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `What does “${item.term}” mean?`,
+      sub: item.cat + " · " + item.why,
+      sentence: item.example,
+      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
+      answerText: item.term + " = " + item.es + " · " + item.example,
+      itemId: item.id,
+      speak: item.term
+    };
+  }
+
+  function qTechStackReverse(item) {
+    const all = window.TECH_STACK;
+    const seen = new Set([item.term]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.term || seen.has(d.term)) continue;
+      seen.add(d.term);
+      distractors.push({ text: d.term, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `Which term means: “${item.es}”?`,
+      sub: item.cat,
+      sentence: item.example,
+      options: shuffle([{ text: item.term, correct: true }, ...distractors]),
+      answerText: item.es + " = " + item.term + " · " + item.example,
+      itemId: item.id,
+      speak: item.term
+    };
+  }
+
+  function qTechStackFill(item) {
+    const words = item.term.split(/[\s/(]+/).filter(w => w && w.length > 2);
+    const key = words[0] || item.term;
+    const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("\\b" + esc + "\\b", "i");
+    if (!re.test(item.example)) return qTechStackMeaning(item);
+    return {
+      type: "fill",
+      prompt: "Complete the term in context",
+      sentence: item.example.replace(re, "_____"),
+      answer: key,
+      accept: [key],
+      itemId: item.id,
+      hint: item.term + " — " + item.es
+    };
+  }
+
+  function buildTechStack(count) {
+    count = count || 10;
+    const items = smartPick(window.TECH_STACK, count);
+    return items.map((it, i) => {
+      const roll = i % 3;
+      return roll === 0 ? qTechStackMeaning(it) : roll === 1 ? qTechStackReverse(it) : qTechStackFill(it);
+    });
+  }
+
+  // ---------- Daily life (US everyday) ----------
+  function qDailyMeaning(item) {
+    const all = window.DAILY_LIFE;
+    const seen = new Set([item.es]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.es || seen.has(d.es)) continue;
+      seen.add(d.es);
+      distractors.push({ text: d.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `How do you say this in English?`,
+      sub: item.topic + " · " + item.when,
+      sentence: item.es,
+      options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
+      answerText: item.phrase + " — " + item.es,
+      itemId: item.id,
+      speak: item.phrase
+    };
+  }
+
+  function qDailyReverse(item) {
+    const all = window.DAILY_LIFE;
+    const seen = new Set([item.phrase]);
+    const distractors = [];
+    for (const d of shuffle(all.filter(x => x.id !== item.id))) {
+      if (!d.phrase || seen.has(d.phrase)) continue;
+      seen.add(d.phrase);
+      distractors.push({ text: d.phrase, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `What does this mean?`,
+      sub: item.topic + " · " + item.when,
+      sentence: item.phrase,
+      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
+      answerText: item.phrase + " = " + item.es,
+      itemId: item.id,
+      speak: item.phrase
+    };
+  }
+
+  function qDailyListen(item) {
+    return {
+      type: "mc",
+      prompt: "Listen and pick what you hear",
+      sub: item.topic + " · " + item.when,
+      options: shuffle([
+        { text: item.phrase, correct: true },
+        ...pick(window.DAILY_LIFE.filter(x => x.id !== item.id), 3).map(d => ({ text: d.phrase, correct: false }))
+      ]),
+      answerText: item.phrase + " — " + item.es,
+      itemId: item.id,
+      listenWord: item.phrase,
+      speak: item.phrase
+    };
+  }
+
+  function buildDailyLife(count) {
+    count = count || 10;
+    const items = smartPick(window.DAILY_LIFE, count);
+    return items.map((it, i) => {
+      const roll = i % 3;
+      return roll === 0 ? qDailyMeaning(it) : roll === 1 ? qDailyReverse(it) : qDailyListen(it);
     });
   }
 
@@ -1191,5 +1336,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

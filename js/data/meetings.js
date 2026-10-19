@@ -591,5 +591,120 @@ window.MEETINGS = [
       {q:"What does 'swamped' mean?", options:["Wet","Very busy","Angry"], answer:1},
       {q:"What other phrases mean the same?", options:["Relaxed, free, easy","Buried in work, up to my ears","Done, finished, complete"], answer:1}
     ]
+  },
+  {
+    id:"mt33", title:"Code Review of a Next.js PR", minutes:8,
+    context:"You're reviewing a teammate's pull request that adds a Server Component with data fetching.",
+    lines:[
+      {speaker:"You", text:"I left a few comments on your PR. Overall the structure looks good."},
+      {speaker:"Teammate", text:"Thanks! Anything blocking?"},
+      {speaker:"You", text:"One thing — you're fetching the user list in a Client Component with useEffect. Since this page has no interactivity above the fold, could you move the fetch into the Server Component?"},
+      {speaker:"Teammate", text:"Oh right, I defaulted to useEffect out of habit. Good catch."},
+      {speaker:"You", text:"Also, the query isn't paginated — on production that table has 50k rows. Let's add a take and a cursor."},
+      {speaker:"Teammate", text:"Makes sense. Anything else?"},
+      {speaker:"You", text:"Just add a test for the empty state. Otherwise it's solid — nice work on the loading skeleton."},
+      {speaker:"Teammate", text:"Will do. I'll push the changes this afternoon."}
+    ],
+    keyPhrases:["I left a few comments on your PR.","Anything blocking?","Could you move the fetch into...","Good catch.","Nice work on..."],
+    quiz:[
+      {q:"What is the main feedback?", options:["Wrong types","Fetch belongs in Server Component + pagination needed","Too many tests"], answer:1},
+      {q:"What's the tone?", options:["Harsh","Constructive with praise","Passive-aggressive"], answer:1}
+    ]
+  },
+  {
+    id:"mt34", title:"Debugging a Stripe Webhook Failure", minutes:10,
+    context:"Payments aren't updating. You and a teammate investigate a failing Stripe webhook.",
+    lines:[
+      {speaker:"You", text:"Customers are paying but their accounts still say unpaid. I think the webhook isn't being processed."},
+      {speaker:"Teammate", text:"Check the Stripe dashboard — are the webhook deliveries failing?"},
+      {speaker:"You", text:"Yes, a bunch are failing with 400. The signature verification is rejecting them."},
+      {speaker:"Teammate", text:"Did we rotate the webhook secret and forget to update the env var?"},
+      {speaker:"You", text:"That's it. The secret was rotated last week. Let me update the environment variable and redeploy."},
+      {speaker:"Teammate", text:"Also make sure we replay the failed events from the dashboard after the fix."},
+      {speaker:"You", text:"Good idea. And I'll add a monitoring alert so we catch 4xx spikes on webhooks."},
+      {speaker:"Teammate", text:"Perfect. This is why we shouldn't rotate secrets on a Friday."}
+    ],
+    keyPhrases:["Are the deliveries failing?","Signature verification is rejecting them.","Did we rotate...?","Replay the failed events.","I'll add a monitoring alert."],
+    quiz:[
+      {q:"What caused the failure?", options:["Stripe outage","Rotated webhook secret not updated in env","Wrong URL"], answer:1},
+      {q:"What two actions do they take?", options:["Replay events + add alerting","Ignore it + restart","Rewrite the handler"], answer:0}
+    ]
+  },
+  {
+    id:"mt35", title:"Estimating a Prisma Migration Story", minutes:8,
+    context:"Sprint planning. You're estimating a ticket that adds a new relation and backfills data.",
+    lines:[
+      {speaker:"PM", text:"Next ticket: we need to add an organization table and link existing users to it. Story points?"},
+      {speaker:"You", text:"The schema change is easy — maybe 3 points. But the backfill is the risk. We have 200k users and we need to assign them to orgs."},
+      {speaker:"Teammate", text:"Can we backfill in a script instead of a migration?"},
+      {speaker:"You", text:"Yes, a batched script with a transaction per 1k rows. I'd estimate 5 points total including the migration and a rollback plan."},
+      {speaker:"PM", text:"What's the risk if we skip the rollback plan?"},
+      {speaker:"You", text:"If the backfill is wrong we'd have orphaned users and no clean way to undo it. I'd rather spend the extra hour."},
+      {speaker:"PM", text:"Fair. Let's take it at 5 and make the rollback a checklist item."},
+      {speaker:"You", text:"Works for me. I'll write the expand part first so nothing breaks mid-deploy."}
+    ],
+    keyPhrases:["The schema change is easy, but...","The backfill is the risk.","A batched script with...","What's the risk if...?","I'd rather spend the extra hour."],
+    quiz:[
+      {q:"What's the risky part?", options:["The schema change","The backfill of 200k users","The UI"], answer:1},
+      {q:"How do they handle risk?", options:["Skip it","Batched script + rollback plan","Ask the client"], answer:1}
+    ]
+  },
+  {
+    id:"mt36", title:"Explaining a Performance win to Product", minutes:7,
+    context:"You improved the dashboard from 3s to 400ms. Product wants to know why it matters.",
+    lines:[
+      {speaker:"PM", text:"I heard the dashboard got faster. Can you put that in business terms?"},
+      {speaker:"You", text:"Sure. Page load went from 3 seconds to 400 milliseconds."},
+      {speaker:"PM", text:"What does that mean for users?"},
+      {speaker:"You", text:"Sales reps open the dashboard dozens of times a day. At 3 seconds each, that's over an hour of waiting per person per week. Now it's essentially instant."},
+      {speaker:"PM", text:"Wow. What did you change?"},
+      {speaker:"You", text:"We had a database query problem — it was running hundreds of queries per page. We batched them and added caching."},
+      {speaker:"PM", text:"Any risk of it getting slow again?"},
+      {speaker:"You", text:"I added a performance trace in Sentry so we'll see it regress before users complain."}
+    ],
+    keyPhrases:["Put that in business terms.","What does that mean for users?","At 3 seconds each,...","Any risk of it getting slow again?","So we'll see it regress before users complain."],
+    quiz:[
+      {q:"What was the improvement?", options:["3s → 400ms","3s → 1s","400ms → 3s"], answer:0},
+      {q:"How is it protected from regression?", options:["It isn't","Sentry performance trace","More caching"], answer:1}
+    ]
+  },
+  {
+    id:"mt37", title:"Discussing Monorepo Task Pipeline", minutes:6,
+    context:"Build times are slow. You discuss the turbo pipeline with a teammate.",
+    lines:[
+      {speaker:"Teammate", text:"CI is taking 12 minutes now. Did something change in the monorepo?"},
+      {speaker:"You", text:"I added a new package and turbo isn't caching the web build. The task pipeline might be wrong."},
+      {speaker:"Teammate", text:"Can you show me the turbo.json?"},
+      {speaker:"You", text:"Here. The dependsOn for build doesn't include the shared-types build, so it rebuilds everything."},
+      {speaker:"Teammate", text:"Right. If we add ^build to dependsOn, turbo will build dependencies first and cache the rest."},
+      {speaker:"You", text:"That should cut it a lot. Let me also add an output glob so the cache actually hits."},
+      {speaker:"Teammate", text:"Nice. Once that's in, CI should be back under 5 minutes."},
+      {speaker:"You", text:"I'll open a PR with the turbo.json fix and the cache config."}
+    ],
+    keyPhrases:["Did something change in the monorepo?","The task pipeline might be wrong.","Can you show me the turbo.json?","That should cut it a lot.","I'll open a PR."],
+    quiz:[
+      {q:"Why is CI slow?", options:["Bad code","turbo isn't caching because dependsOn is wrong","Too many tests"], answer:1},
+      {q:"What do they change?", options:["Delete the monorepo","turbo.json dependsOn + output glob","Move to npm"], answer:1}
+    ]
+  },
+  {
+    id:"mt38", title:"Onboarding: Asking About Your New Stack", minutes:8,
+    context:"First week on a new fullstack team. You ask your buddy about the stack and conventions.",
+    lines:[
+      {speaker:"You", text:"Hey, quick question — what's the split between Server and Client Components in this codebase?"},
+      {speaker:"Buddy", text:"We're server-first. Most pages are Server Components; only interactive widgets get 'use client'."},
+      {speaker:"You", text:"Got it. And for mutations, are we using Server Actions or route handlers?"},
+      {speaker:"Buddy", text:"Server Actions for simple forms, route handlers when we need the API for the mobile app too."},
+      {speaker:"You", text:"That makes sense. How do you handle auth — middleware only, or do handlers re-check?"},
+      {speaker:"Buddy", text:"Both. Middleware for redirects, but every handler re-validates the session. Never trust the client."},
+      {speaker:"You", text:"And Prisma — any conventions for transactions?"},
+      {speaker:"Buddy", text:"Use $transaction for anything multi-step. We had a bug last year from partial writes."},
+      {speaker:"You", text:"This is really helpful. Thanks for the tour of the conventions."}
+    ],
+    keyPhrases:["What's the split between...?","We're server-first.","For mutations, are we using...?","Never trust the client.","Any conventions for...?"],
+    quiz:[
+      {q:"What's the default component type?", options:["Client","Server","Equal mix"], answer:1},
+      {q:"How is auth handled?", options:["Middleware only","Both middleware and handler re-check","Cookies only"], answer:1}
+    ]
   }
 ];

@@ -359,5 +359,186 @@ window.INTERVIEW = [
     tips:"Ask questions that show you think long-term about the role and team health.",
     es:"¿Tienes preguntas más profundas para nosotros?",
     keywords:["incidents","on-call","tech debt","impactful","leadership"]
+  },
+  // ===== Fullstack TypeScript specific (your stack) =====
+  {
+    id:"iv41",
+    category:"technical",
+    question:"What's the difference between Server Components and Client Components in Next.js?",
+    answer:"Server Components run on the server and never ship their JS to the browser — great for data fetching and heavy dependencies. Client Components run in the browser and can use useState, useEffect, and event handlers. You opt in with 'use client'. I usually keep components server-side by default and only mark the leaves that need interactivity as client.",
+    tips:"Emphasize: server by default, 'use client' as the exception. Mention bundle size benefit.",
+    es:"¿Cuál es la diferencia entre Server Components y Client Components en Next.js?",
+    keywords:["server by default","use client","bundle size","data fetching","interactivity"]
+  },
+  {
+    id:"iv42",
+    category:"technical",
+    question:"How do you handle data fetching in a Next.js App Router app?",
+    answer:"For read-heavy pages I fetch directly in the Server Component — no useEffect, no loading state. For mutations I use Server Actions or a route handler. I use React Suspense for streaming, and revalidatePath or revalidateTag after writes so the cache invalidates. For client-side polling I still use SWR or React Query.",
+    tips:"Show you understand the shift away from useEffect-fetching. Mention cache invalidation.",
+    es:"¿Cómo haces data fetching en una app Next.js App Router?",
+    keywords:["Server Component","Suspense","Server Actions","revalidatePath","cache","SWR"]
+  },
+  {
+    id:"iv43",
+    category:"technical",
+    question:"Explain what hydration means and when it can cause problems.",
+    answer:"Hydration is when React takes the server-rendered HTML and attaches event handlers so it becomes interactive. Problems happen when the server and client render different output — for example reading window or Date.now() during render, or random IDs. The fix is to move that logic into useEffect or make the component client-only.",
+    tips:"Classic Next.js interview question. Know the 'mismatch' failure mode.",
+    es:"Explica qué es la hidratación y cuándo causa problemas.",
+    keywords:["attach event handlers","mismatch","window","useEffect","client-only"]
+  },
+  {
+    id:"iv44",
+    category:"technical",
+    question:"How do you secure a Next.js API route or Server Action?",
+    answer:"I verify the session server-side — never trust anything from the client. In middleware I check the JWT cookie for protected routes, and inside the handler I re-validate with the auth library because middleware can be bypassed. For mutations I also verify CSRF where relevant and validate the body with zod before touching the database.",
+    tips:"Key point: middleware is not enough — re-check inside the handler. Mention zod.",
+    es:"¿Cómo aseguras una ruta API o Server Action en Next.js?",
+    keywords:["verify server-side","middleware not enough","re-validate","zod","CSRF"]
+  },
+  {
+    id:"iv45",
+    category:"technical",
+    question:"What problem does NestJS's dependency injection solve?",
+    answer:"DI lets you declare what a class needs — 'inject this UserRepository' — and Nest wires it up. That makes services testable because you can swap a real repository for a mock, and it keeps modules decoupled. In practice I register providers in the module and constructor-inject them into services.",
+    tips:"Connect DI to testability and decoupling — that's what interviewers want to hear.",
+    es:"¿Qué problema resuelve la inyección de dependencias en NestJS?",
+    keywords:["testable","swap mock","decoupled","constructor injection","providers"]
+  },
+  {
+    id:"iv46",
+    category:"technical",
+    question:"How would you structure a NestJS module for payments?",
+    answer:"A payments module with a PaymentsController for HTTP, a PaymentsService for business logic, and a StripeProvider that wraps the Stripe SDK. I'd add an IdempotencyGuard or middleware for idempotency keys, DTOs with zod for input validation, and an event module to handle the Stripe webhooks with signature verification. Unit tests mock the Stripe provider; integration tests hit a test database.",
+    tips:"Show layered architecture: controller → service → provider. Mention webhooks + idempotency.",
+    es:"¿Cómo estructurarías un módulo NestJS para pagos?",
+    keywords:["controller","service","provider","idempotency","webhooks","DTO","mock"]
+  },
+  {
+    id:"iv47",
+    category:"technical",
+    question:"How do you run a database migration safely in production?",
+    answer:"Generate the migration, review the SQL, test it on a staging copy with production-like data volume. For risky changes I use an expand-and-contract pattern: add the new column first, backfill, switch reads, then drop the old column in a later release. Never combine a destructive migration with a deploy that still reads the old schema.",
+    tips:"'Expand and contract' is the senior answer. Show you think about zero-downtime.",
+    es:"¿Cómo ejecutas una migración de base de datos en producción de forma segura?",
+    keywords:["expand and contract","backfill","staging","zero-downtime","review SQL"]
+  },
+  {
+    id:"iv48",
+    category:"technical",
+    question:"What is the N+1 problem and how do you fix it in Prisma?",
+    answer:"The N+1 problem happens when you fetch a list and then lazily load a relation for each row — 1 query for the list plus N queries for the relations. In Prisma I fix it with include or select to fetch relations in a single query, or by batching IDs and using findMany. You can also see it in logs when one request makes dozens of queries.",
+    tips:"This is a very common ORM interview question. Give the concrete Prisma fix.",
+    es:"¿Qué es el problema N+1 y cómo lo arreglas en Prisma?",
+    keywords:["include","select","findMany","lazy load","single query","logs"]
+  },
+  {
+    id:"iv49",
+    category:"technical",
+    question:"Why do Stripe webhooks need signature verification?",
+    answer:"Because anyone can POST to your endpoint pretending to be Stripe. You verify the Stripe-Signature header with your webhook secret using their SDK's constructEvent. If verification fails you return 400 and don't process anything. I also make the handler idempotent since Stripe retries deliveries, so processing the same event twice must be safe.",
+    tips:"Security + idempotency. Both matter. Mention Stripe retries.",
+    es:"¿Por qué los webhooks de Stripe necesitan verificación de firma?",
+    keywords:["impersonate","Stripe-Signature","constructEvent","idempotent","retries","400"]
+  },
+  {
+    id:"iv50",
+    category:"technical",
+    question:"What's an idempotency key and why does it matter for payments?",
+    answer:"An idempotency key is a unique string the client sends with a payment request. If the same request is retried — because of a network timeout or a user double-click — Stripe sees the same key and returns the original result instead of charging twice. I generate a UUID on the client per checkout attempt and send it with the Payment Intent.",
+    tips:"Essential payments concept. Give a real failure scenario (retry → double charge).",
+    es:"¿Qué es una clave de idempotencia y por qué importa en pagos?",
+    keywords:["UUID","retry","double charge","network timeout","Payment Intent"]
+  },
+  {
+    id:"iv51",
+    category:"technical",
+    question:"When would you use a background queue instead of doing work in the request?",
+    answer:"When the work is slow, unreliable, or might need retries — sending emails, generating PDFs, processing images, calling third-party APIs. Doing it inline makes the request slow and fragile. I push a job to BullMQ and return 202 immediately. The worker retries with backoff and failed jobs go to a dead letter queue I can inspect.",
+    tips:"Name your real examples: PDF generation, emails, webhooks. Mention 202 + retries + DLQ.",
+    es:"¿Cuándo usarías una cola de fondo en vez de hacerlo en la petición?",
+    keywords:["slow","unreliable","retries","202","backoff","dead letter queue"]
+  },
+  {
+    id:"iv52",
+    category:"technical",
+    question:"How do you invalidate a Redis cache after a database write?",
+    answer:"Delete the key right after the write succeeds — 'delete the key, don't set a new value' is usually safer. For lists I delete the list key and any detail keys. If multiple services write, I use Redis pub/sub to broadcast invalidation. For truly hot data I use a short TTL as a safety net so a missed delete self-heals.",
+    tips:"Cache invalidation is famously hard — show humility plus a practical pattern.",
+    es:"¿Cómo invalidas una caché Redis después de escribir en la base de datos?",
+    keywords:["delete the key","short TTL","pub/sub","self-heal","don't set new value"]
+  },
+  {
+    id:"iv53",
+    category:"technical",
+    question:"What is Row Level Security in Supabase and how do you use it?",
+    answer:"RLS is Postgres-level security: you enable it on a table and write policies that say which rows a user can read or write based on things like auth.uid(). The client can't bypass it because the rules run in the database. I use it so a user only sees their own rows even if someone tampers with the query on the client.",
+    tips:"You use Supabase — this is your differentiator. Emphasize 'database-enforced, not app-enforced'.",
+    es:"¿Qué es Row Level Security en Supabase y cómo lo usas?",
+    keywords:["policies","auth.uid()","database-enforced","bypass","own rows"]
+  },
+  {
+    id:"iv54",
+    category:"technical",
+    question:"How do you share types between a Next.js frontend and a NestJS backend?",
+    answer:"I keep a shared-types package in the monorepo that both apps import. Prisma generates types from the schema, and I derive DTO types from zod schemas so the client and server agree on the contract. In CI I add a typecheck across the workspace so a breaking type change fails before it ships.",
+    tips:"You literally do this with turbo + pnpm. Mention the monorepo and CI typecheck.",
+    es:"¿Cómo compartes tipos entre el frontend Next.js y el backend NestJS?",
+    keywords:["shared-types package","zod","monorepo","turbo","CI typecheck","contract"]
+  },
+  {
+    id:"iv55",
+    category:"technical",
+    question:"What's the difference between a monolith and a monorepo?",
+    answer:"A monolith is one deployable application; a monorepo is one git repository holding many packages or apps. They're unrelated — you can have a monorepo of microservices or a monorepo with one app. We use a monorepo with turbo so the API, web, and shared packages version together, but they deploy independently.",
+    tips:"People confuse these. Clearing it up shows real understanding.",
+    es:"¿Cuál es la diferencia entre un monolito y un monorepositorio?",
+    keywords:["deployable","git repository","turbo","independently","version together"]
+  },
+  {
+    id:"iv56",
+    category:"technical",
+    question:"How do you handle errors across a fullstack TypeScript app?",
+    answer:"At the boundary — zod validates input and throws typed errors. Services throw domain errors, controllers map them to HTTP status codes with a global exception filter. On the frontend I use error boundaries per route and surface toast messages. Everything logs to Sentry with request context, and I never leak stack traces or internal messages to the client.",
+    tips:"Boundary validation + global filter + error boundaries + Sentry. That's a complete answer.",
+    es:"¿Cómo manejas errores en una app fullstack TypeScript?",
+    keywords:["zod","exception filter","error boundaries","Sentry","don't leak internals"]
+  },
+  {
+    id:"iv57",
+    category:"technical",
+    question:"How do you test a Stripe webhook handler?",
+    answer:"I construct a real Stripe event object, sign it with the webhook secret using Stripe's test helpers, and POST it to the handler. That exercises signature verification, idempotency, and the business logic. I also add a test that a bad signature returns 400, and one that replaying the same event doesn't double-charge.",
+    tips:"Testing signed webhooks is a strong, specific answer.",
+    es:"¿Cómo testearías un manejador de webhooks de Stripe?",
+    keywords:["constructEvent","test helpers","bad signature 400","replay","idempotent"]
+  },
+  {
+    id:"iv58",
+    category:"behavioral",
+    question:"Tell me about a time you improved performance in a fullstack app.",
+    answer:"Our dashboard was slow because of the N+1 problem in Prisma — it ran 200 queries per page load. I added include to batch the relations and added Redis caching for the aggregated metrics. Page load went from 3 seconds to 400 milliseconds. I also added a Sentry performance trace so we'd catch regressions.",
+    tips:"STAR + a real metric. N+1 + cache + measurable improvement is a great story.",
+    es:"Háblame de una vez que mejoraste el rendimiento en una app fullstack.",
+    keywords:["N+1","include","Redis","3 seconds to 400ms","Sentry","measurable"]
+  },
+  {
+    id:"iv59",
+    category:"technical",
+    question:"How do you approach feature flags in a TypeScript codebase?",
+    answer:"I evaluate flags on the server — usually in middleware or a server component — and pass the result down, so the client can't enable a feature it shouldn't see. Flags are typed in a shared package so a typo fails typecheck. I always pair a flag with a kill switch and an expiry date so we don't accumulate dead flags forever.",
+    tips:"Server-side evaluation + typed flags + cleanup. Senior answer.",
+    es:"¿Cómo abordas las feature flags en un código TypeScript?",
+    keywords:["server-side","typed","kill switch","expiry","dead flags"]
+  },
+  {
+    id:"iv60",
+    category:"technical",
+    question:"What do you look for in a code review of a Next.js pull request?",
+    answer:"First correctness and data fetching patterns — is it doing client fetches that belong on the server? Then security: are we trusting client input, is auth checked server-side? Then performance: unnecessary re-renders, missing keys, unbounded queries. Finally readability and tests. I leave comments as questions when I'm not sure of the context.",
+    tips:"Show a systematic review checklist — this is a very common real interview task.",
+    es:"¿Qué buscas en una revisión de código de un pull request de Next.js?",
+    keywords:["data fetching","security","auth server-side","re-renders","keys","tests","questions"]
   }
 ];

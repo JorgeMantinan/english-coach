@@ -82,6 +82,14 @@
           <span class="p-icon">💻</span>
           <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${window.TECH_VOCAB.length} terms · deploy, sprint, API...</span></span>
         </button>
+        <button class="practice-option" data-mod="tech-stack">
+          <span class="p-icon">⚙️</span>
+          <span><span class="p-title">Your Stack</span><span class="p-desc">${window.TECH_STACK.length} terms · Next.js, NestJS, Prisma, Redis, Stripe...</span></span>
+        </button>
+        <button class="practice-option" data-mod="daily-life">
+          <span class="p-icon">🏙️</span>
+          <span><span class="p-title">Daily Life US</span><span class="p-desc">${window.DAILY_LIFE.length} phrases · renting, banking, small talk...</span></span>
+        </button>
         <button class="practice-option" data-mod="listening">
           <span class="p-icon">🎧</span>
           <span><span class="p-title">Listening</span><span class="p-desc">${window.LISTENING.length} phrases · US workplace English</span></span>
@@ -155,6 +163,8 @@
       { id: "phrasal", icon: "🔗", name: "Phrasal Verbs", count: window.PHRASAL_VERBS.length, color: "#58cc02" },
       { id: "connectors", icon: "🧩", name: "Connectors", count: window.CONNECTORS.length, color: "#1cb0f6" },
       { id: "tech", icon: "💻", name: "Tech Vocabulary", count: window.TECH_VOCAB.length, color: "#ce82ff" },
+      { id: "tech-stack", icon: "⚙️", name: "Your Stack", count: window.TECH_STACK.length, color: "#1cb0f6" },
+      { id: "daily-life", icon: "🏙️", name: "Daily Life US", count: window.DAILY_LIFE.length, color: "#ff9600" },
       { id: "idioms", icon: "💬", name: "Idioms", count: window.IDIOMS.length, color: "#ffc800" },
       { id: "collocations", icon: "🧱", name: "Collocations", count: window.COLLOCATIONS.length, color: "#ff9600" },
       { id: "business-email", icon: "📧", name: "Business Email", count: window.BUSINESS_EMAIL.length, color: "#1cb0f6" },
@@ -172,8 +182,8 @@
       ${modules.map(m => {
         let pct = 0;
         const stats = data.itemStats || {};
-        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email" || m.id === "hr-vocab" || m.id === "numbers-dates") {
-          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL, "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES };
+        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email" || m.id === "hr-vocab" || m.id === "numbers-dates" || m.id === "tech-stack" || m.id === "daily-life") {
+          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL, "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES, "tech-stack": window.TECH_STACK, "daily-life": window.DAILY_LIFE };
           const pool = poolMap[m.id] || Games.poolFor(m.id);
           if (pool && pool.length) {
             const good = pool.filter(it => stats[it.id] && stats[it.id].correct > stats[it.id].wrong).length;
@@ -210,6 +220,8 @@
       { id: "phrasal", icon: "🔗", title: "Phrasal Verbs only", desc: "10 questions" },
       { id: "connectors", icon: "🧩", title: "Connectors only", desc: "10 questions" },
       { id: "tech", icon: "💻", title: "Tech Vocabulary only", desc: "10 questions" },
+      { id: "tech-stack", icon: "⚙️", title: "Your Stack only", desc: "Next.js, NestJS, Prisma, Redis, Stripe" },
+      { id: "daily-life", icon: "🏙️", title: "Daily Life US only", desc: "Renting, banking, small talk, errands" },
       { id: "idioms", icon: "💬", title: "Idioms only", desc: "10 idioms with meanings" },
       { id: "collocations", icon: "🧱", title: "Collocations only", desc: "10 word partnerships" },
       { id: "business-email", icon: "📧", title: "Business Email only", desc: "10 professional phrases" },
@@ -745,6 +757,8 @@
           <li><span>Phrasal verbs</span><span>${window.PHRASAL_VERBS.length}</span></li>
           <li><span>Connectors</span><span>${window.CONNECTORS.length}</span></li>
           <li><span>Tech vocabulary</span><span>${window.TECH_VOCAB.length}</span></li>
+          <li><span>Your Stack (Next/Nest/Prisma/Stripe)</span><span>${window.TECH_STACK.length}</span></li>
+          <li><span>Daily Life US</span><span>${window.DAILY_LIFE.length}</span></li>
           <li><span>Meeting dialogues</span><span>${window.MEETINGS.length}</span></li>
           <li><span>Listening phrases</span><span>${window.LISTENING.length}</span></li>
           <li><span>Interview questions</span><span>${window.INTERVIEW.length}</span></li>
