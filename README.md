@@ -46,7 +46,9 @@ node ui-test.js        # boots the real UI: sessions, feedback, back button,
 
 ## Deploy
 
-Connected to GitHub — **every push to `master` deploys automatically**.
+Connected to GitHub — **every push to `master` deploys automatically**, and
+`mantienglish.vercel.app` is registered as a project domain, so it always
+serves the latest production build.
 
 ```bash
 git push origin master              # deploys on its own via Vercel Git
