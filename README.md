@@ -46,8 +46,11 @@ node ui-test.js        # boots the real UI: sessions, feedback, back button,
 
 ## Deploy
 
+Connected to GitHub — **every push to `master` deploys automatically**.
+
 ```bash
-vercel deploy --prod
+git push origin master              # deploys on its own via Vercel Git
+vercel deploy --prod --scope manti  # manual fallback (note the --scope)
 ```
 
 ## Content modules
