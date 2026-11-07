@@ -22,6 +22,7 @@
   <nav class="app-nav" id="app-nav">
     <button class="nav-btn active" data-view="home">🏠 Home</button>
     <button class="nav-btn" data-view="lessons">📚 Lessons</button>
+    <button class="nav-btn" data-view="dict">📖 Dict</button>
     <button class="nav-btn" data-view="practice">🎯 Practice</button>
     <button class="nav-btn" data-view="sounds">🔊 Sounds</button>
     <button class="nav-btn" data-view="speak">🎙️ Speak</button>
@@ -39,6 +40,7 @@
   <div class="session-overlay hidden" id="session-overlay">
     <div class="session-header">
       <button class="btn-close" id="btn-close-session" title="Quit">✕</button>
+      <button class="btn-prev hidden" id="btn-prev" title="Previous question — revisar" aria-label="Previous question">←</button>
       <div class="progress-bar">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
@@ -72,6 +74,7 @@
   <script src="js/data/hr-vocab.js"></script>
   <script src="js/data/tech-stack.js"></script>
   <script src="js/data/daily-life.js"></script>
+  <script src="js/translate.js"></script>
   <script src="js/exams.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/sfx.js"></script>

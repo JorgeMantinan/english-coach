@@ -115,4 +115,35 @@ Storage.recordAnswer("test1", false);
 Storage.recordAnswer("test1", false);
 assert(Storage.weakItems(5).includes("test1"), "weak items include failing id");
 
+// ---------- translation helper ----------
+load("translate.js");
+assert(window.Translate.detect("Let's wrap up this meeting in five minutes.") === "en", "detect english");
+assert(window.Translate.detect("averiguar, resolver el problema") === "es", "detect spanish");
+assert(typeof window.Translate.button === "function", "translate exposes a button factory");
+
+// ---------- answers must never be given away by the prompt ----------
+const plain = s => String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const namesWord = (text, word) => {
+  const w = plain(word);
+  if (w.length < 2) return false;
+  return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)").test(plain(text));
+};
+const leakyPrompts = [];
+const leakySubs = [];
+window.GRAMMAR.forEach(item => {
+  const q = Games.qGrammar(item);
+  if (Games.promptNamesOption(q.prompt, item.options)) leakyPrompts.push(item.id);
+  if (item.options.some(o => namesWord(q.sub, o))) leakySubs.push(item.id + ":" + q.sub);
+});
+assert(leakyPrompts.length === 0, `no grammar prompt names a candidate (${leakyPrompts.join(", ")})`);
+assert(leakySubs.length === 0, `no grammar sub-label names an option (${leakySubs.join(", ")})`);
+const noExpl = window.GRAMMAR.filter(g => !g.explanation || !g.es).map(g => g.id);
+assert(noExpl.length === 0, `every grammar item explains why (${noExpl.join(", ")})`);
+
+// ---------- option labels get spoken ----------
+assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
+assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
+assert(Games.speakLabel("-") === "", "speakLabel skips empty labels");
+assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps real word pairs");
+
 console.log("\nAll smoke tests done.");

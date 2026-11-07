@@ -35,7 +35,7 @@ window.PRON = {
     {
       id:"v_aw", ipa:"/ɔː/", name:"THOUGHT (aw)", pair:"v_ah",
       es:"El sonido 'aw' de 'todo' pero sin la 'd'. Como 'all', 'call'.",
-      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"four",ipa:"/fɔːr/"},{w:"more",ipa:"/mɔːr/"},{w:"door",ipa:"/dɔːr/"},{w:"daughter",ipa:"/ˈdɔːtər/"}],
+      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"thought",ipa:"/θɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"four",ipa:"/fɔːr/"},{w:"more",ipa:"/mɔːr/"},{w:"door",ipa:"/dɔːr/"},{w:"daughter",ipa:"/ˈdɔːtər/"}],
       tip:"Muchos americanos lo mezclan con /ɑː/ (cot-caught merger). Ambos son válidos.", contrast:"cat /æ/ vs all /ɔː/"
     },
     {
@@ -349,7 +349,8 @@ window.PRON = {
     { id:"lr_u_e", letter:"u_e", sound:"/juː/ or /uː/", when:"split digraph (silent e)", examples_cute:["cute","use","huge","mule","mute"], examples_blue:["blue","flute","rule","june"], es:"'u' + cons + 'e' muda puede ser /juː/ (cute) o /uː/ (blue)", trap:"Depende de la palabra: 'cute' = 'kiut', 'flute' = 'flut'." },
     { id:"lr_ed", letter:"-ed", sound:"three sounds", when:"past tense ending", examples_t:["worked","stopped","helped"], examples_d:["played","wanted","needed"], examples_id:["walked","wanted","needed"], es:"'-ed' suena /t/ (worked), /d/ (played) o /ɪd/ (wanted)", trap:"Solo se pronuncia /ɪd/ después de t o d. 'Walked' = walkt, no 'walked'." },
     { id:"lr_ai_ay", letter:"ai/ay", sound:"/eɪ/", when:"in middle or end", examples:["rain","day","say","play","paint","stay"], es:"'ai' y 'ay' suenan 'ei'", trap:"Igual que 'face'. 'Day' = 'dei'." },
-    { id:"lr_ou_ow", letter:"ou/ow", sound:"two sounds", when:"context-dependent", examples_au:["house","about","out","how","now"], examples_ow:["go","no","home","snow","know"], es:"'ou'/'ow' puede ser /aʊ/ (house) o /oʊ/ (go)", trap:"'House' = jaus, pero 'go' con 'ow' = gou. Hay que memorizar." }
+    { id:"lr_ou_ow", letter:"ou/ow", sound:"two sounds", when:"context-dependent", examples_au:["house","about","out","how","now"], examples_ow:["go","no","home","snow","know"], es:"'ou'/'ow' puede ser /aʊ/ (house) o /oʊ/ (go)", trap:"'House' = jaus, pero 'go' con 'ow' = gou. Hay que memorizar." },
+    { id:"lr_ough", letter:"ough", sound:"four sounds", when:"context-dependent", examples:["thought","through","tough","though"], es:"'ough' tiene 4 sonidos: /ɔː/ en thought (aw), /uː/ en through, /ʌf/ en tough, /oʊ/ en though.", trap:"'Thought' es monosílaba: la 'ough' ES la vocal de la palabra, /θɔːt/ — suena a 'aw', nunca a 'ou'. Y la 'th' es la suave de 'z', no 's'." }
   ]
 };
 

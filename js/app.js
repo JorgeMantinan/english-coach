@@ -6,8 +6,12 @@
   const sessionFooter = document.getElementById("session-footer");
   const progressFill = document.getElementById("progress-fill");
   const heartsEl = document.getElementById("session-hearts");
+  const btnPrev = document.getElementById("btn-prev");
 
-  let session = null; // { questions, idx, correct, xp, isDaily, answerState, wrongItems }
+  // buttons that must stay usable while a question is locked (audio + translate)
+  const TOOL_CLASSES = ["btn-play-line", "btn-opt-audio", "btn-tr", "btn-listen", "btn-slow"];
+
+  let session = null; // { questions, idx, live, correct, xp, isDaily, answerState, wrongItems, results }
 
   // ---------- dark mode ----------
   function applyTheme() {
@@ -60,9 +64,12 @@
       </div>
       <div class="card" id="potd-card" style="border-color:var(--gold);cursor:default">
         <div style="font-weight:800;margin-bottom:8px;color:var(--orange)">✨ Phrase of the day</div>
-        <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:6px">${potd.en}</div>
-        <div style="color:var(--gray-text);margin-bottom:10px">${potd.es}</div>
-        <button class="btn-slow" id="potd-listen" style="margin:0">🔊 Listen</button>
+        <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:6px" id="potd-en">${potd.en}</div>
+        <div style="color:var(--gray-text);margin-bottom:10px" id="potd-es">${potd.es}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn-slow" id="potd-listen" style="margin:0">🔊 Listen</button>
+          <span id="potd-tr-slot"></span>
+        </div>
       </div>
       <div class="section-title">Quick practice</div>
       <div class="practice-grid">
@@ -145,6 +152,13 @@
     document.getElementById("potd-listen").addEventListener("click", () => {
       Speech.speak(potd.speak || potd.en);
     });
+    // 🌐 translate the WHOLE phrase (the ES line only covers the headword)
+    if (window.Translate && typeof window.Translate.button === "function") {
+      const tr = window.Translate.button(potd.en);
+      tr._trAnchor = document.getElementById("potd-en");
+      tr.classList.add("btn-tr-lg");
+      document.getElementById("potd-tr-slot").appendChild(tr);
+    }
     main.querySelectorAll(".practice-option").forEach(b => {
       b.addEventListener("click", () => {
         const mod = b.dataset.mod;
@@ -208,6 +222,127 @@
         else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(mod, mod === "meetings" ? 5 : 12), false);
       });
+    });
+  }
+
+  // ---------- Dictionary (browse everything, like a real dictionary) ----------
+  const DICT = [
+    { id: "phrasal", name: "Phrasal verbs", icon: "🔗", mod: "phrasal",
+      items: () => window.PHRASAL_VERBS,
+      head: i => i.verb, sub: i => i.meaning, es: i => i.es, ex: i => i.example },
+    { id: "connectors", name: "Connectors", icon: "🧩", mod: "connectors",
+      items: () => window.CONNECTORS,
+      head: i => i.connector, sub: i => i.function, es: i => i.es, ex: i => i.example },
+    { id: "idioms", name: "Idioms", icon: "💬", mod: "idioms",
+      items: () => window.IDIOMS,
+      head: i => i.idiom, sub: () => "", es: i => i.es, ex: i => i.example },
+    { id: "collocations", name: "Collocations", icon: "🧱", mod: "collocations",
+      items: () => window.COLLOCATIONS,
+      head: i => i.first + " " + i.second, sub: () => "", es: i => i.es, ex: i => i.example },
+    { id: "false-friends", name: "False friends", icon: "⚠️", mod: "false-friends",
+      items: () => window.FALSE_FRIENDS,
+      head: i => i.en, sub: i => "Spanish trap: " + i.commonMistake, es: i => i.es, ex: i => i.example },
+    { id: "tech", name: "Tech vocabulary", icon: "💻", mod: "tech",
+      items: () => window.TECH_VOCAB,
+      head: i => i.term, sub: i => i.category, es: i => i.es, ex: i => i.example },
+    { id: "tech-stack", name: "Your stack", icon: "⚙️", mod: "tech-stack",
+      items: () => window.TECH_STACK,
+      head: i => i.term, sub: i => i.cat, es: i => i.es, ex: i => i.example },
+    { id: "hr-vocab", name: "HR vocabulary", icon: "💼", mod: "hr-vocab",
+      items: () => window.HR_VOCAB,
+      head: i => i.term, sub: i => i.when, es: i => i.es, ex: i => i.example },
+    { id: "business-email", name: "Business email", icon: "📧", mod: "business-email",
+      items: () => window.BUSINESS_EMAIL,
+      head: i => i.phrase, sub: i => i.category + " · " + i.when, es: i => i.es, ex: i => "" },
+    { id: "daily-life", name: "Daily life US", icon: "🏙️", mod: "daily-life",
+      items: () => window.DAILY_LIFE,
+      head: i => i.phrase, sub: i => i.topic + " · " + i.when, es: i => i.es, ex: i => "" }
+  ];
+
+  let dictCat = "phrasal";
+  let dictQuery = "";
+
+  function dictEntryHTML(cat, it) {
+    const head = cat.head(it) || "";
+    const sub = cat.sub(it) || "";
+    const es = cat.es(it) || "";
+    const ex = cat.ex(it) || "";
+    const globe = window.Translate ? window.Translate.GLOBE_SVG : "";
+    const showEx = ex && Games.normalize(ex) !== Games.normalize(head);
+    return `
+      <div class="dict-entry">
+        <div class="dict-top">
+          <span class="dict-head">${esc(head)}</span>
+          ${it.ce ? `<span class="dict-ce">${esc(it.ce)}</span>` : ""}
+          <span class="dict-tools">
+            <button type="button" class="btn-opt-audio" data-say="${esc(head)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+          </span>
+        </div>
+        ${sub ? `<div class="dict-sub">${esc(sub)}</div>` : ""}
+        <div class="dict-es">${esc(es)}</div>
+        ${showEx ? `<div class="dict-ex">
+            <span class="dict-ex-text">“${esc(ex)}”</span>
+            <span class="dict-tools">
+              <button type="button" class="btn-opt-audio" data-say="${esc(ex)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+              <button type="button" class="btn-tr" data-tr-text="${esc(ex)}" title="Traducir / Translate">${globe}</button>
+            </span>
+          </div>` : ""}
+      </div>`;
+  }
+
+  function renderDictList(cat) {
+    const listEl = document.getElementById("dict-list");
+    if (!listEl) return;
+    const q = dictQuery.trim().toLowerCase();
+    const items = cat.items().filter(it => {
+      if (!q) return true;
+      return [cat.head(it), cat.sub(it), cat.es(it), cat.ex(it)]
+        .join(" ").toLowerCase().includes(q);
+    });
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="card text-center" style="color:var(--gray-text)">Nothing matches “${esc(dictQuery)}”.</div>`;
+      return;
+    }
+    listEl.innerHTML = `<div class="dict-list">${items.map(it => dictEntryHTML(cat, it)).join("")}</div>
+      <p class="dict-count">${items.length} of ${cat.items().length} entries</p>`;
+    listEl.querySelectorAll("[data-say]").forEach(b => {
+      b.addEventListener("click", () => Speech.speak(b.dataset.say));
+    });
+    bindTranslateButtons(listEl);
+  }
+
+  function viewDict() {
+    const cat = DICT.find(c => c.id === dictCat) || DICT[0];
+    main.innerHTML = `
+      <div class="section-title">📖 Dictionary</div>
+      <div class="card" style="padding:14px">
+        <div class="dict-filters">
+          ${DICT.map(c => `<button class="sound-filter ${c.id === dictCat ? "active" : ""}" data-cat="${c.id}">${c.icon} ${c.name} <b>${c.items().length}</b></button>`).join("")}
+        </div>
+        <input class="dict-search" id="dict-search" type="search" autocomplete="off"
+          placeholder="Search in ${esc(cat.name.toLowerCase())} — word, meaning, Spanish…" value="${esc(dictQuery)}">
+      </div>
+      <div id="dict-list"></div>
+      <div class="card text-center" style="padding:14px">
+        <button class="btn-check" id="dict-practice" style="background:var(--blue);max-width:340px;margin:0 auto">🎯 Practice ${esc(cat.name.toLowerCase())}</button>
+      </div>
+    `;
+    renderDictList(cat);
+
+    main.querySelectorAll(".dict-filters .sound-filter").forEach(b => {
+      b.addEventListener("click", () => {
+        dictCat = b.dataset.cat;
+        dictQuery = "";
+        viewDict();
+      });
+    });
+    const search = document.getElementById("dict-search");
+    search.addEventListener("input", e => {
+      dictQuery = e.target.value;
+      renderDictList(cat);
+    });
+    document.getElementById("dict-practice").addEventListener("click", () => {
+      startSession(Games.buildModule(cat.mod, 10), false);
     });
   }
 
@@ -861,14 +996,16 @@
     if (!questions || questions.length === 0) return;
     const isExam = !!(opts && opts.isExam);
     session = {
-      questions, idx: 0, correct: 0, xp: 0,
+      questions, idx: 0, live: 0, correct: 0, xp: 0,
       isDaily: !!isDaily, answerState: null, wrongItems: [],
+      results: {},
       isPlacement: !!(opts && opts.isPlacement),
       isExam,
       exam: opts && opts.exam ? opts.exam : null,
       examAnswers: []
     };
     overlay.classList.remove("hidden");
+    updatePrevBtn();
     if (isExam && session.exam) {
       startExamTimer(session.exam.minutes);
     } else {
@@ -906,28 +1043,137 @@
       html = `<button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || "Continue"}</button>`;
     } else if (mode === "feedback-continue") {
       html = `
-        <div class="feedback">${opts.feedbackHtml}</div>
-        <button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">Continue</button>`;
+        <div class="feedback">${opts.feedbackHtml || ""}</div>
+        <button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || "Continue"}</button>`;
+    } else if (mode === "none") {
+      html = "";
     }
     sessionFooter.className = "session-footer" + (opts.footerClass ? " " + opts.footerClass : "");
     sessionFooter.innerHTML = html;
+    bindTranslateButtons(sessionFooter);
+  }
+
+  // ---------- feedback (styled icons + correct answer + why) ----------
+  const ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 12.6l4.1 4.1L18.4 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.2l9.6 9.6M16.8 7.2l-9.6 9.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function buildFeedback(ok, info) {
+    const parts = [
+      `<div class="fb-head">
+        <span class="fb-badge ${ok ? "fb-ok" : "fb-no"}">${ok ? ICON_OK : ICON_NO}</span>
+        <span class="fb-title">${ok ? "Correct!" : "Not quite"}</span>
+      </div>`
+    ];
+    const body = [];
+    const same = info.chosen && info.answer &&
+      Games.normalize(info.chosen) === Games.normalize(info.answer);
+    if (!ok && info.chosen) {
+      body.push(`<div class="fb-line"><span class="fb-k">Your answer</span><span class="fb-v fb-bad">${esc(info.chosen)}</span></div>`);
+    }
+    if (info.answer && !(ok && same)) {
+      body.push(`<div class="fb-line"><span class="fb-k">${ok ? "Answer" : "Correct answer"}</span><span class="fb-v">${esc(info.answer)}</span></div>`);
+    }
+    if (info.explanation) {
+      let why = `<div class="fb-why">${esc(info.explanation)}`;
+      if (!info.explanationEs && window.Translate && typeof window.Translate.button === "function") {
+        why += `<button type="button" class="btn-tr" data-tr-text="${esc(info.explanation)}" title="Traducir / Translate">${window.Translate.GLOBE_SVG}</button>`;
+      }
+      why += `</div>`;
+      body.push(why);
+    }
+    if (info.explanationEs) {
+      body.push(`<div class="fb-why fb-es">${esc(info.explanationEs)}</div>`);
+    }
+    if (body.length) parts.push(`<div class="fb-body">${body.join("")}</div>`);
+    return parts.join("");
+  }
+
+  // Give life to 🌐 placeholders inside HTML strings (footer feedback)
+  function bindTranslateButtons(root) {
+    if (!window.Translate || typeof window.Translate.button !== "function") return;
+    root.querySelectorAll(".btn-tr[data-tr-text]").forEach(b => {
+      const fresh = window.Translate.button(b.dataset.trText);
+      fresh._trAnchor = b.parentElement;
+      b.replaceWith(fresh);
+    });
+  }
+
+  function lockBodyButtons() {
+    sessionBody.querySelectorAll("button").forEach(b => {
+      if (TOOL_CLASSES.some(c => b.classList.contains(c))) return;
+      b.disabled = true;
+    });
+  }
+
+  function markOptions(selectedIdx, q) {
+    if (selectedIdx === undefined || !q.options) return;
+    sessionBody.querySelectorAll(".mc-option").forEach((el, i) => {
+      if (q.options[i] && q.options[i].correct) el.classList.add("correct");
+      else if (i === selectedIdx) el.classList.add("wrong");
+    });
+  }
+
+  function returnLabel() {
+    return `Return to question ${session.live + 1} →`;
+  }
+  function reviewing() {
+    return !!session && session.idx < session.live;
+  }
+
+  // Re-show an already answered question (previous-question button)
+  function applyStoredResult(stored, q, ready) {
+    const opts = sessionBody.querySelector(".mc-options");
+    if (opts) opts.dataset.locked = "1";
+    markOptions(stored.selected, q);
+    if (ready && ready.input) {
+      ready.input.value = stored.chosen || "";
+      ready.input.disabled = true;
+      ready.input.classList.add(stored.correct ? "correct" : "wrong");
+    }
+    lockBodyButtons();
+    if (stored.feedbackHtml) {
+      setFooter("feedback-continue", {
+        feedbackHtml: stored.feedbackHtml,
+        wrong: !stored.correct,
+        footerClass: stored.correct ? "correct" : "wrong",
+        label: session.idx === session.live ? "Continue" : returnLabel()
+      });
+    } else {
+      setFooter("continue", {
+        label: session.idx === session.live ? "Continue" : returnLabel()
+      });
+    }
   }
 
   function renderCurrent() {
     const q = session.questions[session.idx];
-    progressFill.style.width = (session.idx / session.questions.length) * 100 + "%";
+    const stored = session.results[session.idx];
+    progressFill.style.width = (session.live / session.questions.length) * 100 + "%";
     heartsEl.textContent = `⭐ ${session.correct}`;
     session.answerState = null;
+    updatePrevBtn();
 
+    // always start clean — no leftover feedback from the previous question
+    setFooter("check", { disabled: true });
+
+    let readyRef = null;
     Games.render(q, sessionBody, (ready) => {
+      readyRef = ready;
+      if (stored) return; // review mode is applied after render
       session.answerState = ready;
 
       if (ready.noFeedback) {
-        setFooter("continue", { label: "Got it →" });
+        setFooter("continue", { label: reviewing() ? returnLabel() : "Got it →" });
         return;
       }
       if (ready.isInterview) {
-        setFooter("continue", { label: "Next →" });
+        setFooter("continue", { label: reviewing() ? returnLabel() : "Next →" });
         return;
       }
       if (ready.isMatch) {
@@ -959,29 +1205,29 @@
         setTimeout(() => ready.input.focus(), 100);
       }
     });
+
+    if (stored) applyStoredResult(stored, q, readyRef);
+    else if (reviewing()) setFooter("continue", { label: returnLabel() });
   }
 
   function doCheck() {
-    if (!session) return;
+    if (!session || session.finished) return;
     const q = session.questions[session.idx];
     const ready = session.answerState;
     if (!ready) return;
+    if (session.results[session.idx]) return; // already answered (reviewing)
     let result;
     if (ready.check) result = ready.check();
     else if (typeof ready.correct === "boolean") result = { correct: ready.correct, answerText: ready.answerText };
     else return;
 
-    sessionBody.querySelectorAll("button").forEach(b => {
-      if (!b.classList.contains("btn-play-line")) b.disabled = true;
-    });
-    if (ready.input) ready.input.disabled = true;
+    const chosen = ready.selected !== undefined && q.options && q.options[ready.selected]
+      ? q.options[ready.selected].text
+      : (ready.input ? String(ready.input.value || "").trim() : "");
 
-    if (ready.selected !== undefined && q.options) {
-      sessionBody.querySelectorAll(".mc-option").forEach((el, i) => {
-        if (q.options[i] && q.options[i].correct) el.classList.add("correct");
-        else if (i === ready.selected) el.classList.add("wrong");
-      });
-    }
+    lockBodyButtons();
+    if (ready.input) ready.input.disabled = true;
+    markOptions(ready.selected, q);
     if (ready.input) ready.input.classList.add(result.correct ? "correct" : "wrong");
 
     if (result.correct) {
@@ -992,34 +1238,50 @@
       Storage.recordAnswer(q.itemId, result.correct);
     }
 
+    const answer = result.answerText || q.answer || "";
+    const explanation = result.explanation || q.explanation || "";
+    const explanationEs = result.explanationEs || q.explanationEs || "";
+    const context = q.sentence || q.text || "";
+
     // EXAM MODE: record answer, show NO feedback, advance automatically
     if (session.isExam) {
       session.examAnswers.push({
         prompt: q.prompt || q.sentence || q.text || "",
-        chosen: ready.selected !== undefined && q.options ? q.options[ready.selected].text : (ready.input ? ready.input.value : ""),
+        context,
+        chosen,
         correct: result.correct,
-        answerText: result.answerText || q.answer || "",
+        answerText: answer,
         cat: q._examCat || ""
       });
+      session.results[session.idx] = { correct: result.correct, selected: ready.selected, chosen };
       if (result.correct) Sfx.tick(); // subtle tick, no reveal
       setFooter("continue", { label: session.idx + 1 >= session.questions.length ? "Finish exam" : "Next →" });
       return;
     }
+
+    const feedbackHtml = buildFeedback(result.correct, { chosen, answer, explanation, explanationEs });
+    session.results[session.idx] = {
+      correct: result.correct,
+      selected: ready.selected,
+      chosen,
+      answerText: answer,
+      feedbackHtml,
+      footerClass: result.correct ? "correct" : "wrong"
+    };
 
     // normal mode: track wrong items for the end summary
     if (!result.correct) {
       Sfx.wrong();
       session.wrongItems.push({
         prompt: q.prompt || q.sentence || q.text || "",
-        answer: result.answerText || q.answer || ""
+        context,
+        answer,
+        chosen,
+        explanation
       });
     } else {
       Sfx.correct();
     }
-
-    const feedbackHtml = result.correct
-      ? `<span class="correct-msg">✅ Correct!</span>${result.answerText ? `<span class="solution">${result.answerText}</span>` : ""}`
-      : `<span class="wrong-msg">❌ Not quite</span>${result.answerText ? `<span class="solution">${result.answerText}</span>` : ""}`;
 
     setFooter("feedback-continue", {
       feedbackHtml,
@@ -1029,14 +1291,52 @@
   }
 
   function doContinue() {
-    if (!session) return;
+    if (!session || session.finished) return;
+    // reviewing an earlier question -> jump back to the live one
+    if (session.idx < session.live) {
+      session.idx = session.live;
+      renderCurrent();
+      return;
+    }
     session.idx++;
+    session.live = session.idx;
     if (session.idx >= session.questions.length) finishSession();
     else renderCurrent();
   }
 
+  function goPrev() {
+    if (!session || session.finished || session.isExam || session.idx <= 0) return;
+    session.idx--;
+    renderCurrent();
+  }
+
+  function updatePrevBtn() {
+    if (!btnPrev) return;
+    const show = !!session && !session.isExam && session.idx > 0;
+    btnPrev.classList.toggle("hidden", !show);
+  }
+
+  // one line of the end-of-lesson "Review these" list: the exact phrase
+  // where the learner got confused + the right answer
+  function wrongItemHTML(w) {
+    const answer = w.answer || w.answerText || "";
+    const ctx = w.context && Games.normalize(w.context) !== Games.normalize(w.prompt) ? w.context : "";
+    const same = w.chosen && Games.normalize(w.chosen) === Games.normalize(answer);
+    return `<li class="rv-item">
+      <span class="rv-main">
+        <span class="rv-prompt">${esc(w.prompt)}</span>
+        ${ctx ? `<span class="rv-ctx">“${esc(ctx)}”</span>` : ""}
+        ${w.chosen && !same ? `<span class="rv-yours"><b>You chose:</b> ${esc(w.chosen)}</span>` : ""}
+        <span class="rv-fix"><b>Correct:</b> ${esc(answer)}</span>
+        ${w.explanation ? `<span class="rv-why">${esc(w.explanation)}</span>` : ""}
+      </span>
+    </li>`;
+  }
+
   function finishSession() {
     progressFill.style.width = "100%";
+    if (session) session.finished = true;
+    if (btnPrev) btnPrev.classList.add("hidden");
     const bonus = session.correct === session.questions.length ? 15 : 0;
     const earned = session.xp + bonus;
     const wasStreakBefore = Storage.load().streak;
@@ -1096,11 +1396,9 @@
             <ul class="weak-list">${catHtml}</ul>
           </div>
           ${wrongReview.length > 0 ? `
-          <div class="card" style="text-align:left;margin:16px 0;max-height:200px;overflow-y:auto">
+          <div class="card" style="text-align:left;margin:16px 0;max-height:240px;overflow-y:auto">
             <div style="font-weight:800;margin-bottom:8px;color:var(--red-dark)">📝 Review these ${wrongReview.length}:</div>
-            <ul class="weak-list">
-              ${wrongReview.map(w => `<li><span style="font-size:13px">${w.prompt}</span><span class="weak-count" style="font-size:12px">${w.answerText}</span></li>`).join("")}
-            </ul>
+            <ul class="weak-list">${wrongReview.map(wrongItemHTML).join("")}</ul>
           </div>` : ""}
           <button class="btn-result" id="btn-done">Continue</button>
         </div>`;
@@ -1138,9 +1436,9 @@
     const emoji = c === total ? "🏆" : c >= total * 0.7 ? "🌟" : c >= total * 0.4 ? "👍" : "💪";
     const title = c === total ? "Perfect!" : c >= total * 0.7 ? "Great job!" : c >= total * 0.4 ? "Good effort!" : "Keep practicing!";
     const wrongHtml = session.wrongItems.length > 0
-      ? `<div class="card" style="text-align:left;margin:16px 0;max-height:180px;overflow-y:auto">
+      ? `<div class="card" style="text-align:left;margin:16px 0;max-height:240px;overflow-y:auto">
           <div style="font-weight:800;margin-bottom:8px;color:var(--red-dark)">📝 Review these ${session.wrongItems.length}:</div>
-          <ul class="weak-list">${session.wrongItems.map(w => `<li><span>${w.prompt}</span><span class="weak-count">${w.answer}</span></li>`).join("")}</ul>
+          <ul class="weak-list">${session.wrongItems.map(wrongItemHTML).join("")}</ul>
         </div>`
       : "";
     sessionBody.innerHTML = `
@@ -1160,6 +1458,7 @@
     clearInterval(examTimer);
     overlay.classList.add("hidden");
     session = null;
+    updatePrevBtn();
     refreshHeader();
     CloudSync.autoSync(); // fire-and-forget push to GitHub Gist
     const active = document.querySelector(".nav-btn.active");
@@ -1175,6 +1474,9 @@
   document.getElementById("btn-close-session").addEventListener("click", () => {
     if (confirm("Quit this session?")) closeSession();
   });
+
+  // previous question (review what you just answered)
+  if (btnPrev) btnPrev.addEventListener("click", goPrev);
 
   // ---------- keyboard shortcuts ----------
   document.addEventListener("keydown", e => {
@@ -1222,6 +1524,7 @@
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
     if (view === "home") viewHome();
     else if (view === "lessons") viewLessons();
+    else if (view === "dict") viewDict();
     else if (view === "practice") viewPractice();
     else if (view === "sounds") viewSounds();
     else if (view === "speak") viewSpeak();

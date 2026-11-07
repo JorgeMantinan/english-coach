@@ -19,6 +19,93 @@ window.Games = (function () {
     return (s || "").toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
   }
 
+  // The text that should actually be spoken for an option label.
+  // Strips IPA (e.g. "thought /θɔːt/" -> "thought", "/iː/ — ..." -> "...").
+  function speakLabel(t) {
+    let s = String(t || "").trim();
+    if (!s) return "";
+    // contractions used as grammar options: "'ll" -> "will"
+    const CONTRACTIONS = { "'ll": "will", "'m": "am", "'ve": "have", "'re": "are", "'d": "would", "'s": "is", "'t": "not" };
+    if (CONTRACTIONS[s.toLowerCase()]) return CONTRACTIONS[s.toLowerCase()];
+    const eg = s.match(/\(e\.g\.?\s*([^)]+)\)/i);
+    if (eg) s = eg[1].trim();
+    // sentence fragments starting with a contraction: "'ve lost" -> "have lost"
+    const START = /^'(ve|ll|m|re|d|s)\b\s*/i;
+    const EXP = { ve: "have", ll: "will", m: "am", re: "are", d: "would", s: "is" };
+    if (START.test(s)) s = s.replace(START, (m, k) => (EXP[String(k).toLowerCase()] || "") + " ");
+    // remove IPA between slashes: /θɔːt/ /iː/
+    s = s.replace(/\s*\/[^/]*[ɪæʌɑɔʊɜəθðʃʒːˈˌ][^/]*\//g, " ");
+    // remove a leading IPA token: "iː — long E" -> "long E"
+    s = s.replace(/^[^\s]*[ɪæʌɑɔʊɜəθðʃʒːˈˌ][^\s]*\s*(?:[—–\-]+\s*)?/, "");
+    s = s.replace(/^[\s—–\-|:,]+/, "").replace(/\s{2,}/g, " ").trim();
+    return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9]/.test(s) ? s : "";
+  }
+
+  const SPEAKER_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M4 9.5v5h3l5 4v-13l-5 4H4z" fill="currentColor"></path>' +
+    '<path d="M15.6 9.4a3.6 3.6 0 0 1 0 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>' +
+    '<path d="M18.2 6.9a7.2 7.2 0 0 1 0 10.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>';
+
+  // Shared multiple-choice renderer: one row per option with its own
+  // 🔊 (listen) and 🌐 (translate) buttons.
+  function renderOptions(question, bodyEl, onAnswerReady) {
+    const opts = document.createElement("div");
+    opts.className = "mc-options";
+    question.options.forEach((o, i) => {
+      const row = document.createElement("div");
+      row.className = "mc-row";
+
+      const b = document.createElement("button");
+      b.className = "mc-option";
+      b.textContent = o.text;
+      b.dataset.idx = i;
+      b.addEventListener("click", () => {
+        if (opts.dataset.locked) return;
+        opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
+        b.classList.add("selected");
+        onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
+      });
+      row.appendChild(b);
+
+      // 🔊 hear this option
+      const say = speakLabel(o.text);
+      if (say) {
+        const a = document.createElement("button");
+        a.type = "button";
+        a.className = "btn-opt-audio";
+        a.title = "Escuchar / Listen";
+        a.setAttribute("aria-label", "Listen to this option");
+        a.innerHTML = SPEAKER_SVG;
+        a.addEventListener("click", e => {
+          e.stopPropagation();
+          Speech.speak(say);
+        });
+        row.appendChild(a);
+      }
+
+      // 🌐 translate this option
+      if (window.Translate && typeof window.Translate.button === "function") {
+        const t = window.Translate.button(o.text);
+        t._trAnchor = row;
+        row.appendChild(t);
+      }
+
+      opts.appendChild(row);
+    });
+    bodyEl.appendChild(opts);
+    return opts;
+  }
+
+  // Attach a 🌐 button to an element (translates what that element shows)
+  function attachTranslate(el, text) {
+    if (!el || !text) return;
+    if (!window.Translate || typeof window.Translate.button !== "function") return;
+    const b = window.Translate.button(text);
+    b._trAnchor = el;
+    el.appendChild(b);
+  }
+
   // Smart pick: prefer unseen, due-for-review (SRS), weak items, then random
   function smartPick(pool, n) {
     let stats = {};
@@ -67,6 +154,7 @@ window.Games = (function () {
       sub: sourceName === "connectors" ? `Function: ${item.function || ""}` : "",
       options,
       answerText: correctText,
+      explanation: item.example ? `“${item.example}”` : "",
       itemId: item.id,
       speak: item.verb || item.term || item.connector
     };
@@ -93,6 +181,8 @@ window.Games = (function () {
       sub: item.example ? `Example: “${item.example}”` : "",
       options,
       answerText: correct,
+      explanation: item.example ? `“${item.example}”` : "",
+      explanationEs: item.meaning || item.es || "",
       itemId: item.id,
       speak: correct
     };
@@ -120,6 +210,8 @@ window.Games = (function () {
         answer: last,
         accept: [last, phrase],
         itemId: item.id,
+        explanation: full,
+        explanationEs: item.meaning || item.es || "",
         hint: item.meaning || item.es || ""
       };
     }
@@ -132,6 +224,8 @@ window.Games = (function () {
       answer: phrase,
       accept: [phrase, ...words],
       itemId: item.id,
+      explanation: full,
+      explanationEs: item.meaning || item.es || "",
       hint: item.meaning || item.es || ""
     };
   }
@@ -148,6 +242,8 @@ window.Games = (function () {
       answer: en,
       accept: [en],
       itemId: item.id,
+      explanation: item.example || "",
+      explanationEs: item.es || item.meaning || "",
       hint: en.split(" ").length > 1 ? `${en.split(" ").length} words` : `${en.length} letters`
     };
   }
@@ -168,7 +264,8 @@ window.Games = (function () {
       text: phrase.text,
       options: shuffle([{ text: phrase.text, correct: true }, ...distractors]),
       itemId: phrase.id,
-      answerText: phrase.text
+      answerText: phrase.text,
+      explanationEs: phrase.es || ""
     };
   }
 
@@ -179,6 +276,7 @@ window.Games = (function () {
       text: phrase.text,
       answer: phrase.text,
       itemId: phrase.id,
+      explanationEs: phrase.es || "",
       hint: phrase.es || ""
     };
   }
@@ -362,15 +460,48 @@ window.Games = (function () {
   }
 
   // ---------- Grammar ----------
+  // The instruction must never name a candidate ("Complete with used to" while
+  // "used to" is one of the options) — that gives the answer away.
+  function promptNamesOption(prompt, options) {
+    const p = String(prompt || "").toLowerCase();
+    // "Complete with X" always enumerates candidates -> too helpful
+    if (/\bcomplete\s+with\b/.test(p)) return true;
+    // "... with X", "X or Y", "X, Y or Z"
+    return (options || []).some(o => {
+      const w = String(o || "").toLowerCase().trim();
+      if (w.length < 2 || w.length > 24) return false;
+      const esc = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp("(\\bwith\\s+" + esc + "\\b)|(\\b" + esc + "\\s*(?:,|/|or)\\b)|((?:,|/)\\s*" + esc + "\\b)|(\\bor\\s+" + esc + "\\b)").test(p);
+    });
+  }
+
+  // A sub-label like the topic "used-to" must not repeat the answer either
+  function subNamesOption(sub, options) {
+    const s = String(sub || "").toLowerCase();
+    if (!s) return false;
+    return (options || []).some(o => {
+      const w = String(o || "").toLowerCase().trim();
+      if (w.length < 2) return false;
+      const esc = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp("(^|[^a-z])" + esc + "([^a-z]|$)").test(s);
+    });
+  }
+
   function qGrammar(item) {
     const options = shuffle(item.options.map(o => ({ text: o, correct: o === item.answer })));
+    let prompt = item.prompt;
+    let sub = item.topic ? item.topic.replace(/-/g, " ") : "";
+    if (promptNamesOption(prompt, item.options)) prompt = "Complete the sentence";
+    if (subNamesOption(sub, item.options)) sub = "";
     return {
       type: "mc",
-      prompt: item.prompt,
-      sub: item.topic ? item.topic.replace(/-/g, " ") : "",
+      prompt,
+      sub,
       sentence: item.sentence,
       options,
-      answerText: item.answer + (item.explanation ? " — " + item.explanation : ""),
+      answerText: item.answer,
+      explanation: item.explanation || "",
+      explanationEs: item.es || "",
       itemId: item.id
     };
   }
@@ -399,7 +530,8 @@ window.Games = (function () {
       prompt: `What does “${item.en}” really mean?`,
       sub: `Beware: in Spanish you might think “${item.commonMistake}”`,
       options,
-      answerText: item.en + " = " + item.es + " (NOT " + item.commonMistake + "). " + item.explanation,
+      answerText: item.en + " = " + item.es + " (NOT " + item.commonMistake + ")",
+      explanation: item.explanation || "",
       itemId: item.id,
       speak: item.en
     };
@@ -419,6 +551,8 @@ window.Games = (function () {
       answer: item.en.split(" ")[0],
       accept: [item.en.split(" ")[0]],
       itemId: item.id,
+      explanation: item.explanation || "",
+      explanationEs: item.es || "",
       hint: item.es
     };
   }
@@ -446,6 +580,7 @@ window.Games = (function () {
       sub: `“${item.example}”`,
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.idiom + " = " + item.es,
+      explanation: item.example ? `“${item.example}”` : "",
       itemId: item.id,
       speak: item.idiom
     };
@@ -471,6 +606,7 @@ window.Games = (function () {
       answer: item.idiom,
       accept: [item.idiom, ...words],
       itemId: item.id,
+      explanationEs: item.es || "",
       hint: item.es
     };
   }
@@ -499,6 +635,7 @@ window.Games = (function () {
       sentence: item.example.replace(new RegExp(item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
       options: shuffle([{ text: item.first + " " + item.second, correct: true }, ...distractors]),
       answerText: item.first + " " + item.second + " — " + item.example,
+      explanationEs: item.es || "",
       itemId: item.id
     };
   }
@@ -544,6 +681,7 @@ window.Games = (function () {
       answer: keyWord,
       accept: [keyWord],
       itemId: item.id,
+      explanationEs: item.es || "",
       hint: item.when
     };
   }
@@ -615,6 +753,7 @@ window.Games = (function () {
       answer: key,
       accept: [key],
       itemId: item.id,
+      explanationEs: item.es || "",
       hint: item.term + " — " + item.es
     };
   }
@@ -744,6 +883,7 @@ window.Games = (function () {
       answer: key,
       accept: [key],
       itemId: item.id,
+      explanationEs: item.es || "",
       hint: item.term + " — " + item.es
     };
   }
@@ -967,6 +1107,7 @@ window.Games = (function () {
       box.querySelectorAll(".btn-play-line").forEach(b => {
         b.addEventListener("click", () => Speech.speak(b.dataset.say));
       });
+      attachTranslate(wrap.querySelector(".q-sub"), d.context);
       wrap.querySelector("#btn-start-dialogue").addEventListener("click", () => {
         onAnswerReady({ correct: true, noFeedback: true });
       });
@@ -986,6 +1127,13 @@ window.Games = (function () {
       playBtn.style.cssText = "margin-top:10px";
       playBtn.textContent = "🔊 Read it aloud";
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
+      if (window.Translate && typeof window.Translate.button === "function") {
+        const tr = window.Translate.button(question.passage);
+        const pbox = wrap.querySelector(".dialogue-box");
+        tr._trAnchor = pbox;
+        tr.classList.add("btn-tr-lg");
+        pbox.insertAdjacentElement("afterend", tr);
+      }
       wrap.appendChild(playBtn);
       wrap.querySelector("#btn-start-reading").addEventListener("click", () => {
         onAnswerReady({ correct: true, noFeedback: true });
@@ -1005,26 +1153,19 @@ window.Games = (function () {
       playBtn.style.cssText = "margin-bottom:12px";
       playBtn.textContent = "🔊 Read passage aloud";
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
+      if (window.Translate && typeof window.Translate.button === "function") {
+        const tr = window.Translate.button(question.passage);
+        tr._trAnchor = pbox;
+        tr.classList.add("btn-tr-lg");
+        playBtn.insertAdjacentElement("afterend", tr);
+      }
       bodyEl.appendChild(playBtn);
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
-      const opts = document.createElement("div");
-      opts.className = "mc-options";
-      question.options.forEach((o, i) => {
-        const b = document.createElement("button");
-        b.className = "mc-option";
-        b.textContent = o.text;
-        b.addEventListener("click", () => {
-          if (opts.dataset.locked) return;
-          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
-        });
-        opts.appendChild(b);
-      });
-      bodyEl.appendChild(opts);
+      renderOptions(question, bodyEl, onAnswerReady);
       return;
     }
 
@@ -1052,11 +1193,14 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
       if (question.sentence) {
         const sent = document.createElement("div");
+        sent.className = "q-sent";
         sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
         sent.textContent = question.sentence;
+        attachTranslate(sent, question.sentence);
         bodyEl.appendChild(sent);
       }
       if (question.sub) {
@@ -1072,22 +1216,7 @@ window.Games = (function () {
         wrap.querySelector("button").addEventListener("click", () => Speech.speak(question.speak));
         bodyEl.appendChild(wrap);
       }
-      const opts = document.createElement("div");
-      opts.className = "mc-options";
-      question.options.forEach((o, i) => {
-        const b = document.createElement("button");
-        b.className = "mc-option";
-        b.textContent = o.text;
-        b.dataset.idx = i;
-        b.addEventListener("click", () => {
-          if (opts.dataset.locked) return;
-          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
-        });
-        opts.appendChild(b);
-      });
-      bodyEl.appendChild(opts);
+      renderOptions(question, bodyEl, onAnswerReady);
       return;
     }
 
@@ -1095,10 +1224,13 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
       const sent = document.createElement("div");
+      sent.className = "q-sent";
       sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
       sent.textContent = question.sentence;
+      attachTranslate(sent, question.sentence);
       bodyEl.appendChild(sent);
       const input = document.createElement("input");
       input.className = "fill-input";
@@ -1132,6 +1264,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1144,21 +1277,7 @@ window.Games = (function () {
       wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.text));
       // auto-play once
       setTimeout(() => Speech.speak(question.text), 300);
-      const opts = document.createElement("div");
-      opts.className = "mc-options";
-      question.options.forEach((o, i) => {
-        const b = document.createElement("button");
-        b.className = "mc-option";
-        b.textContent = o.text;
-        b.addEventListener("click", () => {
-          if (opts.dataset.locked) return;
-          opts.querySelectorAll(".mc-option").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-          onAnswerReady({ selected: i, correct: !!o.correct, answerText: question.answerText });
-        });
-        opts.appendChild(b);
-      });
-      bodyEl.appendChild(opts);
+      renderOptions(question, bodyEl, onAnswerReady);
       return;
     }
 
@@ -1166,6 +1285,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1200,6 +1320,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
+      attachTranslate(p, question.prompt);
       bodyEl.appendChild(p);
       const grid = document.createElement("div");
       grid.className = "match-grid";
@@ -1336,5 +1457,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

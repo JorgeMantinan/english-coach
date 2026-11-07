@@ -4,6 +4,7 @@
 window.Speech = (function () {
   let voices = [];
   let preferred = null;
+  let preferredEs = null;
   let keepAlive = null;
 
   function loadVoices() {
@@ -13,7 +14,28 @@ window.Speech = (function () {
       voices.find(v => /en[-_]US/i.test(v.lang)) ||
       voices.find(v => /^en/i.test(v.lang)) ||
       null;
+    // Spanish voice so 🌐/🔊 buttons can read Spanish text properly
+    preferredEs =
+      voices.find(v => /^es[-_]/i.test(v.lang) && /google|natural|helena|elena|jorge|paulina|lucia/i.test(v.name)) ||
+      voices.find(v => /^es[-_]/i.test(v.lang)) ||
+      voices.find(v => /^es/i.test(v.lang)) ||
+      null;
   }
+
+  // "en" or "es" — keeps detection in one place (Translate.detect)
+  function detectLang(text) {
+    if (window.Translate && typeof window.Translate.detect === "function") {
+      return window.Translate.detect(text);
+    }
+    return /[ñáéíóúü¿¡]/i.test(String(text || "")) ? "es" : "en";
+  }
+
+  function voiceFor(lang) {
+    if (lang === "es") return preferredEs || null;
+    return preferred || voices.find(v => /^en/i.test(v.lang)) || null;
+  }
+
+  function langTag(lang) { return lang === "es" ? "es-ES" : "en-US"; }
 
   if (typeof speechSynthesis !== "undefined") {
     loadVoices();
@@ -30,8 +52,10 @@ window.Speech = (function () {
     speechSynthesis.cancel();
     stopKeepAlive();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    if (preferred) u.voice = preferred;
+    const lang = opts.lang || detectLang(text);
+    u.lang = langTag(lang);
+    const v = voiceFor(lang);
+    if (v) u.voice = v;
     u.rate = opts.rate || 1.0;
     u.pitch = opts.pitch || 1.0;
     // Chrome bug workaround: nudge the engine every 10s so long text doesn't stop
@@ -67,8 +91,10 @@ window.Speech = (function () {
     const rate = opts.rate || 0.9;
     words.forEach((w, i) => {
       const u = new SpeechSynthesisUtterance(w);
-      u.lang = "en-US";
-      if (preferred) u.voice = preferred;
+      const lang = detectLang(w);
+      u.lang = langTag(lang);
+      const v = voiceFor(lang);
+      if (v) u.voice = v;
       u.rate = rate;
       u.pitch = opts.pitch || 1.0;
       speechSynthesis.speak(u);
@@ -95,8 +121,10 @@ window.Speech = (function () {
     words.forEach((w, i) => {
       setTimeout(() => {
         const u = new SpeechSynthesisUtterance(w);
-        u.lang = "en-US";
-        if (preferred) u.voice = preferred;
+        const lang = detectLang(w);
+        u.lang = langTag(lang);
+        const v = voiceFor(lang);
+        if (v) u.voice = v;
         u.rate = opts.rate || 0.9;
         u.pitch = opts.pitch || 1.0;
         if (i === 0) {
@@ -121,5 +149,5 @@ window.Speech = (function () {
     });
   }
 
-  return { speak, speakSlow, speakList, speakExamples, loadVoices };
+  return { speak, speakSlow, speakList, speakExamples, loadVoices, detectLang };
 })();

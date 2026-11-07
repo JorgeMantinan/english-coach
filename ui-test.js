@@ -1,0 +1,258 @@
+// UI integration test: boots index.html in jsdom and drives the real interface.
+//
+//   npm i --no-save jsdom
+//   node ui-test.js
+//
+// Covers: navigation, translation (🌐) buttons, answer feedback + explanations,
+// the back-to-previous-question button, the dictionary, Sounds and fill-in questions.
+let JSDOM, VirtualConsole;
+try {
+  ({ JSDOM, VirtualConsole } = require("jsdom"));
+} catch (e) {
+  console.error("This test needs jsdom:  npm i --no-save jsdom");
+  process.exit(2);
+}
+const fs = require("fs");
+const path = require("path");
+
+const root = __dirname;
+let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+// inline every script so jsdom does not have to fetch resources
+html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
+  const code = fs.readFileSync(path.join(root, src), "utf8");
+  return "<script>" + code.replace(/<\/script>/g, "<\\/script>") + "</script>";
+});
+
+const errors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", e => {
+  const s = String((e && e.message) || e);
+  if (/Not implemented/.test(s)) return; // jsdom lacks scrollTo etc.
+  errors.push("jsdomError: " + ((e && e.stack) || e));
+});
+vc.on("error", (...a) => errors.push("console.error: " + a.join(" ")));
+
+const dom = new JSDOM(html, {
+  url: "https://local.test/",
+  runScripts: "dangerously",
+  pretendToBeVisual: true,
+  virtualConsole: vc
+});
+
+const { window } = dom;
+const { document } = window;
+window.confirm = () => true; // jsdom has no dialogs
+window.alert = () => {};
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const click = el => { if (!el) throw new Error("click on null"); el.dispatchEvent(new window.MouseEvent("click", { bubbles: true })); };
+
+let failed = 0;
+const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL:", msg); } else console.log("ok:", msg); };
+
+// stub the translation endpoint
+window.fetch = (url) => {
+  const q = decodeURIComponent(String(url).match(/q=([^&]*)/)[1] || "");
+  return Promise.resolve({
+    ok: true, status: 200,
+    json: () => Promise.resolve([[["TRAD:" + q, "", null, null, 1]], null, "en"])
+  });
+};
+
+async function main() {
+  // ---- navigation across every view ----
+  ok($$(".nav-btn").length === 10, "nav has 10 buttons (incl. Dict): " + $$(".nav-btn").length);
+  for (const b of $$(".nav-btn")) {
+    click(b);
+    const len = $("#app-main").innerHTML.length;
+    ok(len > 200, `view ${b.dataset.view} renders (${len} chars)`);
+  }
+
+  // ---- phrase of the day: whole-phrase translation ----
+  click($('.nav-btn[data-view="home"]'));
+  ok(!!$("#potd-tr-slot .btn-tr"), "phrase of the day has a 🌐 translate button");
+  const potdBefore = $("#potd-en").textContent;
+  click($("#potd-tr-slot .btn-tr"));
+  await new Promise(r => setTimeout(r, 20));
+  const out = $(".tr-out");
+  ok(!!out && out.textContent.startsWith("TRAD:"), "phrase of the day translation panel appears");
+  ok(out.textContent.includes(potdBefore.slice(0, 20)), "it translates the whole phrase");
+  click($("#potd-tr-slot .btn-tr")); // toggle off
+  ok(!$(".tr-out"), "translate panel toggles off");
+
+  // ---- grammar session: feedback, explanations, back button ----
+  click($('.nav-btn[data-view="practice"]'));
+  click($('.practice-option[data-mod="grammar"]'));
+  ok(!$("#session-overlay").classList.contains("hidden"), "session overlay opens");
+  ok($("#btn-prev").classList.contains("hidden"), "no back button on the first question");
+
+  const answered = [];
+  let guard = 0;
+  while (!$("#session-overlay").classList.contains("hidden") && !$(".result-screen") && guard++ < 60) {
+    const stale = !!$("#session-footer .feedback");
+    const hasOptions = $$("#session-body .mc-option").length > 0;
+    if (hasOptions) {
+      ok(!stale, `question ${guard}: no leftover feedback in the footer`);
+      const rows = $$("#session-body .mc-row");
+      ok(rows.length === 4, `question ${guard}: options are wrapped in rows (${rows.length})`);
+      const withAudio = rows.filter(r => r.querySelector(".btn-opt-audio")).length;
+      const withTr = rows.filter(r => r.querySelector(".btn-tr")).length;
+      ok(withTr === 4, `question ${guard}: every option has 🌐 (${withTr}/4)`);
+      ok(withAudio >= 3, `question ${guard}: options have 🔊 (${withAudio}/4)`);
+      // pick the first option (right or wrong — both paths must explain)
+      click(rows[0].querySelector(".mc-option"));
+      click($("#btn-check"));
+      const fb = $("#session-footer .feedback");
+      const wasCorrect = $("#session-footer").classList.contains("correct");
+      ok(!!fb, `question ${guard}: feedback shown after check`);
+      ok(!!fb.querySelector(".fb-badge svg"), `question ${guard}: styled svg icon (no emoji)`);
+      if (!wasCorrect) {
+        ok(/Correct answer/.test(fb.textContent), `question ${guard}: wrong answer shows the correct one`);
+        ok(/Your answer/.test(fb.textContent), `question ${guard}: wrong answer shows what you picked`);
+      } else {
+        ok(/Correct!/.test(fb.textContent), `question ${guard}: correct feedback`);
+      }
+      ok(!!fb.querySelector(".fb-why") || !!fb.querySelector(".fb-why.fb-es"), `question ${guard}: shows an explanation`);
+      ok(!/Not quite$/.test(fb.textContent.trim()) || fb.textContent.length > 20, `question ${guard}: feedback is more than "Not quite"`);
+      answered.push({ correct: wasCorrect });
+
+      if (guard > 1) {
+        ok(!$("#btn-prev").classList.contains("hidden"), `question ${guard}: back button visible`);
+      }
+
+      click($("#btn-continue"));
+      const stillOpen = !$("#session-overlay").classList.contains("hidden") && !$(".result-screen");
+      if (guard > 1 && stillOpen) {
+        click($("#btn-prev"));
+        ok(!!$("#session-footer .feedback"), `question ${guard}: reviewing keeps the explanation`);
+        ok($$("#session-body .mc-option.correct").length === 1, `question ${guard}: correct option highlighted on review`);
+        ok($$("#session-body .mc-option").every(b => b.disabled), `question ${guard}: options locked while reviewing`);
+        ok(/Return to question/.test($("#btn-continue").textContent), `question ${guard}: return label`);
+        ok($$("#session-body .btn-opt-audio").every(b => !b.disabled), `question ${guard}: audio still usable while reviewing`);
+        click($("#btn-continue"));
+      }
+    } else {
+      const start = $("#btn-start-dialogue") || $("#btn-start-reading") || $("#btn-check");
+      if (start) click(start);
+      const cont = $("#btn-continue");
+      if (cont) click(cont);
+      else {
+        const left = $$('#session-body .match-item[data-side="left"]');
+        const right = $$('#session-body .match-item[data-side="right"]');
+        left.forEach(l => {
+          const r = right.find(x => x.dataset.id === l.dataset.id && !x.classList.contains("matched"));
+          if (r) { click(l); click(r); }
+        });
+        const c = $("#btn-check");
+        if (c && !c.disabled) click(c);
+        const cc = $("#btn-continue");
+        if (cc) click(cc);
+      }
+    }
+  }
+  ok(guard < 60, "session finishes (no infinite loop)");
+  ok(!!$(".result-screen"), "result screen shown");
+  const review = $$(".rv-item");
+  ok(review.length === answered.filter(a => !a.correct).length,
+     `review list shows one entry per wrong answer (${review.length})`);
+  if (review.length) {
+    ok(!!review[0].querySelector(".rv-fix"), "review entry includes the correct answer");
+    ok(review[0].textContent.length > 20, "review entry is informative");
+  }
+  click($("#btn-done"));
+  ok($("#session-overlay").classList.contains("hidden"), "session closes");
+  ok($("#btn-prev").classList.contains("hidden"), "back button hidden after session");
+
+  // ---- dictionary ----
+  click($('.nav-btn[data-view="dict"]'));
+  const entries = $$(".dict-entry");
+  ok(entries.length === 150, "dictionary lists all phrasal verbs: " + entries.length);
+  ok(!!entries[0].querySelector(".btn-opt-audio"), "dictionary entry has audio");
+  ok(!!entries[0].querySelector(".btn-tr"), "dictionary entry has translate");
+  ok(!!$(".dict-ex .btn-tr"), "example sentence can be translated");
+  const search = $("#dict-search");
+  search.value = "wrap up";
+  search.dispatchEvent(new window.Event("input", { bubbles: true }));
+  ok($$(".dict-entry").length === 1, "search filters the dictionary: " + $$(".dict-entry").length);
+  search.value = "";
+  search.dispatchEvent(new window.Event("input", { bubbles: true }));
+  const idiomsChip = $$('.dict-filters .sound-filter').find(b => b.dataset.cat === "idioms");
+  click(idiomsChip);
+  ok($$(".dict-entry").length === 50, "category switch works: " + $$(".dict-entry").length);
+
+  // ---- Sounds: options are audible ----
+  click($('.nav-btn[data-view="sounds"]'));
+  ok($$("#app-main .sound-card").length > 10, "sound chart renders");
+  click($("#sounds-daily"));
+  const soundRows = $$("#session-body .mc-row");
+  ok(soundRows.length > 0, "sounds session has option rows");
+  const soundAudio = soundRows.filter(r => r.querySelector(".btn-opt-audio")).length;
+  ok(soundAudio >= Math.ceil(soundRows.length * 0.6), `sounds options are audible (${soundAudio}/${soundRows.length})`);
+  click($("#btn-close-session"));
+  ok($("#session-overlay").classList.contains("hidden"), "sounds session closed");
+
+  // ---- fill-in-the-blank question ----
+  click($('.nav-btn[data-view="practice"]'));
+  click($('.practice-option[data-mod="tech"]'));
+  let typed = false;
+  for (let i = 0; i < 20 && !typed; i++) {
+    const input = $("#session-body .fill-input");
+    if (input) {
+      typed = true;
+      ok(!!$("#session-body .q-sent .btn-tr"), "fill question sentence has 🌐");
+      input.value = "zzz-wrong";
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+      ok(!$("#btn-check").disabled, "check enabled after typing");
+      click($("#btn-check"));
+      const fb = $("#session-footer .feedback");
+      ok(!!fb && /Correct answer/.test(fb.textContent), "fill wrong answer shows the correct one");
+      ok(!!$("#session-body .fill-input.wrong"), "input marked wrong");
+      click($("#btn-continue"));
+      ok(!$("#session-footer .feedback"), "fill feedback cleared on continue");
+      click($("#btn-prev"));
+      const back = $("#session-body .fill-input");
+      ok(!!back && back.value === "zzz-wrong", "review keeps what you typed");
+      ok(back.disabled && back.classList.contains("wrong"), "review input is locked and marked");
+      ok(/Return to question/.test($("#btn-continue").textContent), "review return label");
+      click($("#btn-continue"));
+      break;
+    }
+    const opt = $("#session-body .mc-option");
+    if (opt) { click(opt); click($("#btn-check")); click($("#btn-continue")); continue; }
+    const c = $("#btn-check"); if (c && !c.disabled) click(c);
+    const cc = $("#btn-continue"); if (cc) click(cc); else break;
+  }
+  ok(typed, "a fill-in-the-blank question appeared");
+
+  // finish the rest of the session
+  for (let i = 0; i < 30 && !$(".result-screen"); i++) {
+    const opt = $("#session-body .mc-option");
+    if (opt) { click(opt); const c = $("#btn-check"); if (c && !c.disabled) click(c); }
+    else {
+      const inp = $("#session-body .fill-input");
+      if (inp && !inp.disabled) { inp.value = "deploy"; inp.dispatchEvent(new window.Event("input", { bubbles: true })); click($("#btn-check")); }
+      else if ($("#session-body .match-item")) {
+        const left = $$('#session-body .match-item[data-side="left"]');
+        const right = $$('#session-body .match-item[data-side="right"]');
+        left.forEach(l => {
+          const r = right.find(x => x.dataset.id === l.dataset.id && !x.classList.contains("matched"));
+          if (r) { click(l); click(r); }
+        });
+        const c = $("#btn-check"); if (c && !c.disabled) click(c);
+      }
+      else { const s = $("#btn-start-dialogue") || $("#btn-start-reading"); if (s) click(s); }
+    }
+    const cc = $("#btn-continue"); if (cc) click(cc);
+  }
+  ok(!!$(".result-screen"), "tech session reaches the result screen");
+  if ($(".result-screen")) click($("#btn-done"));
+
+  // ---- runtime errors ----
+  ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));
+
+  console.log(failed ? `\n${failed} FAILURES` : "\nAll UI tests passed.");
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch(e => { console.error("THREW:", e); process.exit(1); });
