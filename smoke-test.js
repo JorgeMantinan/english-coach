@@ -157,12 +157,24 @@ load("pronunciation.js");
 const opt = (text, correct) => ({ text, correct: !!correct });
 assert(Games.givesAnswerAway({ speak: "figure out", options: [opt("find out"), opt("figure out", true)] }) === true,
        "givesAnswerAway detects a speaker that plays the answer");
-assert(Games.givesAnswerAway({ speak: "see, sheep", options: [opt("iː  (e.g. see)", true), opt("ɪ  (e.g. ship)")] }) === false,
-       "givesAnswerAway keeps example speakers (not identical to an option)");
+assert(Games.givesAnswerAway({ speak: "see, sheep", options: [opt("iː  (e.g. see)", true), opt("ɪ  (e.g. ship)")] }) === true,
+       "givesAnswerAway detects an example list that names only the correct option");
+assert(Games.givesAnswerAway({ speak: "night, light, right", options: [opt("/aɪ/ — suena ai", true), opt("/iː/ — suena i larga")] }) === false,
+       "givesAnswerAway keeps example speakers that match no option");
 assert(Games.givesAnswerAway({ speak: "thought", listenWord: "thought", options: [opt("thought", true), opt("through")] }) === false,
        "givesAnswerAway exempts listening questions (the audio IS the task)");
 assert(Games.givesAnswerAway({ speak: "set up", options: [opt("configurar", true), opt("cancelar")] }) === false,
        "givesAnswerAway keeps speakers that are not options");
+assert(Games.subRevealsAnswer({ sub: "Example: “Look out for phishing emails.”", options: [opt("zone out"), opt("look out", true)] }) === true,
+       "subRevealsAnswer detects an example that contains the answer");
+assert(Games.subRevealsAnswer({ sub: "Function: contrast", options: [opt("sin embargo", true), opt("por lo tanto")] }) === false,
+       "subRevealsAnswer keeps a neutral sub-label");
+assert(Games.subRevealsAnswer({ sub: "deadline · Delaying for quality", options: [opt("thanks for your prompt response"), opt("could we push the deadline to..."), opt("unfortunately we need more time to ensure quality", true), opt("for context the issue started after")] }) === true,
+       "subRevealsAnswer drops a sub that names the correct option among others");
+assert(Games.subRevealsAnswer({ sub: "Focus: look=mirar", options: [opt("look"), opt("lock", true)] }) === false,
+       "subRevealsAnswer keeps a sub that names only a wrong option");
+assert(Games.subRevealsAnswer({ sub: "", options: [opt("a", true), opt("b")] }) === false,
+       "subRevealsAnswer handles an empty sub");
 // every builder must be classifiable without throwing
 const all = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",

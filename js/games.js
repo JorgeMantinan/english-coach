@@ -41,17 +41,37 @@ window.Games = (function () {
     return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9]/.test(s) ? s : "";
   }
 
-  // A 🔊 on the prompt must never play one of the options: it would give the
-  // answer away. Listening exercises are exempt (there the audio IS the task).
+  const tokens = s => String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{2,}/g) || [];
+
+  // Which options does `hay` name in a way that no other option does?
+  function namedOptionFlags(hay, options) {
+    const h = new Set(tokens(hay));
+    const oTok = options.map(o => tokens(o.text));
+    const counts = {};
+    oTok.forEach(ow => new Set(ow).forEach(w => { counts[w] = (counts[w] || 0) + 1; }));
+    return oTok.map(ow => ow.some(w => h.has(w) && counts[w] === 1));
+  }
+
+  // A 🔊 on the prompt must never point at exactly one option — whether it plays
+  // the whole answer ("figure out") or only a word no other option has ("reverse
+  // proxy" vs "proxy inverso"). Listening exercises are exempt: there the audio
+  // IS the task.
   function givesAnswerAway(q) {
     if (!q || !q.speak || !q.options || !q.options.length || q.listenWord) return false;
-    const s = normalize(q.speak);
-    if (!s) return false;
-    const hits = q.options.filter(o => {
-      const t = normalize(o.text);
-      return t === s || (s.length >= 3 && t.indexOf(s) !== -1);
-    });
-    return hits.length === 1; // only one option matches -> it reveals the answer
+    if (!tokens(q.speak).length) return false;
+    return namedOptionFlags(q.speak, q.options).filter(Boolean).length === 1;
+  }
+
+  // The sub-label is context, not a hint: if it uniquely names the correct
+  // option — on its own ("Example: Look out for…" above "zone out | look out")
+  // or among others ("deadline · Delaying for quality" above four phrases) —
+  // it narrows the answer down for you.
+  function subRevealsAnswer(q) {
+    if (!q || !q.sub || !q.options || q.options.length < 2) return false;
+    if (!tokens(q.sub).length) return false;
+    const flags = namedOptionFlags(q.sub, q.options);
+    const ci = q.options.findIndex(o => o.correct);
+    return ci !== -1 && !!flags[ci];
   }
 
   const SPEAKER_SVG =
@@ -146,9 +166,22 @@ window.Games = (function () {
   // ---------- question builders ----------
 
   // Multiple choice: "What does X mean?" → 4 translations (ES or EN depending)
+  // The prompt quotes the headword, so an option that repeats it would give the
+  // answer away ("What does 'ticket' mean?" → "ticket, incidencia").
+  function stripHeadword(text, head) {
+    if (!text || !head) return text;
+    const esc = String(head).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const out = String(text)
+      .replace(new RegExp("\\b" + esc + "\\b", "gi"), "")
+      .replace(/^[\s,;:·/|–-]+/, "").replace(/[\s,;:·/|–-]+$/, "")
+      .replace(/\s{2,}/g, " ").trim();
+    return out || text;
+  }
+
   function qMeaning(item, sourceName) {
     const all = poolFor(sourceName);
-    const keyOf = x => x.meaning || x.es || x.connector;
+    const head = item.verb || item.term || item.connector || "";
+    const keyOf = x => stripHeadword(x.meaning || x.es || x.connector, head);
     const correctText = keyOf(item);
     // distractors with unique texts, different from the correct one
     const seen = new Set([correctText]);
@@ -190,8 +223,10 @@ window.Games = (function () {
     const options = shuffle([{ text: correct, correct: true }, ...distractors]);
     return {
       type: "mc",
-      prompt: `Which one means: “${item.meaning || item.es}”?`,
-      sub: item.example ? `Example: “${item.example}”` : "",
+      // strip the term itself out of the meaning: "MVP, producto mínimo viable"
+      // would name the option "MVP"
+      prompt: `Which one means: “${stripHeadword(item.meaning || item.es, correct)}”?`,
+      // no example here: the sentence contains the very phrase to be chosen
       options,
       answerText: correct,
       explanation: item.example ? `“${item.example}”` : "",
@@ -529,21 +564,32 @@ window.Games = (function () {
   function qFalseFriendMeaning(item) {
     // given the English word, pick the correct Spanish meaning (trap: the Spanish false friend)
     const all = window.FALSE_FRIENDS;
-    const seen = new Set([item.es]);
+    // the prompt quotes the English word: options written as "actualmente =
+    // currently" must not repeat it, or they answer themselves
+    const asked = new Set(tokens(item.en));
+    const esText = it => {
+      const s = String(it.es || "");
+      if (s.indexOf("=") === -1) return s;
+      const parts = s.split("=").map(x => x.trim()).filter(Boolean);
+      const kept = parts.filter(p => !tokens(p).some(w => asked.has(w)));
+      return (kept.length ? kept : parts).join(" — ");
+    };
+    const seen = new Set([esText(item)]);
     const distractors = [];
     for (const d of shuffle(all.filter(x => x.id !== item.id))) {
-      if (!d.es || seen.has(d.es)) continue;
-      seen.add(d.es);
-      distractors.push({ text: d.es, correct: false });
+      const t = esText(d);
+      if (!t || seen.has(t)) continue;
+      seen.add(t);
+      distractors.push({ text: t, correct: false });
       if (distractors.length === 3) break;
     }
-    const options = shuffle([{ text: item.es, correct: true }, ...distractors]);
+    const options = shuffle([{ text: esText(item), correct: true }, ...distractors]);
     return {
       type: "mc",
       prompt: `What does “${item.en}” really mean?`,
       sub: `Beware: in Spanish you might think “${item.commonMistake}”`,
       options,
-      answerText: item.en + " = " + item.es + " (NOT " + item.commonMistake + ")",
+      answerText: item.en + " = " + esText(item) + " (NOT " + item.commonMistake + ")",
       explanation: item.explanation || "",
       itemId: item.id,
       speak: item.en
@@ -590,7 +636,6 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `What does the idiom “${item.idiom}” mean?`,
-      sub: `“${item.example}”`,
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.idiom + " = " + item.es,
       explanation: item.example ? `“${item.example}”` : "",
@@ -676,6 +721,7 @@ window.Games = (function () {
       sub: item.category + " · " + item.when,
       options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
       answerText: item.phrase + " — " + item.es,
+      explanation: item.category + " · " + item.when,
       itemId: item.id,
       speak: item.phrase
     };
@@ -1216,7 +1262,7 @@ window.Games = (function () {
         attachTranslate(sent, question.sentence);
         bodyEl.appendChild(sent);
       }
-      if (question.sub) {
+      if (question.sub && !subRevealsAnswer(question)) {
         const s = document.createElement("div");
         s.className = "q-sub";
         s.textContent = question.sub;
@@ -1480,5 +1526,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

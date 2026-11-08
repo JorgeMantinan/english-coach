@@ -100,6 +100,9 @@ async function main() {
       const withTr = rows.filter(r => r.querySelector(".btn-tr")).length;
       ok(withTr === 4, `question ${guard}: every option has 🌐 (${withTr}/4)`);
       ok(withAudio >= 3, `question ${guard}: options have 🔊 (${withAudio}/4)`);
+      // capture what the learner sees BEFORE answering
+      const preSub = ($("#session-body .q-sub") || {}).textContent || "";
+      const preOpts = $$("#session-body .mc-option").map(o => o.textContent);
       // pick the first option (right or wrong — both paths must explain)
       click(rows[0].querySelector(".mc-option"));
       click($("#btn-check"));
@@ -128,6 +131,15 @@ async function main() {
       // listening questions must offer replay + slow
       if ($("#session-body #btn-play")) {
         ok(!!$("#session-body #btn-slow"), `question ${guard}: listening question has replay + slow`);
+      }
+      // the sub-label seen BEFORE answering must not name only the correct option
+      if (preSub.trim()) {
+        const correctIdx = $$("#session-body .mc-option").findIndex(o => o.classList.contains("correct"));
+        const subLeak = dom.window.Games.subRevealsAnswer({
+          sub: preSub,
+          options: preOpts.map((t, i) => ({ text: t, correct: i === correctIdx }))
+        });
+        ok(!subLeak, `question ${guard}: sub-label does not reveal the answer`);
       }
       answered.push({ correct: wasCorrect });
 

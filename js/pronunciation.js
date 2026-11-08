@@ -28,14 +28,17 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `Which English vowel sounds like: “${correct.spanish}”?`,
-      sub: "Words: " + correct.example.split(",").slice(0, 3).join(", "),
+      // neutral hint: the old one listed the CORRECT vowel's example words and
+      // each option shows its own example, so it answered the question
+      sub: "Each option shows a word that uses that vowel — tap 🔊 to hear it",
       options: shuffle([
         { text: correct.eng + "  (e.g. " + correct.example.split(",")[0].trim() + ")", correct: true },
         ...distractors.map(d => ({ text: d.eng + "  (e.g. " + d.example.split(",")[0].trim() + ")", correct: false }))
       ]),
       answerText: correct.eng + " = " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
-      itemId: "pv-map-" + correct.eng.replace(/\//g, ""),
-      speak: correct.example
+      itemId: "pv-map-" + correct.eng.replace(/\//g, "")
+      // no `speak`: playing only the correct vowel's words would reveal it —
+      // every option has its own 🔊 instead
     };
   }
 
@@ -46,15 +49,21 @@ window.Pron = (function () {
     const w = wordText(wObj);
     const allSounds = D().vowels;
     const distractors = pick(allSounds.filter(x => x.id !== v.id), 3);
+    // The prompt shows the word, so an option that names it ("father → PALM
+    // (father)") or a sub-label with its IPA would answer the question.
+    const collide = [v, ...distractors]
+      .some(x => String(x.name || "").toLowerCase().indexOf(w.toLowerCase()) !== -1);
+    const label = x => collide ? x.ipa : (x.name ? x.ipa + " — " + x.name : x.ipa);
     return {
       type: "mc",
       prompt: `What sound does the vowel make in “${w}”?`,
-      sub: (wordIpa(wObj) ? wordIpa(wObj) + " · " : "") + "The main vowel sound in this word",
+      sub: "The main vowel sound in this word",
       options: shuffle([
-        { text: v.ipa + " — " + v.name, correct: true },
-        ...distractors.map(d => ({ text: d.ipa + " — " + d.name, correct: false }))
+        { text: label(v), correct: true },
+        ...distractors.map(d => ({ text: label(d), correct: false }))
       ]),
       answerText: w + " " + wordIpa(wObj) + " = " + v.ipa + " (" + v.name + "). " + v.es,
+      explanation: v.es,
       itemId: "pv-sound-" + w,
       speak: w
     };
