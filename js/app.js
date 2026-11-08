@@ -1038,6 +1038,7 @@
       examAnswers: []
     };
     overlay.classList.remove("hidden");
+    document.body.classList.add("no-scroll"); // the page behind must not move
     updatePrevBtn();
     if (isExam && session.exam) {
       startExamTimer(session.exam.minutes);
@@ -1490,6 +1491,7 @@
   function closeSession() {
     clearInterval(examTimer);
     overlay.classList.add("hidden");
+    document.body.classList.remove("no-scroll");
     session = null;
     updatePrevBtn();
     refreshHeader();

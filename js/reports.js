@@ -190,6 +190,7 @@ window.Reports = (function () {
         </div>
       </div>`;
     document.body.appendChild(overlay);
+    document.body.classList.add("no-scroll-modal");
     openDialog = overlay;
 
     const ctxEl = overlay.querySelector(".report-ctx");
@@ -243,6 +244,7 @@ window.Reports = (function () {
 
   function close() {
     if (openDialog) { openDialog.remove(); openDialog = null; }
+    document.body.classList.remove("no-scroll-modal");
   }
 
   function isOpen() { return !!openDialog; }

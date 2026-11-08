@@ -147,10 +147,13 @@ html, body {
 .practice-option .p-desc { display: block; font-size: 13px; color: var(--gray-text); margin-top: 3px; line-height: 1.35; }
 
 /* ===== Session overlay ===== */
+/* It is a fixed "page", not a card: it must never scroll as a whole and the
+   page behind must never move while it is open. */
 .session-overlay {
   position: fixed; inset: 0;
   background: #fff; z-index: 200;
   display: flex; flex-direction: column;
+  overflow: hidden;
 }
 .session-overlay.hidden { display: none; }
 .session-header {
@@ -174,18 +177,25 @@ html, body {
 .session-hearts { font-weight: 800; color: var(--red); font-size: 15px; min-width: 40px; text-align: right; }
 
 .session-body {
-  flex: 1; overflow-y: auto;
+  flex: 1; min-height: 0; /* let it shrink so the footer always stays in view */
+  overflow-y: auto;
+  overscroll-behavior: contain; /* scrolling here must not move the page behind */
   padding: 28px 20px;
   max-width: 640px; width: 100%; margin: 0 auto;
-  display: flex; flex-direction: column; justify-content: center;
+  display: flex; flex-direction: column;
+  justify-content: safe center; /* center, but never cut off the top when it overflows */
 }
 .session-footer {
+  flex-shrink: 0;
   border-top: 2px solid var(--gray-border);
   padding: 16px 20px;
   min-height: 90px;
   display: flex; flex-direction: column; justify-content: flex-end;
   gap: 10px;
 }
+
+/* background locked while an overlay (session or report dialog) is open */
+body.no-scroll, body.no-scroll-modal { overflow: hidden; }
 .session-footer.correct { background: #e9fbdd; border-top-color: #9fe06a; }
 .session-footer.wrong { background: #ffecec; border-top-color: #ff9d96; }
 body.dark .session-footer.correct { background: #12290b; border-top-color: #3f9c1c; }

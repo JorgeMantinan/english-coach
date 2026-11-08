@@ -243,6 +243,17 @@ assert(reportMd.includes("🔊 dice:"), "report markdown shows what is spoken");
 assert(reportMd.includes("Enunciado:"), "report markdown includes the statement");
 assert(window.Reports.CATEGORIES.length >= 4, "report categories defined");
 
+// ---------- the session overlay is a fixed page, never a scrolling card ----------
+const css = fs.readFileSync(path.join(__dirname, "css", "styles.css"), "utf8").replace(/\s+/g, " ");
+assert(/\.session-overlay \{[^}]*overflow: hidden/.test(css),
+       "the session overlay cannot scroll as a whole");
+assert(/\.session-body \{[^}]*min-height: 0/.test(css),
+       "the session body shrinks so the footer always stays in view");
+assert(/\.session-body \{[^}]*overscroll-behavior: contain/.test(css),
+       "scrolling the session body does not move the page behind");
+assert(/body\.no-scroll, body\.no-scroll-modal \{ overflow: hidden; \}/.test(css),
+       "background scroll lock is defined");
+
 // ---------- prompts must keep their quoted term verbatim ----------
 (async () => {
   const calls = [];

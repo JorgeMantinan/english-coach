@@ -106,6 +106,7 @@ async function main() {
   click($('.nav-btn[data-view="practice"]'));
   click($('.practice-option[data-mod="grammar"]'));
   ok(!$("#session-overlay").classList.contains("hidden"), "session overlay opens");
+  ok(document.body.classList.contains("no-scroll"), "background is locked during the session");
   ok($("#btn-prev").classList.contains("hidden"), "no back button on the first question");
 
   const answered = [];
@@ -227,6 +228,7 @@ async function main() {
   }
   click($("#btn-done"));
   ok($("#session-overlay").classList.contains("hidden"), "session closes");
+  ok(!document.body.classList.contains("no-scroll"), "background unlocked after the session");
   ok($("#btn-prev").classList.contains("hidden"), "back button hidden after session");
 
   // ---- dictionary ----
@@ -254,6 +256,7 @@ async function main() {
   ok(!!$("#btn-report"), "session header has a Report button");
   click($("#btn-report"));
   ok(!!$(".report-overlay"), "report dialog opens");
+  ok(document.body.classList.contains("no-scroll-modal"), "background locked behind the dialog");
   const repCtx = ($(".report-ctx") || {}).textContent || "";
   ok(/Enunciado:/.test(repCtx), "context captures the statement");
   ok(/Opción:/.test(repCtx), "context captures the options");
@@ -263,6 +266,7 @@ async function main() {
   click($('.report-chip[data-cat="audio"]'));
   click($('.report-btn[data-act="save"]'));
   ok(!$(".report-overlay"), "dialog closes after saving");
+  ok(!document.body.classList.contains("no-scroll-modal"), "background unlocked after the dialog");
   ok(dom.window.Reports.count() === 1, "report stored locally: " + dom.window.Reports.count());
   const repMd = dom.window.Reports.toMarkdown(dom.window.Reports.load());
   ok(repMd.includes("Audio ≠ texto"), "export keeps the category");
