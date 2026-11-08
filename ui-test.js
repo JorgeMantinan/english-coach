@@ -115,6 +115,20 @@ async function main() {
       }
       ok(!!fb.querySelector(".fb-why") || !!fb.querySelector(".fb-why.fb-es"), `question ${guard}: shows an explanation`);
       ok(!/Not quite$/.test(fb.textContent.trim()) || fb.textContent.length > 20, `question ${guard}: feedback is more than "Not quite"`);
+      // the speaker on the prompt must not play an option (would give it away)
+      const bigSay = $("#session-body .btn-listen[data-say]");
+      if (bigSay && !$("#session-body #btn-slow")) {
+        const say = dom.window.Games.normalize(bigSay.dataset.say);
+        const hits = $$("#session-body .mc-option").filter(o => {
+          const t = dom.window.Games.normalize(o.textContent);
+          return t === say || (say.length >= 3 && t.indexOf(say) !== -1);
+        });
+        ok(hits.length !== 1, `question ${guard}: prompt audio does not reveal the answer`);
+      }
+      // listening questions must offer replay + slow
+      if ($("#session-body #btn-play")) {
+        ok(!!$("#session-body #btn-slow"), `question ${guard}: listening question has replay + slow`);
+      }
       answered.push({ correct: wasCorrect });
 
       if (guard > 1) {
@@ -181,6 +195,34 @@ async function main() {
   click(idiomsChip);
   ok($$(".dict-entry").length === 50, "category switch works: " + $$(".dict-entry").length);
 
+  // ---- prompt speaker must never play the answer ----
+  click($('.nav-btn[data-view="practice"]'));
+  click($('.practice-option[data-mod="phrasal"]'));
+  let checkedAudio = 0;
+  for (let i = 0; i < 8 && checkedAudio < 4; i++) {
+    const bigSay = $("#session-body .btn-listen[data-say]");
+    if (bigSay && !$("#session-body #btn-slow")) {
+      const say = dom.window.Games.normalize(bigSay.dataset.say);
+      const hits = $$("#session-body .mc-option").filter(o => {
+        const t = dom.window.Games.normalize(o.textContent);
+        return t === say || (say.length >= 3 && t.indexOf(say) !== -1);
+      });
+      ok(hits.length !== 1, `phrasal q${i}: prompt audio does not reveal the answer ("${bigSay.dataset.say}")`);
+      checkedAudio++;
+    }
+    const opt = $("#session-body .mc-option");
+    if (opt) { click(opt); click($("#btn-check")); click($("#btn-continue")); }
+    else {
+      const left = $$('#session-body .match-item[data-side="left"]');
+      const right = $$('#session-body .match-item[data-side="right"]');
+      left.forEach(l => { const r = right.find(x => x.dataset.id === l.dataset.id && !x.classList.contains("matched")); if (r) { click(l); click(r); } });
+      const c = $("#btn-check"); if (c && !c.disabled) click(c);
+      const cc = $("#btn-continue"); if (cc) click(cc); else break;
+    }
+  }
+  ok(checkedAudio > 0, "found questions with a prompt speaker to verify: " + checkedAudio);
+  if (!$("#session-overlay").classList.contains("hidden")) click($("#btn-close-session"));
+
   // ---- Sounds: options are audible ----
   click($('.nav-btn[data-view="sounds"]'));
   ok($$("#app-main .sound-card").length > 10, "sound chart renders");
@@ -189,6 +231,9 @@ async function main() {
   ok(soundRows.length > 0, "sounds session has option rows");
   const soundAudio = soundRows.filter(r => r.querySelector(".btn-opt-audio")).length;
   ok(soundAudio >= Math.ceil(soundRows.length * 0.6), `sounds options are audible (${soundAudio}/${soundRows.length})`);
+  if ($("#session-body #btn-play")) {
+    ok(!!$("#session-body #btn-slow"), "sounds listening question offers replay + slow");
+  }
   click($("#btn-close-session"));
   ok($("#session-overlay").classList.contains("hidden"), "sounds session closed");
 

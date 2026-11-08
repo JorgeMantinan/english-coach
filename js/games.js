@@ -41,6 +41,19 @@ window.Games = (function () {
     return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9]/.test(s) ? s : "";
   }
 
+  // A 🔊 on the prompt must never play one of the options: it would give the
+  // answer away. Listening exercises are exempt (there the audio IS the task).
+  function givesAnswerAway(q) {
+    if (!q || !q.speak || !q.options || !q.options.length || q.listenWord) return false;
+    const s = normalize(q.speak);
+    if (!s) return false;
+    const hits = q.options.filter(o => {
+      const t = normalize(o.text);
+      return t === s || (s.length >= 3 && t.indexOf(s) !== -1);
+    });
+    return hits.length === 1; // only one option matches -> it reveals the answer
+  }
+
   const SPEAKER_SVG =
     '<svg viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M4 9.5v5h3l5 4v-13l-5 4H4z" fill="currentColor"></path>' +
@@ -1209,11 +1222,21 @@ window.Games = (function () {
         s.textContent = question.sub;
         bodyEl.appendChild(s);
       }
-      if (question.speak) {
+      // audio for the prompt: replay for listening tasks, plain speaker otherwise
+      const playSay = question.listenWord || (givesAnswerAway(question) ? "" : question.speak);
+      if (playSay) {
         const wrap = document.createElement("div");
         wrap.className = "text-center mb-2";
-        wrap.innerHTML = `<button class="btn-listen" style="width:56px;height:56px;font-size:22px">🔊</button>`;
-        wrap.querySelector("button").addEventListener("click", () => Speech.speak(question.speak));
+        if (question.listenWord) {
+          wrap.innerHTML = `<button class="btn-listen" id="btn-play" title="Listen again">🔊</button>
+            <button class="btn-slow" id="btn-slow">🐢 Slow</button>`;
+          wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(playSay));
+          wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(playSay));
+        } else {
+          wrap.innerHTML = `<button class="btn-listen" style="width:56px;height:56px;font-size:22px" title="Listen">🔊</button>`;
+          wrap.querySelector("button").addEventListener("click", () => Speech.speak(playSay));
+        }
+        wrap.querySelector(".btn-listen").dataset.say = playSay;
         bodyEl.appendChild(wrap);
       }
       renderOptions(question, bodyEl, onAnswerReady);
@@ -1457,5 +1480,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

@@ -26,6 +26,11 @@ load("data/false-friends.js");
 load("data/idioms.js");
 load("data/collocations.js");
 load("data/business-email.js");
+load("data/reading.js");
+load("data/numbers-dates.js");
+load("data/hr-vocab.js");
+load("data/tech-stack.js");
+load("data/daily-life.js");
 load("exams.js");
 load("speech.js");
 load("sfx.js");
@@ -145,5 +150,30 @@ assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips I
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
 assert(Games.speakLabel("-") === "", "speakLabel skips empty labels");
 assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps real word pairs");
+
+// ---------- the 🔊 on a prompt must never play the answer ----------
+load("data/pronunciation.js");
+load("pronunciation.js");
+const opt = (text, correct) => ({ text, correct: !!correct });
+assert(Games.givesAnswerAway({ speak: "figure out", options: [opt("find out"), opt("figure out", true)] }) === true,
+       "givesAnswerAway detects a speaker that plays the answer");
+assert(Games.givesAnswerAway({ speak: "see, sheep", options: [opt("iː  (e.g. see)", true), opt("ɪ  (e.g. ship)")] }) === false,
+       "givesAnswerAway keeps example speakers (not identical to an option)");
+assert(Games.givesAnswerAway({ speak: "thought", listenWord: "thought", options: [opt("thought", true), opt("through")] }) === false,
+       "givesAnswerAway exempts listening questions (the audio IS the task)");
+assert(Games.givesAnswerAway({ speak: "set up", options: [opt("configurar", true), opt("cancelar")] }) === false,
+       "givesAnswerAway keeps speakers that are not options");
+// every builder must be classifiable without throwing
+const all = [];
+for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
+                 "idioms", "collocations", "business-email", "reading", "hr-vocab",
+                 "numbers-dates", "tech-stack", "daily-life"]) {
+  Games.buildModule(m, 12).forEach(q => all.push(q));
+}
+window.EXAMS.forEach(ex => Games.buildExam(ex.id).forEach(q => all.push(q)));
+Games.buildDaily().forEach(q => all.push(q));
+Pron.buildPronunciation(14).forEach(q => all.push(q));
+assert(all.every(q => typeof Games.givesAnswerAway(q) === "boolean"),
+       "givesAnswerAway classifies all " + all.length + " built questions");
 
 console.log("\nAll smoke tests done.");

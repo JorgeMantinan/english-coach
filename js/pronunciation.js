@@ -241,7 +241,7 @@ window.Pron = (function () {
     if (question.listenWord) {
       setTimeout(() => Speech.speak(question.listenWord), 350);
     }
-    if (question.speak && question.type === "mc" && !question.listenWord) {
+    if (question.speak && question.type === "mc" && !question.listenWord && !Games.givesAnswerAway(question)) {
       // add a small speaker button near the prompt for sound questions
       const promptEl = bodyEl.querySelector(".q-prompt");
       if (promptEl && /vowel|sound|hear|pronounc|letter/i.test(question.prompt)) {
