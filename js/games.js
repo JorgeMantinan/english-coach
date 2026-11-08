@@ -42,6 +42,9 @@ window.Games = (function () {
   }
 
   const tokens = s => String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{2,}/g) || [];
+  // same, but keeping 2-letter words ("do", "off", "to") — needed to know what
+  // the prompt already displays
+  const tokensLoose = s => String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{1,}/g) || [];
 
   // Which options does `hay` name in a way that no other option does?
   function namedOptionFlags(hay, options) {
@@ -53,17 +56,24 @@ window.Games = (function () {
   }
 
   // A 🔊 on the prompt must never point at exactly one option — whether it plays
-  // the whole answer ("figure out") or only a word no other option has ("reverse
-  // proxy" vs "proxy inverso"). Listening exercises are exempt: there the audio
-  // IS the task. So is anything the prompt already displays: reading out what the
-  // learner is already looking at reveals nothing new.
+  // the whole answer ("figure out"), a phrase only one option contains ("run by"
+  // vs "turn off | switch on | back up | run by") or only a word no other option
+  // has ("reverse proxy" vs "proxy inverso"). Listening exercises are exempt:
+  // there the audio IS the task. So is anything the prompt already displays:
+  // reading out what the learner is already looking at reveals nothing new.
   function givesAnswerAway(q) {
     if (!q || !q.speak || !q.options || !q.options.length || q.listenWord) return false;
-    const h = tokens(q.speak);
-    if (!h.length) return false;
-    if (namedOptionFlags(q.speak, q.options).filter(Boolean).length !== 1) return false;
-    const shown = new Set(tokens((q.prompt || "") + " " + (q.sentence || "")));
-    return !h.every(w => shown.has(w));
+    const s = normalize(q.speak);
+    if (!s) return false;
+    const whole = q.options.filter(o => {
+      const t = normalize(o.text);
+      return t === s || (s.length >= 3 && t.indexOf(s) !== -1);
+    }).length === 1;
+    const byWord = tokens(q.speak).length &&
+      namedOptionFlags(q.speak, q.options).filter(Boolean).length === 1;
+    if (!whole && !byWord) return false;
+    const shown = new Set(tokensLoose((q.prompt || "") + " " + (q.sentence || "")));
+    return !tokensLoose(q.speak).every(w => shown.has(w));
   }
 
   // The sub-label is context, not a hint: if it uniquely names the correct
@@ -114,6 +124,7 @@ window.Games = (function () {
         a.title = "Escuchar / Listen";
         a.setAttribute("aria-label", "Listen to this option");
         a.innerHTML = SPEAKER_SVG;
+        a.dataset.say = say; // what it actually says — reported as-is if it differs
         a.addEventListener("click", e => {
           e.stopPropagation();
           Speech.speak(say);
@@ -137,12 +148,16 @@ window.Games = (function () {
   }
 
   // Attach a 🌐 button to an element (translates what that element shows).
-  // opts: { from, to } forces the direction, opts.onlyEnglish skips Spanish text.
+  // opts: { from, to } forces the direction, opts.onlyEnglish skips Spanish text,
+  // opts.preserveQuotes leaves “quoted terms” untouched (prompts).
   function attachTranslate(el, text, opts) {
     if (!el || !text) return;
     if (!window.Translate || typeof window.Translate.button !== "function") return;
     if (opts && opts.onlyEnglish && window.Translate.detect(text) !== "en") return;
-    const b = window.Translate.button(text, opts && opts.from ? { from: opts.from, to: opts.to } : null);
+    const o = opts && opts.from
+      ? { from: opts.from, to: opts.to, preserveQuotes: !!opts.preserveQuotes }
+      : null;
+    const b = window.Translate.button(text, o);
     b._trAnchor = el;
     el.appendChild(b);
   }
@@ -1249,7 +1264,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       renderOptions(question, bodyEl, onAnswerReady);
       return;
@@ -1280,7 +1295,7 @@ window.Games = (function () {
       p.className = "q-prompt";
       p.textContent = question.prompt;
       // prompts are app wording (English) even when they quote a Spanish phrase
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       if (question.sentence) {
         const sent = document.createElement("div");
@@ -1328,7 +1343,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       const sent = document.createElement("div");
       sent.className = "q-sent";
@@ -1368,7 +1383,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1389,7 +1404,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1424,7 +1439,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt, { from: "en", to: "es" });
+      attachTranslate(p, question.prompt, { from: "en", to: "es", preserveQuotes: true });
       bodyEl.appendChild(p);
       const grid = document.createElement("div");
       grid.className = "match-grid";

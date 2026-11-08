@@ -144,6 +144,12 @@ assert(leakyPrompts.length === 0, `no grammar prompt names a candidate (${leakyP
 assert(leakySubs.length === 0, `no grammar sub-label names an option (${leakySubs.join(", ")})`);
 const noExpl = window.GRAMMAR.filter(g => !g.explanation || !g.es).map(g => g.id);
 assert(noExpl.length === 0, `every grammar item explains why (${noExpl.join(", ")})`);
+// an item whose answer is not one of its options is unanswerable (gr71 was)
+const brokenGrammar = window.GRAMMAR
+  .filter(g => (g.options || []).filter(o => o === g.answer).length !== 1)
+  .map(g => g.id);
+assert(brokenGrammar.length === 0,
+       "every grammar item has exactly one option that is the answer (" + brokenGrammar.join(", ") + ")");
 
 // ---------- option labels get spoken ----------
 assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
@@ -154,6 +160,9 @@ assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps re
 // ---------- the 🔊 on a prompt must never play the answer ----------
 load("data/pronunciation.js");
 load("pronunciation.js");
+load("reports.js");
+assert(typeof window.Reports.open === "function" && typeof window.Reports.toMarkdown === "function",
+       "reports module loaded");
 const opt = (text, correct) => ({ text, correct: !!correct });
 assert(Games.givesAnswerAway({ speak: "figure out", options: [opt("find out"), opt("figure out", true)] }) === true,
        "givesAnswerAway detects a speaker that plays the answer");
@@ -165,6 +174,16 @@ assert(Games.givesAnswerAway({ speak: "thought", listenWord: "thought", options:
        "givesAnswerAway exempts listening questions (the audio IS the task)");
 assert(Games.givesAnswerAway({ speak: "set up", options: [opt("configurar", true), opt("cancelar")] }) === false,
        "givesAnswerAway keeps speakers that are not options");
+assert(Games.givesAnswerAway({
+  speak: "do without",
+  prompt: "Which one means: “to manage without something”?",
+  options: [opt("touch base"), opt("do without", true), opt("hang on")]
+}) === true, "givesAnswerAway counts 2-letter words when checking what the prompt shows");
+assert(Games.givesAnswerAway({
+  speak: "turn off",
+  prompt: "What does “turn off” mean?",
+  options: [opt("to start something"), opt("to deactivate or switch off", true)]
+}) === false, "givesAnswerAway keeps a speaker the prompt already displays");
 assert(Games.subRevealsAnswer({ sub: "Example: “Look out for phishing emails.”", options: [opt("zone out"), opt("look out", true)] }) === true,
        "subRevealsAnswer detects an example that contains the answer");
 assert(Games.subRevealsAnswer({ sub: "Function: contrast", options: [opt("sin embargo", true), opt("por lo tanto")] }) === false,
@@ -203,4 +222,45 @@ Games.buildDaily().forEach(checkLang);
 Pron.buildPronunciation(14).forEach(checkLang);
 assert(noLang.length === 0, "every option set declares its language (" + noLang.slice(0, 3).join(" | ") + ")");
 
-console.log("\nAll smoke tests done.");
+// ---------- reports export written text next to what is actually spoken ----------
+const reportMd = window.Reports.toMarkdown([{
+  ts: "2026-11-08T10:00:00.000Z",
+  category: "audio",
+  note: "el audio no coincide con lo escrito",
+  ctx: {
+    url: "https://example.test/", view: "practice", theme: "dark", ua: "test",
+    session: { idx: 3, total: 12, type: "mc" },
+    prompt: "Listen and pick the correct spelling",
+    options: [{ text: "thought /θɔːt/", say: "thought" }, { text: "through", say: "through" }],
+    feedback: "Correct!",
+    spoken: ["thought"]
+  }
+}]);
+assert(reportMd.includes("Audio ≠ texto"), "report markdown keeps the category");
+assert(reportMd.includes("el audio no coincide"), "report markdown keeps the note");
+assert(reportMd.includes("thought /θɔːt/"), "report markdown keeps the written option");
+assert(reportMd.includes("🔊 dice:"), "report markdown shows what is spoken");
+assert(reportMd.includes("Enunciado:"), "report markdown includes the statement");
+assert(window.Reports.CATEGORIES.length >= 4, "report categories defined");
+
+// ---------- prompts must keep their quoted term verbatim ----------
+(async () => {
+  const calls = [];
+  global.fetch = url => {
+    const q = decodeURIComponent((String(url).match(/q=([^&]*)/) || [])[1] || "");
+    calls.push(q);
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: () => Promise.resolve([[["TR:" + q, "", null, null, 1]], null, "en"])
+    });
+  };
+  const out = await window.Translate.translateKeepingQuotes(
+    'What does the idiom “touch base” mean?', { from: "en", to: "es" });
+  assert(out.includes("“touch base”"), "quoted term survives translation: " + out);
+  assert(out.split("TR:").length - 1 === 2, "both fragments around the quote were translated: " + out);
+  assert(!calls.some(c => c.indexOf("touch base") !== -1), "the quoted term was never sent to the translator");
+  const plain = await window.Translate.translateKeepingQuotes("Complete the sentence", { from: "en", to: "es" });
+  assert(plain === "TR:Complete the sentence", "unquoted prompts translate as a whole");
+
+  console.log("\nAll smoke tests done.");
+})().catch(e => { console.error("FAIL:", e); process.exit(1); });

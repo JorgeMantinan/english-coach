@@ -917,10 +917,43 @@
         <input type="file" id="import-file" accept=".json" style="display:none">
       </div>
       ${CloudSync.syncCardHTML()}
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">🚨 Reports</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.55">
+          ¿Una traducción rara, un audio que no coincide con lo escrito, una respuesta equivocada?
+          Los informes se guardan en <b>este navegador</b> con el enunciado, las opciones y
+          <b>lo que suena junto a lo escrito</b>. Descarga el archivo
+          <code>informes-english-coach.md</code> y pásamelo cuando quieras que lo revise.
+        </p>
+        <div class="report-actions">
+          <button class="report-btn" id="rep-new">⚠️ New report</button>
+          <button class="report-btn primary" id="rep-dl">📥 Download all (<span id="rep-count">0</span>)</button>
+          <button class="report-btn ghost" id="rep-clear">🗑 Clear</button>
+        </div>
+      </div>
       <div class="card text-center">
         <button class="btn-check" id="btn-reset" style="background:var(--red);max-width:240px;margin:0 auto">Reset progress</button>
       </div>
     `;
+    const repCount = document.getElementById("rep-count");
+    if (repCount) repCount.textContent = Reports.count();
+    const repNew = document.getElementById("rep-new");
+    if (repNew) repNew.addEventListener("click", () => Reports.open({
+      onSaved: () => {
+        const c = document.getElementById("rep-count");
+        if (c) c.textContent = Reports.count();
+      }
+    }));
+    const repDl = document.getElementById("rep-dl");
+    if (repDl) repDl.addEventListener("click", () => {
+      if (Reports.downloadAll()) Reports.toast("✓ Archivo descargado: " + Reports.FILENAME);
+      else Reports.toast("Todavía no hay informes");
+    });
+    const repClear = document.getElementById("rep-clear");
+    if (repClear) repClear.addEventListener("click", () => {
+      if (!Reports.count()) { Reports.toast("No hay informes"); return; }
+      if (confirm("Delete all saved reports?")) { Reports.clear(); viewStats(); }
+    });
     document.getElementById("btn-reset").addEventListener("click", () => {
       if (confirm("Reset all XP, streak and stats?")) {
         Storage.reset();
@@ -1477,6 +1510,22 @@
 
   // previous question (review what you just answered)
   if (btnPrev) btnPrev.addEventListener("click", goPrev);
+
+  // report a problem: kept in this browser, exported as Markdown for review
+  const btnReport = document.getElementById("btn-report");
+  if (btnReport) btnReport.addEventListener("click", () => {
+    const ctx = Reports.capture();
+    if (session) {
+      const q = session.questions[session.idx];
+      ctx.session = {
+        idx: session.idx + 1,
+        total: session.questions.length,
+        type: q && q.type ? q.type : "?",
+        itemId: q && q.itemId ? q.itemId : ""
+      };
+    }
+    Reports.open({ ctx });
+  });
 
   // ---------- keyboard shortcuts ----------
   document.addEventListener("keydown", e => {

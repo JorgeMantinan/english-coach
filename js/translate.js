@@ -124,6 +124,30 @@ window.Translate = (function () {
     return pending[key];
   }
 
+  // Prompts quote the term being asked about — "What does the idiom “touch
+  // base” mean?" must not come back as "…el modismo “base táctil”…". Only the
+  // surrounding wording is translated; the quoted term is passed through.
+  function translateKeepingQuotes(text, opts) {
+    const src = String(text || "");
+    const parts = [];
+    const re = /([“"][^”"]*[”"])/g;
+    let last = 0, m;
+    while ((m = re.exec(src)) !== null) {
+      if (m.index > last) parts.push({ t: src.slice(last, m.index), keep: false });
+      parts.push({ t: m[0], keep: true });
+      last = m.index + m[0].length;
+    }
+    if (last < src.length) parts.push({ t: src.slice(last), keep: false });
+    const todo = parts.filter(p => !p.keep && p.t.trim());
+    if (!todo.length) return Promise.resolve(src);
+    return Promise.all(todo.map(p => translate(p.t, opts)))
+      .then(outs => {
+        let i = 0;
+        return parts.map(p => (p.keep || !p.t.trim() ? p.t : outs[i++])).join("");
+      })
+      .catch(() => translate(src, opts)); // fall back to a whole-string pass
+  }
+
   // Auto direction: ES text -> English, anything else -> Spanish
   function auto(text) {
     const from = detect(text) === "es" ? "es" : "en";
@@ -169,8 +193,13 @@ window.Translate = (function () {
     out.textContent = "Traduciendo…";
     anchor.insertAdjacentElement("afterend", out);
     btn.classList.add("tr-on");
-    const o = btn._trOpts;
-    const job = (o && o.from) ? translate(btn._trText || "", o) : auto(btn._trText || "");
+    const o = btn._trOpts || {};
+    const text = btn._trText || "";
+    const from = o.from || (detect(text) === "es" ? "es" : "en");
+    const to = o.to || (from === "es" ? "en" : "es");
+    const job = o.preserveQuotes
+      ? translateKeepingQuotes(text, { from, to })
+      : translate(text, { from, to });
     job.then(t => {
       out.textContent = t;
     }).catch(() => {
@@ -179,5 +208,5 @@ window.Translate = (function () {
     });
   }
 
-  return { detect, translate, auto, button, GLOBE_SVG };
+  return { detect, translate, translateKeepingQuotes, auto, button, GLOBE_SVG };
 })();

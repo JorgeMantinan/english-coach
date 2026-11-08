@@ -51,6 +51,24 @@ const click = el => { if (!el) throw new Error("click on null"); el.dispatchEven
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL:", msg); } else console.log("ok:", msg); };
 
+// Does the 🔊 on the statement point at exactly one option? (mirrors the app's
+// guard: audio that the statement already displays is harmless)
+function audioLeak() {
+  const bigSay = $("#session-body .btn-listen[data-say]");
+  if (!bigSay || $("#session-body #btn-slow")) return null; // listening task
+  const loose = s => (String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{1,}/g) || []);
+  const say = window.Games.normalize(bigSay.dataset.say);
+  const hits = $$("#session-body .mc-option").filter(o => {
+    const t = window.Games.normalize(o.textContent);
+    return t === say || (say.length >= 3 && t.indexOf(say) !== -1);
+  });
+  const shownText = [$("#session-body .q-prompt"), $("#session-body .q-sent")]
+    .filter(Boolean).map(e => e.textContent).join(" ");
+  const shown = new Set(loose(shownText));
+  const alreadyShown = loose(bigSay.dataset.say).every(w => shown.has(w));
+  return { say: bigSay.dataset.say, leaks: hits.length === 1 && !alreadyShown };
+}
+
 // stub the translation endpoint (echoes the direction so tests can assert it)
 window.fetch = (url) => {
   const u = String(url);
@@ -122,11 +140,14 @@ async function main() {
            `question ${guard}: prompt translates EN→ES (${panel ? panel.textContent.slice(0, 30) : "sin panel"})`);
         click(trBtn); // toggle off
       }
-      // English sentences get a 🌐 too (Spanish stems deliberately do not:
-      // translating those could give the answer away)
+      // English sentences get a 🌐, Spanish stems deliberately do not
+      // (translating those could give the answer away)
       const sentEl = $("#session-body .q-sent");
       if (sentEl) {
-        ok(!!sentEl.querySelector(".btn-tr"), `question ${guard}: sentence has 🌐`);
+        const isEn = dom.window.Translate.detect(sentEl.textContent) === "en";
+        const hasBtn = !!sentEl.querySelector(".btn-tr");
+        ok(hasBtn === isEn,
+           `question ${guard}: sentence 🌐 matches its language (en=${isEn}, button=${hasBtn})`);
       }
       // pick the first option (right or wrong — both paths must explain)
       click(rows[0].querySelector(".mc-option"));
@@ -144,15 +165,8 @@ async function main() {
       ok(!!fb.querySelector(".fb-why") || !!fb.querySelector(".fb-why.fb-es"), `question ${guard}: shows an explanation`);
       ok(!/Not quite$/.test(fb.textContent.trim()) || fb.textContent.length > 20, `question ${guard}: feedback is more than "Not quite"`);
       // the speaker on the prompt must not play an option (would give it away)
-      const bigSay = $("#session-body .btn-listen[data-say]");
-      if (bigSay && !$("#session-body #btn-slow")) {
-        const say = dom.window.Games.normalize(bigSay.dataset.say);
-        const hits = $$("#session-body .mc-option").filter(o => {
-          const t = dom.window.Games.normalize(o.textContent);
-          return t === say || (say.length >= 3 && t.indexOf(say) !== -1);
-        });
-        ok(hits.length !== 1, `question ${guard}: prompt audio does not reveal the answer`);
-      }
+      const audioQ = audioLeak();
+      if (audioQ) ok(!audioQ.leaks, `question ${guard}: prompt audio does not reveal the answer ("${audioQ.say}")`);
       // listening questions must offer replay + slow
       if ($("#session-body #btn-play")) {
         ok(!!$("#session-body #btn-slow"), `question ${guard}: listening question has replay + slow`);
@@ -235,16 +249,32 @@ async function main() {
   // ---- prompt speaker must never play the answer ----
   click($('.nav-btn[data-view="practice"]'));
   click($('.practice-option[data-mod="phrasal"]'));
+
+  // ---- report a problem ----
+  ok(!!$("#btn-report"), "session header has a Report button");
+  click($("#btn-report"));
+  ok(!!$(".report-overlay"), "report dialog opens");
+  const repCtx = ($(".report-ctx") || {}).textContent || "";
+  ok(/Enunciado:/.test(repCtx), "context captures the statement");
+  ok(/Opción:/.test(repCtx), "context captures the options");
+  ok(/URL:/.test(repCtx) && /Pantalla:/.test(repCtx), "context captures url and screen");
+  const note = $(".report-note");
+  note.value = "el audio no coincide con lo escrito";
+  click($('.report-chip[data-cat="audio"]'));
+  click($('.report-btn[data-act="save"]'));
+  ok(!$(".report-overlay"), "dialog closes after saving");
+  ok(dom.window.Reports.count() === 1, "report stored locally: " + dom.window.Reports.count());
+  const repMd = dom.window.Reports.toMarkdown(dom.window.Reports.load());
+  ok(repMd.includes("Audio ≠ texto"), "export keeps the category");
+  ok(/el audio no coincide/.test(repMd), "export keeps the note");
+  ok(repMd.includes("Enunciado:"), "export includes the statement");
+  ok(repMd.includes("escrito → lo que suena"), "export compares written vs spoken");
+
   let checkedAudio = 0;
   for (let i = 0; i < 8 && checkedAudio < 4; i++) {
-    const bigSay = $("#session-body .btn-listen[data-say]");
-    if (bigSay && !$("#session-body #btn-slow")) {
-      const say = dom.window.Games.normalize(bigSay.dataset.say);
-      const hits = $$("#session-body .mc-option").filter(o => {
-        const t = dom.window.Games.normalize(o.textContent);
-        return t === say || (say.length >= 3 && t.indexOf(say) !== -1);
-      });
-      ok(hits.length !== 1, `phrasal q${i}: prompt audio does not reveal the answer ("${bigSay.dataset.say}")`);
+    const audioQ = audioLeak();
+    if (audioQ) {
+      ok(!audioQ.leaks, `phrasal q${i}: prompt audio does not reveal the answer ("${audioQ.say}")`);
       checkedAudio++;
     }
     const opt = $("#session-body .mc-option");
@@ -331,6 +361,12 @@ async function main() {
   }
   ok(!!$(".result-screen"), "tech session reaches the result screen");
   if ($(".result-screen")) click($("#btn-done"));
+
+  // ---- reports card in Stats ----
+  click($('.nav-btn[data-view="stats"]'));
+  ok(!!$("#rep-dl"), "stats has the reports card");
+  ok(($("#rep-count") || {}).textContent === String(dom.window.Reports.count()),
+     "stats shows the saved report count: " + (($("#rep-count") || {}).textContent));
 
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));
