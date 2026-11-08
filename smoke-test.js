@@ -188,4 +188,19 @@ Pron.buildPronunciation(14).forEach(q => all.push(q));
 assert(all.every(q => typeof Games.givesAnswerAway(q) === "boolean"),
        "givesAnswerAway classifies all " + all.length + " built questions");
 
+// ---------- every multiple-choice question states its options' language ----------
+const noLang = [];
+const checkLang = q => {
+  if (q && q.type === "mc" && q.options && q.options.length && !q.optionsLang) noLang.push(q.prompt);
+};
+for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
+                 "idioms", "collocations", "business-email", "reading", "hr-vocab",
+                 "numbers-dates", "tech-stack", "daily-life", "meetings"]) {
+  Games.buildModule(m, 12).forEach(checkLang);
+}
+window.EXAMS.forEach(ex => Games.buildExam(ex.id).forEach(checkLang));
+Games.buildDaily().forEach(checkLang);
+Pron.buildPronunciation(14).forEach(checkLang);
+assert(noLang.length === 0, "every option set declares its language (" + noLang.slice(0, 3).join(" | ") + ")");
+
 console.log("\nAll smoke tests done.");

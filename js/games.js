@@ -55,11 +55,15 @@ window.Games = (function () {
   // A 🔊 on the prompt must never point at exactly one option — whether it plays
   // the whole answer ("figure out") or only a word no other option has ("reverse
   // proxy" vs "proxy inverso"). Listening exercises are exempt: there the audio
-  // IS the task.
+  // IS the task. So is anything the prompt already displays: reading out what the
+  // learner is already looking at reveals nothing new.
   function givesAnswerAway(q) {
     if (!q || !q.speak || !q.options || !q.options.length || q.listenWord) return false;
-    if (!tokens(q.speak).length) return false;
-    return namedOptionFlags(q.speak, q.options).filter(Boolean).length === 1;
+    const h = tokens(q.speak);
+    if (!h.length) return false;
+    if (namedOptionFlags(q.speak, q.options).filter(Boolean).length !== 1) return false;
+    const shown = new Set(tokens((q.prompt || "") + " " + (q.sentence || "")));
+    return !h.every(w => shown.has(w));
   }
 
   // The sub-label is context, not a hint: if it uniquely names the correct
@@ -117,9 +121,11 @@ window.Games = (function () {
         row.appendChild(a);
       }
 
-      // 🌐 translate this option
-      if (window.Translate && typeof window.Translate.button === "function") {
-        const t = window.Translate.button(o.text);
+      // 🌐 translate this option (the builder states its language)
+      if (window.Translate && typeof window.Translate.button === "function" &&
+          /[a-zA-Záéíóúñü]{2,}/.test(o.text)) {
+        const lang = question.optionsLang;
+        const t = window.Translate.button(o.text, lang ? { from: lang, to: lang === "es" ? "en" : "es" } : null);
         t._trAnchor = row;
         row.appendChild(t);
       }
@@ -130,11 +136,13 @@ window.Games = (function () {
     return opts;
   }
 
-  // Attach a 🌐 button to an element (translates what that element shows)
-  function attachTranslate(el, text) {
+  // Attach a 🌐 button to an element (translates what that element shows).
+  // opts: { from, to } forces the direction, opts.onlyEnglish skips Spanish text.
+  function attachTranslate(el, text, opts) {
     if (!el || !text) return;
     if (!window.Translate || typeof window.Translate.button !== "function") return;
-    const b = window.Translate.button(text);
+    if (opts && opts.onlyEnglish && window.Translate.detect(text) !== "en") return;
+    const b = window.Translate.button(text, opts && opts.from ? { from: opts.from, to: opts.to } : null);
     b._trAnchor = el;
     el.appendChild(b);
   }
@@ -197,6 +205,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `What does “${item.verb || item.term || item.connector}” mean?`,
+      optionsLang: "es",
       sub: sourceName === "connectors" ? `Function: ${item.function || ""}` : "",
       options,
       answerText: correctText,
@@ -226,6 +235,7 @@ window.Games = (function () {
       // strip the term itself out of the meaning: "MVP, producto mínimo viable"
       // would name the option "MVP"
       prompt: `Which one means: “${stripHeadword(item.meaning || item.es, correct)}”?`,
+      optionsLang: "en",
       // no example here: the sentence contains the very phrase to be chosen
       options,
       answerText: correct,
@@ -309,6 +319,7 @@ window.Games = (function () {
     return {
       type: "listen-mc",
       prompt: "What do you hear?",
+      optionsLang: "en",
       text: phrase.text,
       options: shuffle([{ text: phrase.text, correct: true }, ...distractors]),
       itemId: phrase.id,
@@ -374,6 +385,7 @@ window.Games = (function () {
       type: "mc",
       prompt: q.q,
       sub: `Scenario: ${dialogue.title}`,
+      optionsLang: "en",
       options: shuffle(q.options.map((t, i) => ({ text: t, correct: i === q.answer }))),
       answerText: q.options[q.answer],
       itemId: dialogue.id + "-q" + qi,
@@ -544,6 +556,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt,
+      optionsLang: "en",
       sub,
       sentence: item.sentence,
       options,
@@ -588,6 +601,7 @@ window.Games = (function () {
       type: "mc",
       prompt: `What does “${item.en}” really mean?`,
       sub: `Beware: in Spanish you might think “${item.commonMistake}”`,
+      optionsLang: "es",
       options,
       answerText: item.en + " = " + esText(item) + " (NOT " + item.commonMistake + ")",
       explanation: item.explanation || "",
@@ -636,6 +650,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `What does the idiom “${item.idiom}” mean?`,
+      optionsLang: "es",
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.idiom + " = " + item.es,
       explanation: item.example ? `“${item.example}”` : "",
@@ -689,6 +704,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `Complete the collocation: “${item.second}”`,
+      optionsLang: "en",
       sub: item.es,
       sentence: item.example.replace(new RegExp(item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
       options: shuffle([{ text: item.first + " " + item.second, correct: true }, ...distractors]),
@@ -718,6 +734,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `Which phrase fits: ${item.es}?`,
+      optionsLang: "en",
       sub: item.category + " · " + item.when,
       options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
       answerText: item.phrase + " — " + item.es,
@@ -758,6 +775,7 @@ window.Games = (function () {
       type: "reading",
       prompt: q.q,
       passage: text.text,
+      optionsLang: "en",
       passageTitle: text.title + " (" + text.type + ")",
       options: shuffle(q.options.map((t, i) => ({ text: t, correct: i === q.answer }))),
       answerText: q.options[q.answer],
@@ -791,6 +809,7 @@ window.Games = (function () {
       type: "mc",
       prompt: `What does “${item.term}” mean?`,
       sub: item.when,
+      optionsLang: "es",
       sentence: item.example,
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.term + " = " + item.es + " · " + item.example,
@@ -832,6 +851,7 @@ window.Games = (function () {
       type: "mc",
       prompt: `How do you say “${item.written}” out loud?`,
       sub: item.kind === "number" ? "Number" : item.kind === "time" ? "Time" : item.kind === "date" ? "Date" : "Other",
+      optionsLang: "en",
       options: shuffle([
         { text: item.spoken, correct: true },
         ...distractors.map(d => ({ text: d.spoken, correct: false }))
@@ -848,6 +868,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `Which number is: “${item.spoken}”?`,
+      optionsLang: "en",
       sub: item.es,
       options: shuffle([
         { text: item.written, correct: true },
@@ -864,6 +885,7 @@ window.Games = (function () {
       type: "mc",
       prompt: "Listen and pick what you hear",
       sub: "Say it out loud first, then check",
+      optionsLang: "en",
       options: shuffle([
         { text: item.written + " — " + item.spoken, correct: true },
         ...pick(window.NUMBERS_DATES.filter(x => x.id !== item.id), 3).map(d => ({ text: d.written + " — " + d.spoken, correct: false }))
@@ -899,6 +921,7 @@ window.Games = (function () {
       type: "mc",
       prompt: `What does “${item.term}” mean?`,
       sub: item.cat + " · " + item.why,
+      optionsLang: "es",
       sentence: item.example,
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.term + " = " + item.es + " · " + item.example,
@@ -921,6 +944,7 @@ window.Games = (function () {
       type: "mc",
       prompt: `Which term means: “${item.es}”?`,
       sub: item.cat,
+      optionsLang: "en",
       sentence: item.example,
       options: shuffle([{ text: item.term, correct: true }, ...distractors]),
       answerText: item.es + " = " + item.term + " · " + item.example,
@@ -970,6 +994,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `How do you say this in English?`,
+      optionsLang: "en",
       sub: item.topic + " · " + item.when,
       sentence: item.es,
       options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
@@ -992,6 +1017,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: `What does this mean?`,
+      optionsLang: "es",
       sub: item.topic + " · " + item.when,
       sentence: item.phrase,
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
@@ -1006,6 +1032,7 @@ window.Games = (function () {
       type: "mc",
       prompt: "Listen and pick what you hear",
       sub: item.topic + " · " + item.when,
+      optionsLang: "en",
       options: shuffle([
         { text: item.phrase, correct: true },
         ...pick(window.DAILY_LIFE.filter(x => x.id !== item.id), 3).map(d => ({ text: d.phrase, correct: false }))
@@ -1166,7 +1193,7 @@ window.Games = (function () {
       box.querySelectorAll(".btn-play-line").forEach(b => {
         b.addEventListener("click", () => Speech.speak(b.dataset.say));
       });
-      attachTranslate(wrap.querySelector(".q-sub"), d.context);
+      attachTranslate(wrap.querySelector(".q-sub"), d.context, { from: "en", to: "es" });
       wrap.querySelector("#btn-start-dialogue").addEventListener("click", () => {
         onAnswerReady({ correct: true, noFeedback: true });
       });
@@ -1187,7 +1214,7 @@ window.Games = (function () {
       playBtn.textContent = "🔊 Read it aloud";
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
       if (window.Translate && typeof window.Translate.button === "function") {
-        const tr = window.Translate.button(question.passage);
+        const tr = window.Translate.button(question.passage, { from: "en", to: "es" });
         const pbox = wrap.querySelector(".dialogue-box");
         tr._trAnchor = pbox;
         tr.classList.add("btn-tr-lg");
@@ -1213,7 +1240,7 @@ window.Games = (function () {
       playBtn.textContent = "🔊 Read passage aloud";
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
       if (window.Translate && typeof window.Translate.button === "function") {
-        const tr = window.Translate.button(question.passage);
+        const tr = window.Translate.button(question.passage, { from: "en", to: "es" });
         tr._trAnchor = pbox;
         tr.classList.add("btn-tr-lg");
         playBtn.insertAdjacentElement("afterend", tr);
@@ -1222,7 +1249,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       renderOptions(question, bodyEl, onAnswerReady);
       return;
@@ -1252,14 +1279,15 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      // prompts are app wording (English) even when they quote a Spanish phrase
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       if (question.sentence) {
         const sent = document.createElement("div");
         sent.className = "q-sent";
         sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
         sent.textContent = question.sentence;
-        attachTranslate(sent, question.sentence);
+        attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true });
         bodyEl.appendChild(sent);
       }
       if (question.sub && !subRevealsAnswer(question)) {
@@ -1268,8 +1296,15 @@ window.Games = (function () {
         s.textContent = question.sub;
         bodyEl.appendChild(s);
       }
-      // audio for the prompt: replay for listening tasks, plain speaker otherwise
-      const playSay = question.listenWord || (givesAnswerAway(question) ? "" : question.speak);
+      // audio for the statement: listening replay > the question's own speaker >
+      // the sentence > the prompt itself (reading what is already on screen can
+      // never give the answer away)
+      let playSay = question.listenWord;
+      if (!playSay) {
+        playSay = givesAnswerAway(question) ? "" : question.speak;
+        if (!playSay) playSay = question.sentence ? question.sentence.replace(/_{3,}/g, " ") : "";
+        if (!playSay) playSay = question.prompt;
+      }
       if (playSay) {
         const wrap = document.createElement("div");
         wrap.className = "text-center mb-2";
@@ -1293,13 +1328,13 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       const sent = document.createElement("div");
       sent.className = "q-sent";
       sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
       sent.textContent = question.sentence;
-      attachTranslate(sent, question.sentence);
+      attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true });
       bodyEl.appendChild(sent);
       const input = document.createElement("input");
       input.className = "fill-input";
@@ -1333,7 +1368,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1354,7 +1389,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt text-center";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       const wrap = document.createElement("div");
       wrap.className = "listen-btn-wrap";
@@ -1389,7 +1424,7 @@ window.Games = (function () {
       const p = document.createElement("div");
       p.className = "q-prompt";
       p.textContent = question.prompt;
-      attachTranslate(p, question.prompt);
+      attachTranslate(p, question.prompt, { from: "en", to: "es" });
       bodyEl.appendChild(p);
       const grid = document.createElement("div");
       grid.className = "match-grid";

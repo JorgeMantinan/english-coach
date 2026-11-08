@@ -154,7 +154,7 @@
     });
     // 🌐 translate the WHOLE phrase (the ES line only covers the headword)
     if (window.Translate && typeof window.Translate.button === "function") {
-      const tr = window.Translate.button(potd.en);
+      const tr = window.Translate.button(potd.en, { from: "en", to: "es" });
       tr._trAnchor = document.getElementById("potd-en");
       tr.classList.add("btn-tr-lg");
       document.getElementById("potd-tr-slot").appendChild(tr);
@@ -308,7 +308,7 @@
     listEl.querySelectorAll("[data-say]").forEach(b => {
       b.addEventListener("click", () => Speech.speak(b.dataset.say));
     });
-    bindTranslateButtons(listEl);
+    bindTranslateButtons(listEl, { from: "en", to: "es" });
   }
 
   function viewDict() {
@@ -1050,7 +1050,7 @@
     }
     sessionFooter.className = "session-footer" + (opts.footerClass ? " " + opts.footerClass : "");
     sessionFooter.innerHTML = html;
-    bindTranslateButtons(sessionFooter);
+    bindTranslateButtons(sessionFooter, { from: "en", to: "es" });
   }
 
   // ---------- feedback (styled icons + correct answer + why) ----------
@@ -1094,11 +1094,11 @@
     return parts.join("");
   }
 
-  // Give life to 🌐 placeholders inside HTML strings (footer feedback)
-  function bindTranslateButtons(root) {
+  // Give life to 🌐 placeholders inside HTML strings (footer feedback, dictionary)
+  function bindTranslateButtons(root, opts) {
     if (!window.Translate || typeof window.Translate.button !== "function") return;
     root.querySelectorAll(".btn-tr[data-tr-text]").forEach(b => {
-      const fresh = window.Translate.button(b.dataset.trText);
+      const fresh = window.Translate.button(b.dataset.trText, opts || null);
       fresh._trAnchor = b.parentElement;
       b.replaceWith(fresh);
     });

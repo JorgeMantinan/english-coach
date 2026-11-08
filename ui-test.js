@@ -51,12 +51,15 @@ const click = el => { if (!el) throw new Error("click on null"); el.dispatchEven
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL:", msg); } else console.log("ok:", msg); };
 
-// stub the translation endpoint
+// stub the translation endpoint (echoes the direction so tests can assert it)
 window.fetch = (url) => {
-  const q = decodeURIComponent(String(url).match(/q=([^&]*)/)[1] || "");
+  const u = String(url);
+  const q = decodeURIComponent((u.match(/q=([^&]*)/) || [])[1] || "");
+  const sl = (u.match(/sl=([^&]*)/) || [])[1] || "?";
+  const tl = (u.match(/tl=([^&]*)/) || [])[1] || "?";
   return Promise.resolve({
     ok: true, status: 200,
-    json: () => Promise.resolve([[["TRAD:" + q, "", null, null, 1]], null, "en"])
+    json: () => Promise.resolve([[["TRAD[" + sl + ">" + tl + "]:" + q, "", null, null, 1]], null, "en"])
   });
 };
 
@@ -76,7 +79,7 @@ async function main() {
   click($("#potd-tr-slot .btn-tr"));
   await new Promise(r => setTimeout(r, 20));
   const out = $(".tr-out");
-  ok(!!out && out.textContent.startsWith("TRAD:"), "phrase of the day translation panel appears");
+  ok(!!out && /^TRAD\[en>es\]/.test(out.textContent), "phrase of the day translation panel appears");
   ok(out.textContent.includes(potdBefore.slice(0, 20)), "it translates the whole phrase");
   click($("#potd-tr-slot .btn-tr")); // toggle off
   ok(!$(".tr-out"), "translate panel toggles off");
@@ -97,12 +100,34 @@ async function main() {
       const rows = $$("#session-body .mc-row");
       ok(rows.length === 4, `question ${guard}: options are wrapped in rows (${rows.length})`);
       const withAudio = rows.filter(r => r.querySelector(".btn-opt-audio")).length;
-      const withTr = rows.filter(r => r.querySelector(".btn-tr")).length;
-      ok(withTr === 4, `question ${guard}: every option has 🌐 (${withTr}/4)`);
+      const withTr = rows.filter(r => {
+        const t = r.querySelector(".mc-option").textContent;
+        // options too short to translate ("a", "-", "'m") get no 🌐
+        return r.querySelector(".btn-tr") || !/[a-zA-Záéíóúñü]{2,}/.test(t);
+      }).length;
+      ok(withTr === 4, `question ${guard}: every translatable option has 🌐 (${withTr}/4)`);
+      const withEg = rows.filter(r => /e\.g\./i.test(r.querySelector(".mc-option").textContent)).length;
+      ok(withEg === 0, `question ${guard}: no "e.g." in the options`);
       ok(withAudio >= 3, `question ${guard}: options have 🔊 (${withAudio}/4)`);
       // capture what the learner sees BEFORE answering
       const preSub = ($("#session-body .q-sub") || {}).textContent || "";
       const preOpts = $$("#session-body .mc-option").map(o => o.textContent);
+      // the prompt's 🌐 must translate EN → ES (it is app wording)
+      const trBtn = $("#session-body .q-prompt .btn-tr");
+      if (trBtn) {
+        click(trBtn);
+        await new Promise(r => setTimeout(r, 20));
+        const panel = $("#session-body .tr-out");
+        ok(!!panel && /^TRAD\[en>es\]/.test(panel.textContent),
+           `question ${guard}: prompt translates EN→ES (${panel ? panel.textContent.slice(0, 30) : "sin panel"})`);
+        click(trBtn); // toggle off
+      }
+      // English sentences get a 🌐 too (Spanish stems deliberately do not:
+      // translating those could give the answer away)
+      const sentEl = $("#session-body .q-sent");
+      if (sentEl) {
+        ok(!!sentEl.querySelector(".btn-tr"), `question ${guard}: sentence has 🌐`);
+      }
       // pick the first option (right or wrong — both paths must explain)
       click(rows[0].querySelector(".mc-option"));
       click($("#btn-check"));
@@ -243,6 +268,8 @@ async function main() {
   ok(soundRows.length > 0, "sounds session has option rows");
   const soundAudio = soundRows.filter(r => r.querySelector(".btn-opt-audio")).length;
   ok(soundAudio >= Math.ceil(soundRows.length * 0.6), `sounds options are audible (${soundAudio}/${soundRows.length})`);
+  const egOptions = soundRows.filter(r => /e\.g\./i.test(r.querySelector(".mc-option").textContent)).length;
+  ok(egOptions === 0, `no "e.g." in the Sounds options (${egOptions})`);
   if ($("#session-body #btn-play")) {
     ok(!!$("#session-body #btn-slow"), "sounds listening question offers replay + slow");
   }

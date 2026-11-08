@@ -25,16 +25,31 @@ window.Translate = (function () {
 
   // ---------- language detection ----------
   const ES_CHARS = /[ñáéíóúü¿¡]/i;
+  // Spanish words that never appear in English (incl. 2-letter ones: de, la…)
   const ES_WORDS = new RegExp(
-    "\\b(el|los|las|una|unos|unas|del|al|que|para|con|por|como|pero|mas|más|esta|este|estas|estos|está|están|estoy|soy|eres|somos|fue|era|hay|son|tiene|tengo|hacen|hacer|puede|deben|debe|solo|sólo|todo|todos|todas|cada|otro|otra|entre|sobre|hasta|desde|muy|mucho|nada|también|tambien|porque|aunque|cuando|donde|significa|significar|quiero|poder|tiempo|persona|pregunta|respuesta|frase|palabra|ejemplo|inglés|ingles|español|espanol|hola|mundo|gracias|volver|vivir|trabajar|estudiar|hablar|encontrar|parecer|quedar|creer|salir|pensar|conocer|llevar|dejar|seguir|llamar|venir|tomar|decir|saber|querer|llegar|pasar|poner|ver|dar|ir|comer|beber|así|asi|atrás|atras|él|ella|ellos|nosotros|ustedes|haber|estar|tener|hacer|trabajo|casa|día|dia|año|anos|vez|forma|parte|manera|siempre|nunca|mejor|peor|grande|pequeño|bueno|malo)\\b",
-    "i"
+    "\\b(de|la|el|en|al|un|una|unos|unas|del|los|las|que|por|con|sin|para|como|pero|esta|este|estas|estos|está|están|estoy|soy|eres|somos|fue|hay|tiene|tengo|hacen|hacer|puede|deben|debe|sólo|todo|todos|todas|cada|otro|otra|entre|sobre|hasta|desde|muy|mucho|nada|también|tambien|porque|aunque|cuando|donde|significa|significar|quiero|poder|tiempo|persona|pregunta|respuesta|frase|palabra|ejemplo|inglés|ingles|español|espanol|hola|mundo|gracias|volver|vivir|trabajar|estudiar|hablar|encontrar|parecer|quedar|creer|salir|pensar|conocer|llevar|dejar|seguir|llamar|venir|tomar|decir|saber|querer|llegar|pasar|poner|comer|beber|así|asi|atrás|atras|ellos|nosotros|ustedes|haber|estar|tener|trabajo|casa|día|dia|año|anos|vez|forma|parte|manera|siempre|nunca|mejor|peor|grande|pequeño|bueno|malo|estado|inverso|funcionalidad|bandera|responsabilidad|calidad|seguridad|usuario|archivo|código|codigo|reunión|reunion|fecha|límite|limite|mensaje|correo|equipo|proyecto|producto|minimo|mínimo|viable|toda|asegurar|necesitaremos|desafortunadamente|actualmente|sentido|prestado|controlar|grande|pequeña|darse|cuenta|dar|darle|sensato|prudente|tela|tejido|carrera|profesional|biblioteca|ascenso|bono|prima|contrapropuesta|beneficios|pagadas|vacaciones|prestaciones|contexto|contribuidor|persona|objetivos|resultados|clave|trabajo|casa)\\b",
+    "gi"
   );
+  // English words that carry the sentence structure / the app's UI wording.
+  // Short function words count too: they never appear in Spanish and they are
+  // what tells "I _____ to Paris last year." from a Spanish sentence.
+  const EN_WORDS = /\b(an|the|and|or|for|with|this|that|what|which|how|does|did|when|where|who|why|if|so|to|of|in|on|at|as|by|from|into|than|then|there|their|they|them|these|those|here|not|but|is|are|was|were|be|been|am|it|we|he|she|my|your|his|her|our|you|i|choose|complete|sentence|correct|word|words|answer|question|listen|hear|heard|pick|type|fill|blank|mean|means|really|fit|fits|phrase|say|said|sound|sounds|vowel|spell|spelling|read|write|give|take|make|have|will|would|could|should|must|one|two|next|please|sure|about|after|before|between|under|over|more|most|some|any|each|every|its|get|got|let|us|can|may|might|shall|need|needs|want|wants|use|used|using|last|year|guitar|dollar)\b/gi;
 
   function detect(text) {
     const t = String(text || "");
     if (!t.trim()) return "en";
-    if (ES_CHARS.test(t)) return "es";
-    return ES_WORDS.test(t) ? "es" : "en";
+    const esWords = (t.match(ES_WORDS) || []).length;
+    const enWords = (t.match(EN_WORDS) || []).length;
+    const accents = ES_CHARS.test(t) ? 2 : 0;
+    // Spanish endings (infinitives -ar/-ir, reflexives -arse/-erse, -ción, -dad,
+    // -mente…) with no English equivalent — decisive when there is no English
+    // wording. "-er" is deliberately excluded: too many English words end in it.
+    const suffixes = (t.match(/\w{1,}(ción|siones|sion|dad|tad|mente|ando|iendo|aron|ería|ancia|encia|miento|anza|ura|aje|arse|erse|irse|arle|erle|irle|ados|idos|ivos|ado|ido|ivo|ar|ir)\b/g) || []).length;
+    const es = esWords * 2 + accents + suffixes;
+    const en = enWords * 2;
+    if (es > en) return "es";
+    if (en > es) return "en";
+    return accents ? "es" : "en"; // tie: an accent decides, else app wording
   }
 
   // ---------- endpoints ----------
@@ -121,9 +136,10 @@ window.Translate = (function () {
     '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path>' +
     '<path d="M12 3c2.6 3.2 2.6 14.8 0 18"></path><path d="M12 3c-2.6 3.2-2.6 14.8 0 18"></path></svg>';
 
-  // Create a 🌐 button. Set `btn._trText` (text to translate) and optionally
-  // `btn._trAnchor` (element the translation panel is inserted after).
-  function button(text) {
+  // Create a 🌐 button. `btn._trText` is the text to translate, `btn._trAnchor`
+  // the element the panel is inserted after, and `btn._trOpts` an optional
+  // { from, to } to force the direction (prompts are always EN → ES).
+  function button(text, opts) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "btn-tr";
@@ -131,6 +147,7 @@ window.Translate = (function () {
     b.setAttribute("aria-label", "Translate");
     b.innerHTML = GLOBE_SVG;
     b._trText = text;
+    b._trOpts = opts || null;
     b.addEventListener("click", function (e) {
       e.stopPropagation();
       toggle(b);
@@ -152,7 +169,9 @@ window.Translate = (function () {
     out.textContent = "Traduciendo…";
     anchor.insertAdjacentElement("afterend", out);
     btn.classList.add("tr-on");
-    auto(btn._trText || "").then(t => {
+    const o = btn._trOpts;
+    const job = (o && o.from) ? translate(btn._trText || "", o) : auto(btn._trText || "");
+    job.then(t => {
       out.textContent = t;
     }).catch(() => {
       out.classList.add("tr-err");

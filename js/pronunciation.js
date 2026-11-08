@@ -31,9 +31,10 @@ window.Pron = (function () {
       // neutral hint: the old one listed the CORRECT vowel's example words and
       // each option shows its own example, so it answered the question
       sub: "Each option shows a word that uses that vowel — tap 🔊 to hear it",
+      optionsLang: "en",
       options: shuffle([
-        { text: correct.eng + "  (e.g. " + correct.example.split(",")[0].trim() + ")", correct: true },
-        ...distractors.map(d => ({ text: d.eng + "  (e.g. " + d.example.split(",")[0].trim() + ")", correct: false }))
+        { text: correct.eng + " — " + correct.example.split(",")[0].trim(), correct: true },
+        ...distractors.map(d => ({ text: d.eng + " — " + d.example.split(",")[0].trim(), correct: false }))
       ]),
       answerText: correct.eng + " = " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
       itemId: "pv-map-" + correct.eng.replace(/\//g, "")
@@ -58,6 +59,7 @@ window.Pron = (function () {
       type: "mc",
       prompt: `What sound does the vowel make in “${w}”?`,
       sub: "The main vowel sound in this word",
+      optionsLang: "en",
       options: shuffle([
         { text: label(v), correct: true },
         ...distractors.map(d => ({ text: label(d), correct: false }))
@@ -79,6 +81,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: "Listen and pick the word you hear",
+      optionsLang: "en",
       sub: "Focus: " + mp.focus + " · " + mp.es,
       options: shuffle([
         { text: mp.a, correct: !playA },
@@ -97,6 +100,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: "Which word has a DIFFERENT vowel sound?",
+      optionsLang: "en",
       sub: "Focus: " + g.focus,
       options: shuffle(g.words.map((w, i) => ({ text: w, correct: i === g.odd }))),
       answerText: g.words[g.odd] + " is different. " + g.explain,
@@ -115,6 +119,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `How does the letter “${r.letter}” sound ${r.when}?`,
+      optionsLang: "es",
       sub: "Examples: " + ex.slice(0, 3).join(", "),
       options: shuffle([
         { text: r.sound + " — " + r.es, correct: true },
@@ -140,6 +145,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: "Listen and pick the correct spelling",
+      optionsLang: "en",
       sub: "The word uses the sound " + v.ipa + " (" + v.name + ")",
       options: shuffle([
         { text: correct, correct: true },
@@ -159,6 +165,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `The vowel ${correct.eng} is closest to which Spanish sound?`,
+      optionsLang: "es",
       sub: "Example words: " + correct.example.split(",").slice(0, 3).join(", "),
       options: shuffle([
         { text: correct.spanish, correct: true },
@@ -177,6 +184,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `How is the sound ${c.name} pronounced?`,
+      optionsLang: "es",
       sub: "Examples: " + wordsJoined(c.words.slice(0, 4)),
       options: shuffle([
         { text: c.ipa + " — " + c.es, correct: true },
@@ -195,6 +203,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `Which pair shows: “${mp.focus}”?`,
+      optionsLang: "en",
       sub: mp.es,
       options: shuffle([
         { text: mp.a + " / " + mp.b, correct: true },
@@ -215,6 +224,7 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: `Which vowel sound is in “${w}”?`,
+      optionsLang: "es",
       sub: wordIpa(wObj) || undefined,
       options: shuffle([
         { text: v.ipa + " — " + v.es.split(".")[0], correct: true },
