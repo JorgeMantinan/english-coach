@@ -276,6 +276,7 @@
           ${it.ce ? `<span class="dict-ce">${esc(it.ce)}</span>` : ""}
           <span class="dict-tools">
             <button type="button" class="btn-opt-audio" data-say="${esc(head)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+            <button type="button" class="btn-tr" data-tr-text="${esc(head)}" data-tr-dir="auto" data-tr-anchor=".dict-entry" title="Traducir / Translate">${globe}</button>
           </span>
         </div>
         ${sub ? `<div class="dict-sub">${esc(sub)}</div>` : ""}
@@ -1097,6 +1098,11 @@
       .replace(/"/g, "&quot;");
   }
 
+  function trPlaceholder(text, dir) {
+    if (!window.Translate || typeof window.Translate.button !== "function" || !text) return "";
+    return `<button type="button" class="btn-tr" data-tr-text="${esc(text)}" data-tr-dir="${dir || "en"}" title="Traducir / Translate">${window.Translate.GLOBE_SVG}</button>`;
+  }
+
   function buildFeedback(ok, info) {
     const parts = [
       `<div class="fb-head">
@@ -1111,13 +1117,11 @@
       body.push(`<div class="fb-line"><span class="fb-k">Your answer</span><span class="fb-v fb-bad">${esc(info.chosen)}</span></div>`);
     }
     if (info.answer && !(ok && same)) {
-      body.push(`<div class="fb-line"><span class="fb-k">${ok ? "Answer" : "Correct answer"}</span><span class="fb-v">${esc(info.answer)}</span></div>`);
+      body.push(`<div class="fb-line"><span class="fb-k">${ok ? "Answer" : "Correct answer"}</span><span class="fb-v">${esc(info.answer)}</span>${trPlaceholder(info.answer, "auto")}</div>`);
     }
     if (info.explanation) {
       let why = `<div class="fb-why">${esc(info.explanation)}`;
-      if (!info.explanationEs && window.Translate && typeof window.Translate.button === "function") {
-        why += `<button type="button" class="btn-tr" data-tr-text="${esc(info.explanation)}" title="Traducir / Translate">${window.Translate.GLOBE_SVG}</button>`;
-      }
+      if (!info.explanationEs) why += trPlaceholder(info.explanation, "en");
       why += `</div>`;
       body.push(why);
     }
@@ -1132,8 +1136,12 @@
   function bindTranslateButtons(root, opts) {
     if (!window.Translate || typeof window.Translate.button !== "function") return;
     root.querySelectorAll(".btn-tr[data-tr-text]").forEach(b => {
-      const fresh = window.Translate.button(b.dataset.trText, opts || null);
-      fresh._trAnchor = b.parentElement;
+      // data-tr-dir="auto" lets the text decide the direction (answers may be
+      // English or Spanish); everything else gets the caller's direction
+      const fresh = window.Translate.button(b.dataset.trText, b.dataset.trDir === "auto" ? null : (opts || null));
+      fresh._trAnchor = b.dataset.trAnchorSel
+        ? (b.closest(b.dataset.trAnchorSel) || b.parentElement)
+        : b.parentElement;
       b.replaceWith(fresh);
     });
   }

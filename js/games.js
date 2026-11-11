@@ -155,7 +155,7 @@ window.Games = (function () {
     if (!window.Translate || typeof window.Translate.button !== "function") return;
     if (opts && opts.onlyEnglish && window.Translate.detect(text) !== "en") return;
     const o = opts && opts.from
-      ? { from: opts.from, to: opts.to, preserveQuotes: !!opts.preserveQuotes }
+      ? { from: opts.from, to: opts.to, preserveQuotes: !!opts.preserveQuotes, blank: opts.blank || "" }
       : null;
     const b = window.Translate.button(text, o);
     b._trAnchor = el;
@@ -311,7 +311,7 @@ window.Games = (function () {
     return {
       type: "fill",
       prompt: "Type the English",
-      sentence: es + (item.example ? `\n\nExample: “${item.example.replace(new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____")}”` : ""),
+      sentence: es + (item.example ? `\n\nExample: “${item.example.replace(new RegExp("\\b" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "gi"), "_____")}”` : ""),
       answer: en,
       accept: [en],
       itemId: item.id,
@@ -575,6 +575,7 @@ window.Games = (function () {
       sub,
       sentence: item.sentence,
       options,
+      answer: item.answer,
       answerText: item.answer,
       explanation: item.explanation || "",
       explanationEs: item.es || "",
@@ -625,19 +626,33 @@ window.Games = (function () {
     };
   }
 
+  // Blank the false-friend word itself inside its example. The old version
+  // blanked the FIRST word of `en` ("to complain" → "to"), which corrupted the
+  // example ("Customers complain" → "Cus_____mers") or left a sentence with no
+  // gap at all whenever the example did not contain that word.
   function qFalseFriendUsage(item) {
-    // given a sentence, pick the correct word
-    const trapOptions = shuffle([
-      { text: item.en, correct: true },
-      { text: item.commonMistake.split(" ")[0], correct: false }
-    ]);
-    // build a simple usage question: fill with the right word
+    const example = item.example || "";
+    const cands = [];
+    String(item.en || "").split(/\s*(?:\/|vs)\s*/).forEach(p => {
+      const w = p.trim().replace(/^to\s+/i, "");
+      if (!w) return;
+      if (w.indexOf(" ") !== -1) cands.push(w);   // "make sense"
+      cands.push(w.split(" ")[0]);               // "make"
+    });
+    const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    let matched = "";
+    cands.forEach(c => {
+      const m = new RegExp("\\b" + esc(c) + "\\w*", "i").exec(example);
+      if (m && m[0].length > matched.length) matched = m[0]; // longest wins
+    });
+    // nothing to gap → ask for the meaning instead of an unanswerable sentence
+    if (!matched) return qFalseFriendMeaning(item);
     return {
       type: "fill",
       prompt: "Type the correct word",
-      sentence: item.example.replace(new RegExp(item.en.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
-      answer: item.en.split(" ")[0],
-      accept: [item.en.split(" ")[0]],
+      sentence: example.replace(new RegExp("\\b" + esc(matched), "i"), "_____"),
+      answer: matched,
+      accept: [matched],
       itemId: item.id,
       explanation: item.explanation || "",
       explanationEs: item.es || "",
@@ -721,7 +736,7 @@ window.Games = (function () {
       prompt: `Complete the collocation: “${item.second}”`,
       optionsLang: "en",
       sub: item.es,
-      sentence: item.example.replace(new RegExp(item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____"),
+      sentence: item.example.replace(new RegExp("\\b" + item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "i"), "_____"),
       options: shuffle([{ text: item.first + " " + item.second, correct: true }, ...distractors]),
       answerText: item.first + " " + item.second + " — " + item.example,
       explanationEs: item.es || "",
@@ -1302,7 +1317,7 @@ window.Games = (function () {
         sent.className = "q-sent";
         sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
         sent.textContent = question.sentence;
-        attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true });
+        attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
         bodyEl.appendChild(sent);
       }
       if (question.sub && !subRevealsAnswer(question)) {
@@ -1349,7 +1364,7 @@ window.Games = (function () {
       sent.className = "q-sent";
       sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
       sent.textContent = question.sentence;
-      attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true });
+      attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
       bodyEl.appendChild(sent);
       const input = document.createElement("input");
       input.className = "fill-input";

@@ -92,6 +92,61 @@ window.Translate = (function () {
     return t;
   }
 
+  // ---------- curated glossary: the app's own Spanish wins over machine MT ----------
+  // Single words are exactly where MT picks the wrong sense ("hand down" →
+  // "dictar" while the data already says "transmitir (legado, normas)").
+  let glossaryCache = null;
+  function buildGlossary() {
+    const g = {};
+    const add = (en, es) => {
+      if (!en || !es) return;
+      const k = String(en).toLowerCase().trim();
+      if (!k || k.length > 90) return;
+      if (!g[k]) g[k] = String(es).trim();
+    };
+    try {
+      const W = window;
+      (W.PHRASAL_VERBS || []).forEach(x => add(x.verb, x.es));
+      (W.CONNECTORS || []).forEach(x => add(x.connector, x.es));
+      (W.TECH_VOCAB || []).forEach(x => add(x.term, x.es));
+      (W.TECH_STACK || []).forEach(x => add(x.term, x.es));
+      (W.HR_VOCAB || []).forEach(x => add(x.term, x.es));
+      (W.IDIOMS || []).forEach(x => add(x.idiom, x.es));
+      (W.COLLOCATIONS || []).forEach(x => add(x.first + " " + x.second, x.es));
+      (W.FALSE_FRIENDS || []).forEach(x => add(x.en, x.es));
+      (W.BUSINESS_EMAIL || []).forEach(x => add(x.phrase, x.es));
+      (W.DAILY_LIFE || []).forEach(x => add(x.phrase, x.es));
+      (W.LISTENING || []).forEach(x => add(x.text, x.es));
+    } catch (e) { /* data not loaded yet */ }
+    return g;
+  }
+
+  function lookupGlossary(text) {
+    if (!glossaryCache) glossaryCache = buildGlossary();
+    const k = String(text || "").toLowerCase().trim()
+      .replace(/^[“"'«»(\[]+/, "")
+      .replace(/[”"'«»)\].!?…]+$/, "")
+      .replace(/\s+/g, " ");
+    return k ? (glossaryCache[k] || "") : "";
+  }
+
+  // A blank removes the very word that decides the sense: "I can't keep _____
+  // any longer" comes back as "quedarme con" instead of "seguir". Fill the blank
+  // with the answer wrapped in «», translate, then blank it out again. If the
+  // markers do not survive the trip the answer could be visible, so the plain
+  // (safe) version is translated instead.
+  function translateWithBlank(text, answer, opts) {
+    const blanks = (String(text).match(/_{3,}/g) || []).length;
+    if (!answer || blanks !== 1) return translate(text, opts);
+    const filled = String(text).replace(/_{3,}/g, "«" + answer + "»");
+    return translate(filled, opts).then(out => {
+      if (out.indexOf("«") !== -1 && out.indexOf("»") !== -1) {
+        return out.replace(/«[^«»]*»/, "_____");
+      }
+      return translate(text, opts);
+    }).catch(() => translate(text, opts));
+  }
+
   // ---------- public API ----------
   function translate(text, opts) {
     opts = opts || {};
@@ -101,6 +156,11 @@ window.Translate = (function () {
     if (!src.trim()) return Promise.resolve("");
     const key = from + "|" + to + "|" + src;
     if (cache[key]) return Promise.resolve(cache[key]);
+    // the app's own curated Spanish beats machine translation for known terms
+    if (from === "en" && to === "es") {
+      const gloss = lookupGlossary(src);
+      if (gloss) { cache[key] = gloss; return Promise.resolve(gloss); }
+    }
     if (pending[key]) return pending[key];
 
     pending[key] = (async function () {
@@ -197,9 +257,10 @@ window.Translate = (function () {
     const text = btn._trText || "";
     const from = o.from || (detect(text) === "es" ? "es" : "en");
     const to = o.to || (from === "es" ? "en" : "es");
-    const job = o.preserveQuotes
-      ? translateKeepingQuotes(text, { from, to })
-      : translate(text, { from, to });
+    let job;
+    if (o.preserveQuotes) job = translateKeepingQuotes(text, { from, to });
+    else if (o.blank && from === "en") job = translateWithBlank(text, o.blank, { from, to });
+    else job = translate(text, { from, to });
     job.then(t => {
       out.textContent = t;
     }).catch(() => {
@@ -208,5 +269,5 @@ window.Translate = (function () {
     });
   }
 
-  return { detect, translate, translateKeepingQuotes, auto, button, GLOBE_SVG };
+  return { detect, translate, translateKeepingQuotes, translateWithBlank, lookupGlossary, auto, button, GLOBE_SVG };
 })();

@@ -151,6 +151,25 @@ const brokenGrammar = window.GRAMMAR
 assert(brokenGrammar.length === 0,
        "every grammar item has exactly one option that is the answer (" + brokenGrammar.join(", ") + ")");
 
+// ---------- gaps sit between words, and every gap-fill states its answer ----------
+const gapInsideWord = [];
+const fillWithoutAnswer = [];
+for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
+                 "idioms", "collocations", "business-email", "reading", "hr-vocab",
+                 "numbers-dates", "tech-stack", "daily-life"]) {
+  for (let i = 0; i < 25; i++) {
+    Games.buildModule(m, 8).forEach(q => {
+      const s = q.sentence || "";
+      if (/[A-Za-z]_{3,}[A-Za-z]/.test(s)) gapInsideWord.push(m + ": " + s);
+      if (q.type === "fill" && /_{3,}/.test(s) && !q.answer) fillWithoutAnswer.push(m + ": " + s.slice(0, 60));
+    });
+  }
+}
+assert(gapInsideWord.length === 0,
+       "no gap lands inside a word (" + gapInsideWord.slice(0, 2).join(" | ") + ")");
+assert(fillWithoutAnswer.length === 0,
+       "every gap-fill states its answer (" + fillWithoutAnswer.slice(0, 2).join(" | ") + ")");
+
 // ---------- option labels get spoken ----------
 assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
@@ -272,6 +291,36 @@ assert(/body\.no-scroll, body\.no-scroll-modal \{ overflow: hidden; \}/.test(css
   assert(!calls.some(c => c.indexOf("touch base") !== -1), "the quoted term was never sent to the translator");
   const plain = await window.Translate.translateKeepingQuotes("Complete the sentence", { from: "en", to: "es" });
   assert(plain === "TR:Complete the sentence", "unquoted prompts translate as a whole");
+
+  // ---------- curated glossary: known terms never go to machine translation ----------
+  assert(window.Translate.lookupGlossary("hand down") === "transmitir (legado, normas)",
+         "glossary holds the app's own Spanish (" + window.Translate.lookupGlossary("hand down") + ")");
+  calls.length = 0;
+  const glossOut = await window.Translate.translate("hand down", { from: "en", to: "es" });
+  assert(glossOut === "transmitir (legado, normas)", "known term comes from the data, not the network");
+  assert(calls.length === 0, "glossary hit makes no network request");
+  assert(window.Translate.lookupGlossary("What does “hand down” mean?") === "",
+         "glossary only matches whole terms, never prompts");
+
+  // ---------- sentences with a blank: the blank must not decide the sense ----------
+  calls.length = 0;
+  global.fetch = url => {
+    const q = decodeURIComponent((String(url).match(/q=([^&]*)/) || [])[1] || "");
+    calls.push(q);
+    const out = q.indexOf("«") !== -1
+      ? "No puedo seguir «yendo» más tiempo."
+      : "Ya no puedo quedarme con _____.";
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([[[out, "", null, null, 1]], null, "en"]) });
+  };
+  const blankOut = await window.Translate.translateWithBlank(
+    "I can't keep _____ any longer.", "going", { from: "en", to: "es" });
+  assert(blankOut === "No puedo seguir _____ más tiempo.",
+         "blank filled for context and blanked out again: " + blankOut);
+  assert(calls.length === 1 && calls[0].indexOf("«going»") !== -1,
+         "only the filled sentence is sent: " + calls[0]);
+  const noAnswer = await window.Translate.translateWithBlank(
+    "I can't keep _____ any longer.", "", { from: "en", to: "es" });
+  assert(noAnswer === "Ya no puedo quedarme con _____.", "without an answer it falls back to the plain text");
 
   console.log("\nAll smoke tests done.");
 })().catch(e => { console.error("FAIL:", e); process.exit(1); });

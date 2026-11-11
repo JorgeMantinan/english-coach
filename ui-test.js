@@ -181,6 +181,14 @@ async function main() {
         });
         ok(!subLeak, `question ${guard}: sub-label does not reveal the answer`);
       }
+      // the answer in the feedback can be translated, right or wrong
+      const ansBtn = $("#session-footer .fb-line .btn-tr");
+      if (ansBtn) {
+        click(ansBtn);
+        await new Promise(r => setTimeout(r, 20));
+        ok(!!$("#session-footer .tr-out"), `question ${guard}: the answer in the feedback can be translated`);
+        click(ansBtn);
+      }
       answered.push({ correct: wasCorrect });
 
       if (guard > 1) {
@@ -238,6 +246,15 @@ async function main() {
   ok(!!entries[0].querySelector(".btn-opt-audio"), "dictionary entry has audio");
   ok(!!entries[0].querySelector(".btn-tr"), "dictionary entry has translate");
   ok(!!$(".dict-ex .btn-tr"), "example sentence can be translated");
+  const headTr = entries[0].querySelector(".dict-top .btn-tr");
+  if (headTr) {
+    click(headTr);
+    await new Promise(r => setTimeout(r, 20));
+    const panel = entries[0].querySelector(".tr-out");
+    ok(!!panel && panel.textContent === "averiguar, resolver",
+       "headword translation comes from the app's own data (" + (panel ? panel.textContent : "no panel") + ")");
+    click(headTr);
+  }
   const search = $("#dict-search");
   search.value = "wrap up";
   search.dispatchEvent(new window.Event("input", { bubbles: true }));
