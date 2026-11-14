@@ -350,7 +350,7 @@ window.PRON = {
     { id:"lr_ed", letter:"-ed", sound:"three sounds", when:"past tense ending", examples_t:["worked","stopped","helped"], examples_d:["played","called","saved"], examples_id:["started","wanted","needed"], es:"'-ed' suena /t/, /d/ o /ɪd/ según el sonido que va justo antes.", trap:"Solo se pronuncia /ɪd/ después de t o d. 'Walked' = walkt, no 'walked'." },
     { id:"lr_ai_ay", letter:"ai/ay", sound:"/eɪ/", when:"in middle or end", examples:["rain","day","say","play","paint","stay"], es:"'ai' y 'ay' suenan 'ei'", trap:"Igual que 'face'. 'Day' = 'dei'." },
     { id:"lr_ou_ow", letter:"ou/ow", sound:"two sounds", when:"context-dependent", examples_au:["house","about","out","how","now"], examples_ow:["snow","know","show","flow","own"], es:"'ou'/'ow' tiene dos sonidos: /aʊ/ o /oʊ/ — hay que memorizar cuándo va cada uno.", trap:"'House' lleva 'ou' y suena jaus; 'snow' lleva 'ow' y suena snou." },
-    { id:"lr_ough", letter:"ough", sound:"four sounds", when:"context-dependent", examples:["thought","through","tough","though"], es:"'ough' tiene 4 sonidos distintos: /ɔː/, /uː/, /ʌf/ y /oʊ/ — hay que memorizarlos.", trap:"'Thought' es monosílaba: la 'ough' ES la vocal de la palabra, /θɔːt/ — suena a 'aw', nunca a 'ou'. Y la 'th' es la suave de 'z', no 's'." }
+    { id:"lr_ough", letter:"ough", sound:"four sounds", when:"context-dependent", examples:["thought","through","tough","though"], es:"'ough' tiene 4 sonidos distintos: /ɔː/, /uː/, /ʌf/ y /oʊ/ — hay que memorizarlos.", trap:"'Thought' es monosílaba: la 'ough' ES la vocal de la palabra (/θɔːt/), suena a 'aw' — nunca a 'ou'. La 'th' es /θ/, la de soplo (como en think), no 's' ni 't'." }
   ]
 };
 

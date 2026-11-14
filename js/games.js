@@ -42,6 +42,17 @@ window.Games = (function () {
   }
 
   const tokens = s => String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{2,}/g) || [];
+  const IPA_CHARS = /[θðʃʒɪæʌɑɔʊɜəːʔɫŋ]/; // letters that only exist in IPA
+
+  // What the 🔊 on a statement will actually say. Never IPA: a browser reading
+  // "/θ/ vs /t/" out loud comes out as pure gibberish.
+  function spokenText(q) {
+    if (!q) return "";
+    let say = q.listenWord || (givesAnswerAway(q) ? "" : q.speak) ||
+              (q.sentence ? q.sentence.replace(/_{3,}/g, " ") : "") || q.prompt || "";
+    if (say && IPA_CHARS.test(say)) return "";
+    return say;
+  }
   // same, but keeping 2-letter words ("do", "off", "to") — needed to know what
   // the prompt already displays
   const tokensLoose = s => String(s || "").toLowerCase().match(/[a-záéíóúñü][a-záéíóúñü']{1,}/g) || [];
@@ -1340,13 +1351,8 @@ window.Games = (function () {
       }
       // audio for the statement: listening replay > the question's own speaker >
       // the sentence > the prompt itself (reading what is already on screen can
-      // never give the answer away)
-      let playSay = question.listenWord;
-      if (!playSay) {
-        playSay = givesAnswerAway(question) ? "" : question.speak;
-        if (!playSay) playSay = question.sentence ? question.sentence.replace(/_{3,}/g, " ") : "";
-        if (!playSay) playSay = question.prompt;
-      }
+      // never give the answer away) — and never IPA
+      const playSay = spokenText(question);
       if (playSay) {
         const wrap = document.createElement("div");
         wrap.className = "text-center mb-2";
@@ -1603,5 +1609,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

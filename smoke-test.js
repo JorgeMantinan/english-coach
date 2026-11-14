@@ -37,6 +37,8 @@ load("speech.js");
 load("sfx.js");
 load("storage.js");
 load("games.js");
+load("pronunciation.js"); // wraps Games.render — must come after games.js
+load("reports.js");
 
 const assert = (cond, msg) => { if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); };
 
@@ -246,6 +248,28 @@ window.PRON.minimalPairs.forEach(p => {
 assert(pairIssues.length === 0,
        "minimal pairs are well formed (" + pairIssues.slice(0, 4).join(" | ") + ")");
 
+// ---------- nothing the app speaks out loud may be IPA ----------
+// (a browser reading "/θ/ vs /t/" produces gibberish)
+const IPA_CHARS = /[θðʃʒɪæʌɑɔʊɜəːʔɫŋ]/;
+const spokenIssues = [];
+const checkSpoken = (q, tag) => {
+  if (!q) return;
+  const say = Games.spokenText(q);
+  if (say && IPA_CHARS.test(say)) spokenIssues.push(tag + ": " + String(say).slice(0, 60));
+  if (q.options) q.options.forEach(o => {
+    const s = Games.speakLabel(o.text);
+    if (s && IPA_CHARS.test(s)) spokenIssues.push(tag + " opción: " + String(s).slice(0, 60));
+  });
+};
+for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
+                 "idioms", "collocations", "business-email", "reading", "hr-vocab",
+                 "numbers-dates", "tech-stack", "daily-life"]) {
+  for (let i = 0; i < 25; i++) Games.buildModule(m, 8).forEach(q => checkSpoken(q, m));
+}
+for (let i = 0; i < 10; i++) Pron.buildPronunciation(8).forEach(q => checkSpoken(q, "sounds"));
+assert(spokenIssues.length === 0,
+       "no speaker reads IPA (" + spokenIssues.slice(0, 3).join(" | ") + ")");
+
 // ---------- option labels get spoken ----------
 assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
@@ -253,8 +277,6 @@ assert(Games.speakLabel("-") === "", "speakLabel skips empty labels");
 assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps real word pairs");
 
 // ---------- the 🔊 on a prompt must never play the answer ----------
-load("pronunciation.js");
-load("reports.js");
 assert(typeof window.Reports.open === "function" && typeof window.Reports.toMarkdown === "function",
        "reports module loaded");
 const opt = (text, correct) => ({ text, correct: !!correct });
