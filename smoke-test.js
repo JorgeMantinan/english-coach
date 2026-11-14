@@ -31,6 +31,7 @@ load("data/numbers-dates.js");
 load("data/hr-vocab.js");
 load("data/tech-stack.js");
 load("data/daily-life.js");
+load("data/pronunciation.js");
 load("exams.js");
 load("speech.js");
 load("sfx.js");
@@ -179,6 +180,23 @@ assert(gapInsideWord.length === 0,
 assert(fillWithoutAnswer.length === 0,
        "every gap-fill states its answer (" + fillWithoutAnswer.slice(0, 2).join(" | ") + ")");
 
+// ---------- Sounds: an example must contain the sound of its own group ----------
+const wObj = x => (typeof x === "string" ? { w: x, ipa: "" } : (x || {}));
+const badVowels = [];
+window.PRON.vowels.forEach(v => {
+  const expect = String(v.ipa).replace(/\//g, "");
+  const seen = new Set();
+  (v.words || []).map(wObj).forEach(o => {
+    const k = String(o.w).toLowerCase();
+    if (seen.has(k)) badVowels.push(`${v.id}: "${o.w}" duplicada`);
+    seen.add(k);
+    const wIpa = String(o.ipa || "").replace(/\//g, "");
+    if (wIpa && wIpa.indexOf(expect) === -1) badVowels.push(`${v.id}: "${o.w}" (${o.ipa}) sin ${v.ipa}`);
+  });
+});
+assert(badVowels.length === 0,
+       "every vowel example contains its vowel (" + badVowels.slice(0, 4).join(", ") + ")");
+
 // ---------- option labels get spoken ----------
 assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
@@ -186,7 +204,6 @@ assert(Games.speakLabel("-") === "", "speakLabel skips empty labels");
 assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps real word pairs");
 
 // ---------- the 🔊 on a prompt must never play the answer ----------
-load("data/pronunciation.js");
 load("pronunciation.js");
 load("reports.js");
 assert(typeof window.Reports.open === "function" && typeof window.Reports.toMarkdown === "function",

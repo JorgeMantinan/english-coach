@@ -5,49 +5,49 @@ window.PRON = {
     {
       id:"v_i_long", ipa:"/iː/", name:"FLEECE (long E)", pair:"v_i_short",
       es:"La 'i' larga de 'mí', tensa, con la boca sonriente.",
-      words:[{w:"sheep",ipa:"/ʃiːp/"},{w:"see",ipa:"/siː/"},{w:"tree",ipa:"/triː/"},{w:"meet",ipa:"/miːt/"},{w:"key",ipa:"/kiː/"},{w:"need",ipa:"/niːd/"},{w:"read",ipa:"/riːd/"},{w:"believe",ipa:"/bɪˈliːv/"},{w:"people",ipa:"/ˈpiːpl̩/"},{w:"machine",ipa:"/məˈʃiːn/"}],
+      words:[{w:"sheep",ipa:"/ʃiːp/"},{w:"see",ipa:"/siː/"},{w:"tree",ipa:"/triː/"},{w:"meet",ipa:"/miːt/"},{w:"key",ipa:"/kiː/"},{w:"need",ipa:"/niːd/"},{w:"read",ipa:"/riːd/"},{w:"believe",ipa:"/bɪˈliːv/"},{w:"people",ipa:"/ˈpiːpl̩/"},{w:"machine",ipa:"/məˈʃiːn/"},{w:"week",ipa:"/wiːk/"},{w:"keep",ipa:"/kiːp/"},{w:"please",ipa:"/pliːz/"},{w:"meeting",ipa:"/ˈmiːtiŋ/"}],
       tip:"Tensa y larga. Los labios se estiran como en sonrisa.", contrast:"ship /ɪ/ vs sheep /iː/"
     },
     {
       id:"v_i_short", ipa:"/ɪ/", name:"KIT (short I)", pair:"v_i_long",
       es:"Una 'i' corta, relajada, casi entre 'i' y 'e'.",
-      words:[{w:"ship",ipa:"/ʃɪp/"},{w:"sit",ipa:"/sɪt/"},{w:"big",ipa:"/bɪɡ/"},{w:"live",ipa:"/lɪv/"},{w:"bit",ipa:"/bɪt/"},{w:"hit",ipa:"/hɪt/"},{w:"swim",ipa:"/swɪm/"},{w:"busy",ipa:"/ˈbɪzi/"},{w:"gym",ipa:"/dʒɪm/"},{w:"women",ipa:"/ˈwɪmɪn/"}],
+      words:[{w:"ship",ipa:"/ʃɪp/"},{w:"sit",ipa:"/sɪt/"},{w:"big",ipa:"/bɪɡ/"},{w:"live",ipa:"/lɪv/"},{w:"bit",ipa:"/bɪt/"},{w:"hit",ipa:"/hɪt/"},{w:"swim",ipa:"/swɪm/"},{w:"busy",ipa:"/ˈbɪzi/"},{w:"gym",ipa:"/dʒɪm/"},{w:"women",ipa:"/ˈwɪmɪn/"},{w:"will",ipa:"/wɪl/"},{w:"did",ipa:"/dɪd/"},{w:"minute",ipa:"/ˈmɪnɪt/"},{w:"system",ipa:"/ˈsɪstəm/"},{w:"build",ipa:"/bɪld/"}],
       tip:"Más relajada y abierta que la 'i' española. NO tan tensa como /iː/.", contrast:"sheep /iː/ vs ship /ɪ/"
     },
     {
       id:"v_e", ipa:"/ɛ/", name:"DRESS", pair:"v_ae",
       es:"La 'e' de 'pero' o 'mesa'. Casi igual que en español, un poco más abierta.",
-      words:[{w:"bed",ipa:"/bed/"},{w:"red",ipa:"/red/"},{w:"best",ipa:"/best/"},{w:"get",ipa:"/ɡet/"},{w:"met",ipa:"/met/"},{w:"let",ipa:"/let/"},{w:"head",ipa:"/hed/"},{w:"many",ipa:"/ˈmeni/"},{w:"said",ipa:"/sed/"},{w:"friend",ipa:"/frend/"}],
+      words:[{w:"bed",ipa:"/bɛd/"},{w:"red",ipa:"/rɛd/"},{w:"best",ipa:"/bɛst/"},{w:"get",ipa:"/ɡɛt/"},{w:"met",ipa:"/mɛt/"},{w:"let",ipa:"/lɛt/"},{w:"head",ipa:"/hɛd/"},{w:"many",ipa:"/ˈmɛni/"},{w:"said",ipa:"/sɛd/"},{w:"friend",ipa:"/frɛnd/"},{w:"set",ipa:"/sɛt/"},{w:"test",ipa:"/tɛst/"},{w:"any",ipa:"/ˈɛni/"},{w:"end",ipa:"/ɛnd/"}],
       tip:"Casi igual que en español. 'Bed' suena como 'bed' con e de 'pero'.", contrast:"bad /æ/ vs bed /ɛ/"
     },
     {
       id:"v_ae", ipa:"/æ/", name:"TRAP", pair:"v_ah",
       es:"Una 'a' muy abierta, entre la 'a' de 'casa' y la 'e' de 'pero'. La boca MUY abierta.",
-      words:[{w:"cat",ipa:"/kæt/"},{w:"bad",ipa:"/bæd/"},{w:"man",ipa:"/mæn/"},{w:"hand",ipa:"/hænd/"},{w:"bat",ipa:"/bæt/"},{w:"hat",ipa:"/hæt/"},{w:"math",ipa:"/mæθ/"},{w:"happy",ipa:"/ˈhæpi/"},{w:"bank",ipa:"/bæŋk/"},{w:"apple",ipa:"/ˈæpl̩/"}],
+      words:[{w:"cat",ipa:"/kæt/"},{w:"bad",ipa:"/bæd/"},{w:"man",ipa:"/mæn/"},{w:"hand",ipa:"/hænd/"},{w:"bat",ipa:"/bæt/"},{w:"hat",ipa:"/hæt/"},{w:"math",ipa:"/mæθ/"},{w:"happy",ipa:"/ˈhæpi/"},{w:"bank",ipa:"/bæŋk/"},{w:"apple",ipa:"/ˈæpl̩/"},{w:"mat",ipa:"/mæt/"},{w:"halve",ipa:"/hæv/"},{w:"can",ipa:"/kæn/"},{w:"last",ipa:"/læst/"},{w:"family",ipa:"/ˈfæməli/"},{w:"example",ipa:"/ɪɡˈzæmpl̩/"}],
       tip:"Es LA vocal más americana. Más abierta que la 'a' española. Practícala mucho.", contrast:"cat /æ/ vs car /ɑːr/"
     },
     {
       id:"v_ah", ipa:"/ɑː/", name:"PALM (father)", pair:"v_ae",
       es:"La 'a' larga de 'padre', boca abierta y relajada.",
-      words:[{w:"father",ipa:"/ˈfɑːðər/"},{w:"spa",ipa:"/spɑː/"},{w:"calm",ipa:"/kɑːm/"},{w:"palm",ipa:"/pɑːm/"},{w:"halve",ipa:"/hæv/"},{w:"flaw",ipa:"/flɔː/"},{w:"spa",ipa:"/spɑː/"},{w:"mat",ipa:"/mæt/"}],
+      words:[{w:"father",ipa:"/ˈfɑːðər/"},{w:"spa",ipa:"/spɑː/"},{w:"calm",ipa:"/kɑːm/"},{w:"palm",ipa:"/pɑːm/"},{w:"drama",ipa:"/ˈdrɑːmə/"},{w:"pasta",ipa:"/ˈpɑːstə/"},{w:"plaza",ipa:"/ˈplɑːzə/"},{w:"karma",ipa:"/ˈkɑːrmə/"},{w:"grandpa",ipa:"/ˈɡrændpɑː/"},{w:"llama",ipa:"/ˈlɑːmə/"}],
       tip:"En muchos dialectos americanos se mezcla con /ɔː/. 'Father' es el ejemplo clásico.", contrast:"cat /æ/ vs father /ɑː/"
     },
     {
       id:"v_aw", ipa:"/ɔː/", name:"THOUGHT (aw)", pair:"v_ah",
       es:"El sonido 'aw' de 'todo' pero sin la 'd'. Como 'all', 'call'.",
-      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"thought",ipa:"/θɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"four",ipa:"/fɔːr/"},{w:"more",ipa:"/mɔːr/"},{w:"door",ipa:"/dɔːr/"},{w:"daughter",ipa:"/ˈdɔːtər/"}],
+      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"thought",ipa:"/θɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"flaw",ipa:"/flɔː/"},{w:"daughter",ipa:"/ˈdɔːtər/"},{w:"talk",ipa:"/tɔːk/"},{w:"cause",ipa:"/kɔːz/"},{w:"salt",ipa:"/sɔːlt/"},{w:"author",ipa:"/ˈɔːθər/"}],
       tip:"Muchos americanos lo mezclan con /ɑː/ (cot-caught merger). Ambos son válidos.", contrast:"cat /æ/ vs all /ɔː/"
     },
     {
       id:"v_o", ipa:"/oʊ/", name:"GOAT (American o)", pair:"v_oo",
       es:"El diptongo de 'no' en español, más largo. Empieza en 'o' y termina en 'u' suave.",
-      words:[{w:"go",ipa:"/ɡoʊ/"},{w:"home",ipa:"/hoʊm/"},{w:"no",ipa:"/noʊ/"},{w:"know",ipa:"/noʊ/"},{w:"boat",ipa:"/boʊt/"},{w:"snow",ipa:"/snoʊ/"},{w:"slow",ipa:"/sloʊ/"},{w:"only",ipa:"/ˈoʊnli/"},{w:"phone",ipa:"/foʊn/"},{w:"most",ipa:"/moʊst/"}],
+      words:[{w:"go",ipa:"/ɡoʊ/"},{w:"home",ipa:"/hoʊm/"},{w:"no",ipa:"/noʊ/"},{w:"know",ipa:"/noʊ/"},{w:"boat",ipa:"/boʊt/"},{w:"snow",ipa:"/snoʊ/"},{w:"slow",ipa:"/sloʊ/"},{w:"only",ipa:"/ˈoʊnli/"},{w:"phone",ipa:"/foʊn/"},{w:"most",ipa:"/moʊst/"},{w:"over",ipa:"/ˈoʊvər/"},{w:"code",ipa:"/koʊd/"},{w:"open",ipa:"/ˈoʊpən/"}],
       tip:"En inglés americano es un diptongo o→u. 'No' suena como 'nou'.", contrast:"go /oʊ/ vs glue /uː/"
     },
     {
       id:"v_u_long", ipa:"/uː/", name:"GOOSE (long U)", pair:"v_u_short",
       es:"La 'u' larga de 'luna', más tensa, con los labios muy redondeados.",
-      words:[{w:"blue",ipa:"/bluː/"},{w:"food",ipa:"/fuːd/"},{w:"moon",ipa:"/muːn/"},{w:"true",ipa:"/truː/"},{w:"two",ipa:"/tuː/"},{w:"who",ipa:"/huː/"},{w:"group",ipa:"/ɡruːp/"},{w:"school",ipa:"/skuːl/"},{w:"move",ipa:"/muːv/"},{w:"fruit",ipa:"/fruːt/"}],
+      words:[{w:"blue",ipa:"/bluː/"},{w:"food",ipa:"/fuːd/"},{w:"moon",ipa:"/muːn/"},{w:"true",ipa:"/truː/"},{w:"two",ipa:"/tuː/"},{w:"who",ipa:"/huː/"},{w:"group",ipa:"/ɡruːp/"},{w:"school",ipa:"/skuːl/"},{w:"move",ipa:"/muːv/"},{w:"fruit",ipa:"/fruːt/"},{w:"user",ipa:"/ˈjuːzər/"},{w:"computer",ipa:"/kəmˈpjuːtər/"}],
       tip:"Más tensa que la 'u' española. Los labios forman un círculo pequeño y firme.", contrast:"book /ʊ/ vs blue /uː/"
     },
     {
@@ -59,7 +59,7 @@ window.PRON = {
     {
       id:"v_uh", ipa:"/ʌ/", name:"STRUT (short U)", pair:"v_u_long",
       es:"Suena como la 'o' de 'pero' o la 'a' de 'casa' (corta y relajada). NO es la 'u' española.",
-      words:[{w:"but",ipa:"/bʌt/"},{w:"cup",ipa:"/kʌp/"},{w:"sun",ipa:"/sʌn/"},{w:"love",ipa:"/lʌv/"},{w:"cut",ipa:"/kʌt/"},{w:"gut",ipa:"/ɡʌt/"},{w:"nut",ipa:"/nʌt/"},{w:"much",ipa:"/mʌtʃ/"},{w:"does",ipa:"/dʌz/"},{w:"done",ipa:"/dʌn/"},{w:"jump",ipa:"/dʒʌmp/"}],
+      words:[{w:"but",ipa:"/bʌt/"},{w:"cup",ipa:"/kʌp/"},{w:"sun",ipa:"/sʌn/"},{w:"love",ipa:"/lʌv/"},{w:"cut",ipa:"/kʌt/"},{w:"gut",ipa:"/ɡʌt/"},{w:"nut",ipa:"/nʌt/"},{w:"much",ipa:"/mʌtʃ/"},{w:"does",ipa:"/dʌz/"},{w:"done",ipa:"/dʌn/"},{w:"jump",ipa:"/dʒʌmp/"},{w:"from",ipa:"/frʌm/"},{w:"something",ipa:"/ˈsʌmθɪŋ/"},{w:"money",ipa:"/ˈmʌni/"},{w:"brother",ipa:"/ˈbrʌðər/"},{w:"enough",ipa:"/ɪˈnʌf/"},{w:"bug",ipa:"/bʌɡ/"}],
       tip:"Los hispanohablantes la confunden con /uː/. 'But' suena más cerca de 'bot' corta. 'Does' = /dʌz/: rima con 'buzz', la 's' final es Z sonora y el sonido es el mismo en británico y americano — no es 'dis' ni 'das'.", contrast:"blue /uː/ vs but /ʌ/"
     },
     {
@@ -71,7 +71,7 @@ window.PRON = {
     {
       id:"v_or", ipa:"/ɔːr/", name:"NORTH (o + r)", pair:"v_ah_r",
       es:"Una 'o' larga con 'r'. Como 'por' pero con la r suave.",
-      words:[{w:"for",ipa:"/fɔːr/"},{w:"more",ipa:"/mɔːr/"},{w:"door",ipa:"/dɔːr/"},{w:"four",ipa:"/fɔːr/"},{w:"north",ipa:"/nɔːrθ/"},{w:"horse",ipa:"/hɔːrs/"},{w:"warm",ipa:"/wɔːrm/"},{w:"board",ipa:"/bɔːrd/"},{w:"floor",ipa:"/flɔːr/"},{w:"before",ipa:"/bɪˈfɔːr/"}],
+      words:[{w:"for",ipa:"/fɔːr/"},{w:"more",ipa:"/mɔːr/"},{w:"door",ipa:"/dɔːr/"},{w:"four",ipa:"/fɔːr/"},{w:"north",ipa:"/nɔːrθ/"},{w:"horse",ipa:"/hɔːrs/"},{w:"warm",ipa:"/wɔːrm/"},{w:"board",ipa:"/bɔːrd/"},{w:"floor",ipa:"/flɔːr/"},{w:"before",ipa:"/bɪˈfɔːr/"},{w:"report",ipa:"/rɪˈpɔːrt/"},{w:"morning",ipa:"/ˈmɔːrniŋ/"},{w:"order",ipa:"/ˈɔːrdər/"}],
       tip:"La r es la inglesa (no vibra). 'Four' suena como 'for' con o de 'todo'.", contrast:"for /ɔːr/ vs car /ɑːr/"
     },
     {
@@ -83,25 +83,25 @@ window.PRON = {
     {
       id:"v_aɪ", ipa:"/aɪ/", name:"PRICE", pair:"v_ah",
       es:"El diptongo de 'ai' en 'aire'. Como 'my', 'time', 'like'.",
-      words:[{w:"my",ipa:"/maɪ/"},{w:"time",ipa:"/taɪm/"},{w:"like",ipa:"/laɪk/"},{w:"five",ipa:"/faɪv/"},{w:"night",ipa:"/naɪt/"},{w:"high",ipa:"/haɪ/"},{w:"right",ipa:"/raɪt/"},{w:"light",ipa:"/laɪt/"},{w:"fly",ipa:"/flaɪ/"},{w:"buy",ipa:"/baɪ/"}],
+      words:[{w:"my",ipa:"/maɪ/"},{w:"time",ipa:"/taɪm/"},{w:"like",ipa:"/laɪk/"},{w:"five",ipa:"/faɪv/"},{w:"night",ipa:"/naɪt/"},{w:"high",ipa:"/haɪ/"},{w:"right",ipa:"/raɪt/"},{w:"light",ipa:"/laɪt/"},{w:"fly",ipa:"/flaɪ/"},{w:"buy",ipa:"/baɪ/"},{w:"why",ipa:"/waɪ/"},{w:"line",ipa:"/laɪn/"},{w:"drive",ipa:"/draɪv/"}],
       tip:"Diptongo a→i. 'Time' suena como 'taim'. Es uno de los diptongos más comunes.", contrast:"time /aɪ/ vs team /iː/"
     },
     {
       id:"v_au", ipa:"/aʊ/", name:"MOUTH", pair:"v_ah",
       es:"El diptongo de 'au' en 'causa'. Como 'house', 'now'.",
-      words:[{w:"house",ipa:"/haʊs/"},{w:"now",ipa:"/naʊ/"},{w:"how",ipa:"/haʊ/"},{w:"out",ipa:"/aʊt/"},{w:"down",ipa:"/daʊn/"},{w:"mouth",ipa:"/maʊθ/"},{w:"count",ipa:"/kaʊnt/"},{w:"round",ipa:"/raʊnd/"},{w:"loud",ipa:"/laʊd/"},{w:"about",ipa:"/əˈbaʊt/"}],
+      words:[{w:"house",ipa:"/haʊs/"},{w:"now",ipa:"/naʊ/"},{w:"how",ipa:"/haʊ/"},{w:"out",ipa:"/aʊt/"},{w:"down",ipa:"/daʊn/"},{w:"mouth",ipa:"/maʊθ/"},{w:"count",ipa:"/kaʊnt/"},{w:"round",ipa:"/raʊnd/"},{w:"loud",ipa:"/laʊd/"},{w:"about",ipa:"/əˈbaʊt/"},{w:"around",ipa:"/əˈraʊnd/"},{w:"sound",ipa:"/saʊnd/"},{w:"cloud",ipa:"/klaʊd/"}],
       tip:"Diptongo a→u. 'How' suena como 'jau'.", contrast:"house /aʊ/ vs hat /æ/"
     },
     {
       id:"v_ɔɪ", ipa:"/ɔɪ/", name:"CHOICE", pair:"v_o",
       es:"El diptongo de 'oy' en 'hoy'. 'Boy', 'oil'.",
-      words:[{w:"boy",ipa:"/bɔɪ/"},{w:"oil",ipa:"/ɔɪl/"},{w:"toy",ipa:"/tɔɪ/"},{w:"coin",ipa:"/kɔɪn/"},{w:"voice",ipa:"/vɔɪs/"},{w:"join",ipa:"/dʒɔɪn/"},{w:"noise",ipa:"/nɔɪz/"},{w:"point",ipa:"/pɔɪnt/"},{w:"choice",ipa:"/tʃɔɪs/"},{w:"enjoy",ipa:"/ɪnˈdʒɔɪ/"}],
+      words:[{w:"boy",ipa:"/bɔɪ/"},{w:"oil",ipa:"/ɔɪl/"},{w:"toy",ipa:"/tɔɪ/"},{w:"coin",ipa:"/kɔɪn/"},{w:"voice",ipa:"/vɔɪs/"},{w:"join",ipa:"/dʒɔɪn/"},{w:"noise",ipa:"/nɔɪz/"},{w:"point",ipa:"/pɔɪnt/"},{w:"choice",ipa:"/tʃɔɪs/"},{w:"enjoy",ipa:"/ɪnˈdʒɔɪ/"},{w:"deploy",ipa:"/dɪˈplɔɪ/"},{w:"employee",ipa:"/ˌemplɔɪˈiː/"}],
       tip:"Diptongo o→i. 'Boy' suena como 'boi'.", contrast:"go /oʊ/ vs boy /ɔɪ/"
     },
     {
       id:"v_eɪ", ipa:"/eɪ/", name:"FACE", pair:"v_e",
       es:"El diptongo de 'ei' en 'rey'. Como 'day', 'make'.",
-      words:[{w:"day",ipa:"/deɪ/"},{w:"make",ipa:"/meɪk/"},{w:"face",ipa:"/feɪs/"},{w:"rain",ipa:"/reɪn/"},{w:"say",ipa:"/seɪ/"},{w:"eight",ipa:"/eɪt/"},{w:"great",ipa:"/ɡreɪt/"},{w:"take",ipa:"/teɪk/"},{w:"wait",ipa:"/weɪt/"},{w:"cake",ipa:"/keɪk/"}],
+      words:[{w:"day",ipa:"/deɪ/"},{w:"make",ipa:"/meɪk/"},{w:"face",ipa:"/feɪs/"},{w:"rain",ipa:"/reɪn/"},{w:"say",ipa:"/seɪ/"},{w:"eight",ipa:"/eɪt/"},{w:"great",ipa:"/ɡreɪt/"},{w:"take",ipa:"/teɪk/"},{w:"wait",ipa:"/weɪt/"},{w:"cake",ipa:"/keɪk/"},{w:"data",ipa:"/ˈdeɪtə/"},{w:"days",ipa:"/deɪz/"},{w:"change",ipa:"/tʃeɪndʒ/"}],
       tip:"Diptongo e→i. 'Make' suena como 'meik'.", contrast:"bed /ɛ/ vs made /eɪ/"
     },
     {
@@ -113,7 +113,7 @@ window.PRON = {
     {
       id:"v_near", ipa:"/ɪər/", name:"NEAR (i + r)", pair:"v_square",
       es:"Una 'i' corta con 'r'. Como 'aquí', 'cerca'.",
-      words:[{w:"here",ipa:"/hɪər/"},{w:"beer",ipa:"/bɪər/"},{w:"near",ipa:"/nɪər/"},{w:"dear",ipa:"/dɪər/"},{w:"hear",ipa:"/hɪər/"},{w:"fear",ipa:"/fɪər/"},{w:"year",ipa:"/jɪər/"},{w:"weird",ipa:"/wɪərd/"},{w:"clear",ipa:"/klɪər/"},{w:"idea",ipa:"/aɪˈdɪə/"}],
+      words:[{w:"here",ipa:"/hɪər/"},{w:"beer",ipa:"/bɪər/"},{w:"near",ipa:"/nɪər/"},{w:"dear",ipa:"/dɪər/"},{w:"hear",ipa:"/hɪər/"},{w:"fear",ipa:"/fɪər/"},{w:"year",ipa:"/jɪər/"},{w:"weird",ipa:"/wɪərd/"},{w:"clear",ipa:"/klɪər/"},{w:"cheer",ipa:"/tʃɪər/"},{w:"appear",ipa:"/əˈpɪər/"}],
       tip:"Diptongo con r. 'Here' suena como 'hiər'.", contrast:"here /ɪər/ vs hair /ɛər/"
     },
     {
@@ -241,7 +241,7 @@ window.PRON = {
     {
       id:"c_h", ipa:"/h/", name:"h", pair:"c_th_voiced",
       es:"La 'h' de 'hola', aspirada. Como la 'j' española pero más suave.",
-      words:[{w:"hat",ipa:"/hæt/"},{w:"happy",ipa:"/ˈhæpi/"},{w:"house",ipa:"/haʊs/"},{w:"who",ipa:"/huː/"},{w:"hour",ipa:"/ˈaʊər/"},{w:"behind",ipa:"/bɪˈhaɪnd/"},{w:"perhaps",ipa:"/pərˈhæps/"},{w:"ahead",ipa:"/əˈhed/"},{w:"hard",ipa:"/hɑːrd/"},{w:"heart",ipa:"/hɑːrt/"}],
+      words:[{w:"hat",ipa:"/hæt/"},{w:"happy",ipa:"/ˈhæpi/"},{w:"house",ipa:"/haʊs/"},{w:"who",ipa:"/huː/"},{w:"hold",ipa:"/hoʊld/"},{w:"behind",ipa:"/bɪˈhaɪnd/"},{w:"perhaps",ipa:"/pərˈhæps/"},{w:"ahead",ipa:"/əˈhed/"},{w:"hard",ipa:"/hɑːrd/"},{w:"heart",ipa:"/hɑːrt/"}],
       tip:"Más suave que la 'j' española. Cuidado: 'hour' y 'honest' tienen la 'h' MUDA.", contrast:"hat /h/ aspirada vs hour /h/ muda"
     },
     {
@@ -271,7 +271,7 @@ window.PRON = {
     {
       id:"c_y", ipa:"/j/", name:"y (consonant)", pair:"v_ju",
       es:"La 'y' al principio de palabra suena como la 'y' de 'yo'.",
-      words:[{w:"yes",ipa:"/jes/"},{w:"you",ipa:"/juː/"},{w:"year",ipa:"/jɪər/"},{w:"young",ipa:"/jʌŋ/"},{w:"yellow",ipa:"/ˈjeloʊ/"},{w:"yesterday",ipa:"/ˈjestərdeɪ/"},{w:"beyond",ipa:"/bɪˈjɑːnd/"},{w:"use",ipa:"/juːs/"},{w:"university",ipa:"/ˌjuːnɪˈvɜːrsəti/"},{w:"new",ipa:"/nuː/"}],
+      words:[{w:"yes",ipa:"/jes/"},{w:"you",ipa:"/juː/"},{w:"year",ipa:"/jɪər/"},{w:"young",ipa:"/jʌŋ/"},{w:"yellow",ipa:"/ˈjeloʊ/"},{w:"yesterday",ipa:"/ˈjestərdeɪ/"},{w:"beyond",ipa:"/bɪˈjɑːnd/"},{w:"use",ipa:"/juːs/"},{w:"university",ipa:"/ˌjuːnɪˈvɜːrsəti/"},{w:"value",ipa:"/ˈvæljuː/"}],
       tip:"'You' suena como 'yu'. Es la misma 'y' del español. Cuidado: 'new' es /nuː/ sin y en americano.", contrast:"yes /j/ (consonante) vs my /aɪ/ (diptongo, vocal)"
     },
     {
@@ -283,7 +283,7 @@ window.PRON = {
     {
       id:"c_glottal", ipa:"/ʔ/", name:"glottal stop (American)", pair:"c_t",
       es:"Cierre repentino de la garganta. Muy común en americano antes de 'n' o al final: 'button', 'kitten'.",
-      words:[{w:"button",ipa:"/ˈbʌʔn̩/"},{w:"kitten",ipa:"/ˈkɪʔn̩/"},{w:"mountain",ipa:"/ˈmaʊnʔn̩/"},{w:"cotton",ipa:"/ˈkɑːʔn̩/"},{w:"written",ipa:"/ˈrɪʔn̩/"},{w:"certain",ipa:"/ˈsɜːrʔn̩/"},{w:"city",ipa:"/ˈsɪʔi/"},{w:"internet",ipa:"/ˈɪntərnet/"}],
+      words:[{w:"button",ipa:"/ˈbʌʔn̩/"},{w:"kitten",ipa:"/ˈkɪʔn̩/"},{w:"mountain",ipa:"/ˈmaʊnʔn̩/"},{w:"cotton",ipa:"/ˈkɑːʔn̩/"},{w:"written",ipa:"/ˈrɪʔn̩/"},{w:"certain",ipa:"/ˈsɜːrʔn̩/"},{w:"city",ipa:"/ˈsɪʔi/"},{w:"curtain",ipa:"/ˈkɜːrʔn̩/"}],
       tip:"Los americanos frecuentemente glotalizan la 't' antes de 'n': 'button' = BUH-un. Es natural, no un error.", contrast:"button /bʌtn̩/ con glotal vs /bʌtən/ con t fuerte"
     }
   ],
