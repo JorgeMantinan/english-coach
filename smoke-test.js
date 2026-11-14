@@ -199,6 +199,13 @@ window.PRON.vowels.forEach(v => {
 assert(badVowels.length === 0,
        "every vowel example contains its vowel (" + badVowels.slice(0, 4).join(", ") + ")");
 
+// ---------- American English: r-coloured groups must be rhotic ----------
+const britishVowels = window.PRON.vowels.filter(v => /ɪə|ɛə/.test(v.ipa)).map(v => v.id);
+assert(britishVowels.length === 0,
+       "no British non-rhotic vowel groups left (" + britishVowels.join(", ") + ")");
+assert(window.PRON.vowels.some(v => v.id === "v_happy"), "HAPPY (final i) group exists");
+assert(window.PRON.vowels.some(v => v.id === "v_letter_r"), "LETTER (unstressed + r) group exists");
+
 // ---------- letter rules: every example follows its own rule, nothing repeated ----------
 const matchesRule = (letter, word) => {
   const L = String(letter).toLowerCase();

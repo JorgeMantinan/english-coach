@@ -29,14 +29,14 @@ window.PRON = {
     {
       id:"v_ah", ipa:"/ɑː/", name:"PALM (father)", pair:"v_ae",
       es:"La 'a' larga de 'padre', boca abierta y relajada.",
-      words:[{w:"father",ipa:"/ˈfɑːðər/"},{w:"spa",ipa:"/spɑː/"},{w:"calm",ipa:"/kɑːm/"},{w:"palm",ipa:"/pɑːm/"},{w:"drama",ipa:"/ˈdrɑːmə/"},{w:"pasta",ipa:"/ˈpɑːstə/"},{w:"plaza",ipa:"/ˈplɑːzə/"},{w:"karma",ipa:"/ˈkɑːrmə/"},{w:"grandpa",ipa:"/ˈɡrændpɑː/"},{w:"llama",ipa:"/ˈlɑːmə/"}],
-      tip:"En muchos dialectos americanos se mezcla con /ɔː/. 'Father' es el ejemplo clásico.", contrast:"cat /æ/ vs father /ɑː/"
+      words:[{w:"father",ipa:"/ˈfɑːðər/"},{w:"spa",ipa:"/spɑː/"},{w:"calm",ipa:"/kɑːm/"},{w:"palm",ipa:"/pɑːm/"},{w:"drama",ipa:"/ˈdrɑːmə/"},{w:"pasta",ipa:"/ˈpɑːstə/"},{w:"plaza",ipa:"/ˈplɑːzə/"},{w:"karma",ipa:"/ˈkɑːrmə/"},{w:"hot",ipa:"/hɑːt/"},{w:"stop",ipa:"/stɑːp/"},{w:"top",ipa:"/tɑːp/"},{w:"box",ipa:"/bɑːks/"},{w:"doctor",ipa:"/ˈdɑːktər/"},{w:"problem",ipa:"/ˈprɑːbləm/"}],
+      tip:"En EE. UU. esta 'a' es la de 'father' y se FUNDE con la de 'hot, stop, box' (father-bother merger): casi todos los americanos las dicen igual. 'Cat' sí es otra: /æ/.", contrast:"cat /æ/ vs father /ɑː/"
     },
     {
       id:"v_aw", ipa:"/ɔː/", name:"THOUGHT (aw)", pair:"v_ah",
       es:"El sonido 'aw' de 'todo' pero sin la 'd'. Como 'all', 'call'.",
-      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"thought",ipa:"/θɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"flaw",ipa:"/flɔː/"},{w:"daughter",ipa:"/ˈdɔːtər/"},{w:"talk",ipa:"/tɔːk/"},{w:"cause",ipa:"/kɔːz/"},{w:"salt",ipa:"/sɔːlt/"},{w:"author",ipa:"/ˈɔːθər/"}],
-      tip:"Muchos americanos lo mezclan con /ɑː/ (cot-caught merger). Ambos son válidos.", contrast:"cat /æ/ vs all /ɔː/"
+      words:[{w:"all",ipa:"/ɔːl/"},{w:"call",ipa:"/kɔːl/"},{w:"bought",ipa:"/bɔːt/"},{w:"thought",ipa:"/θɔːt/"},{w:"saw",ipa:"/sɔː/"},{w:"walk",ipa:"/wɔːk/"},{w:"ball",ipa:"/bɔːl/"},{w:"flaw",ipa:"/flɔː/"},{w:"daughter",ipa:"/ˈdɔːtər/"},{w:"talk",ipa:"/tɔːk/"},{w:"cause",ipa:"/kɔːz/"},{w:"salt",ipa:"/sɔːlt/"},{w:"off",ipa:"/ɔːf/"},{w:"cost",ipa:"/kɔːst/"},{w:"long",ipa:"/lɔːŋ/"},{w:"author",ipa:"/ˈɔːθər/"}],
+      tip:"En EE. UU. es la 'aw' de 'all' y con el cot-caught merger se funde con 'off, cost, long'. Muchos americanos la mezclan con /ɑː/. Ambos son válidos.", contrast:"cat /æ/ vs all /ɔː/"
     },
     {
       id:"v_o", ipa:"/oʊ/", name:"GOAT (American o)", pair:"v_oo",
@@ -111,22 +111,34 @@ window.PRON = {
       tip:"Es /j/ + /uː/. Cuidado: 'new' en americano es /nuː/ sin la y.", contrast:"blue /uː/ vs use /juː/"
     },
     {
-      id:"v_near", ipa:"/ɪər/", name:"NEAR (i + r)", pair:"v_square",
+      id:"v_near", ipa:"/ɪr/", name:"NEAR (i + r)", pair:"v_square",
       es:"Una 'i' corta con 'r'. Como 'aquí', 'cerca'.",
-      words:[{w:"here",ipa:"/hɪər/"},{w:"beer",ipa:"/bɪər/"},{w:"near",ipa:"/nɪər/"},{w:"dear",ipa:"/dɪər/"},{w:"hear",ipa:"/hɪər/"},{w:"fear",ipa:"/fɪər/"},{w:"year",ipa:"/jɪər/"},{w:"weird",ipa:"/wɪərd/"},{w:"clear",ipa:"/klɪər/"},{w:"cheer",ipa:"/tʃɪər/"},{w:"appear",ipa:"/əˈpɪər/"}],
-      tip:"Diptongo con r. 'Here' suena como 'hiər'.", contrast:"here /ɪər/ vs hair /ɛər/"
+      words:[{w:"here",ipa:"/hɪr/"},{w:"beer",ipa:"/bɪr/"},{w:"near",ipa:"/nɪr/"},{w:"dear",ipa:"/dɪr/"},{w:"hear",ipa:"/hɪr/"},{w:"fear",ipa:"/fɪr/"},{w:"year",ipa:"/jɪr/"},{w:"weird",ipa:"/wɪrd/"},{w:"clear",ipa:"/klɪr/"},{w:"cheer",ipa:"/tʃɪr/"},{w:"appear",ipa:"/əˈpɪr/"}],
+      tip:"Diptongo con r (americaNO: la r suena). 'Here' suena como 'hir'.", contrast:"here /ɪr/ vs hair /ɛr/"
     },
     {
-      id:"v_square", ipa:"/ɛər/", name:"SQUARE (e + r)", pair:"v_near",
+      id:"v_square", ipa:"/ɛr/", name:"SQUARE (e + r)", pair:"v_near",
       es:"Una 'e' con 'r'. Como 'ahí', 'aire'.",
-      words:[{w:"there",ipa:"/ðɛər/"},{w:"care",ipa:"/kɛər/"},{w:"bear",ipa:"/bɛər/"},{w:"where",ipa:"/wɛər/"},{w:"hair",ipa:"/hɛər/"},{w:"share",ipa:"/ʃɛər/"},{w:"fair",ipa:"/fɛər/"},{w:"wear",ipa:"/wɛər/"},{w:"air",ipa:"/ɛər/"},{w:"square",ipa:"/skwɛər/"}],
-      tip:"Diptongo con r. 'There' suena como 'ðɛər'.", contrast:"there /ɛər/ vs three /θriː/"
+      words:[{w:"there",ipa:"/ðɛr/"},{w:"care",ipa:"/kɛr/"},{w:"bear",ipa:"/bɛr/"},{w:"where",ipa:"/wɛr/"},{w:"hair",ipa:"/hɛr/"},{w:"share",ipa:"/ʃɛr/"},{w:"fair",ipa:"/fɛr/"},{w:"wear",ipa:"/wɛr/"},{w:"air",ipa:"/ɛr/"},{w:"square",ipa:"/skwɛr/"}],
+      tip:"Diptongo con r (americano). 'There' suena como 'ðer'.", contrast:"there /ɛr/ vs three /θriː/"
     },
     {
       id:"v_schwa", ipa:"/ə/", name:"SCHWA (the lazy sound)", pair:"v_ah",
       es:"La vocal más común del inglés. Es una 'a' neutra, relajada, sin esfuerzo.",
       words:[{w:"about",ipa:"/əˈbaʊt/"},{w:"banana",ipa:"/bəˈnænə/"},{w:"sofa",ipa:"/ˈsoʊfə/"},{w:"computer",ipa:"/kəmˈpjuːtər/"},{w:"away",ipa:"/əˈweɪ/"},{w:"support",ipa:"/səˈpɔːrt/"},{w:"the",ipa:"/ðə/"},{w:"a",ipa:"/ə/"},{w:"problem",ipa:"/ˈprɑːbləm/"},{w:"condition",ipa:"/kənˈdɪʃn̩/"}],
       tip:"Aparece en sílabas sin acento. La boca casi no se mueve. 'Banana' = bə-NAA-nə.", contrast:"pan /æ/ vs banana /ə/ (primera sílaba)"
+    },
+    {
+      id:"v_happy", ipa:"/i/", name:"HAPPY (final e)", pair:"v_i_long",
+      es:"La 'i' corta y clara de la ÚLTIMA sílaba sin acento: 'happy', 'city'. Es la misma 'i' larga pero sin alargar.",
+      words:[{w:"happy",ipa:"/ˈhæpi/"},{w:"busy",ipa:"/ˈbɪzi/"},{w:"city",ipa:"/ˈsɪti/"},{w:"party",ipa:"/ˈpɑːrti/"},{w:"easy",ipa:"/ˈiːzi/"},{w:"family",ipa:"/ˈfæməli/"},{w:"company",ipa:"/ˈkʌmpəni/"},{w:"quality",ipa:"/ˈkwɑːləti/"},{w:"hurry",ipa:"/ˈhɜːrmi/"},{w:"worry",ipa:"/ˈwɜːrmi/"}],
+      tip:"Siempre al final y sin acento. No es 'e' española: suena a 'i' clara. 'Happy' = 'japi'.", contrast:"help /ɛ/ final vs happy /i/ final"
+    },
+    {
+      id:"v_letter_r", ipa:"/ər/", name:"LETTER (unstressed + r)", pair:"v_schwa",
+      es:"La 'er' sin acento con la r americana: 'better', 'water'. Es la SCHWA con r pegada.",
+      words:[{w:"better",ipa:"/ˈbɛtər/"},{w:"water",ipa:"/ˈwɔːtər/"},{w:"teacher",ipa:"/ˈtiːtʃər/"},{w:"number",ipa:"/ˈnʌmbər/"},{w:"summer",ipa:"/ˈsʌmər/"},{w:"error",ipa:"/ˈɛrər/"},{w:"server",ipa:"/ˈsɛrvər/"},{w:"after",ipa:"/ˈæftər/"},{w:"answer",ipa:"/ˈænsər/"},{w:"dinner",ipa:"/ˈdɪnər/"}],
+      tip:"Sílaba sin acento + r americana (no vibra). 'Better' = BET-er, con la r suave al final.", contrast:"sister /ər/ vs sir /ɜːr/ (acento)"
     }
   ],
   consonants: [
@@ -139,7 +151,7 @@ window.PRON = {
     {
       id:"c_th_voiced", ipa:"/ð/", name:"th (voiced)", pair:"c_th_voiceless",
       es:"La 'th' de 'this'. Igual que la anterior pero VIBRANDO las cuerdas. Tampoco existe en español.",
-      words:[{w:"this",ipa:"/ðɪs/"},{w:"that",ipa:"/ðæt/"},{w:"the",ipa:"/ðə/"},{w:"they",ipa:"/ðeɪ/"},{w:"there",ipa:"/ðɛər/"},{w:"other",ipa:"/ˈʌðər/"},{w:"mother",ipa:"/ˈmʌðər/"},{w:"brother",ipa:"/ˈbrʌðər/"},{w:"with",ipa:"/wɪð/"},{w:"them",ipa:"/ðem/"}],
+      words:[{w:"this",ipa:"/ðɪs/"},{w:"that",ipa:"/ðæt/"},{w:"the",ipa:"/ðə/"},{w:"they",ipa:"/ðeɪ/"},{w:"there",ipa:"/ðɛr/"},{w:"other",ipa:"/ˈʌðər/"},{w:"mother",ipa:"/ˈmʌðər/"},{w:"brother",ipa:"/ˈbrʌðər/"},{w:"with",ipa:"/wɪð/"},{w:"them",ipa:"/ðem/"}],
       tip:"Pon los dientes en posición y haz vibrar la garganta. 'The' = ðə. Es de las más difíciles.", contrast:"think /θ/ (sin voz) vs this /ð/ (con voz)"
     },
     {
@@ -271,7 +283,7 @@ window.PRON = {
     {
       id:"c_y", ipa:"/j/", name:"y (consonant)", pair:"v_ju",
       es:"La 'y' al principio de palabra suena como la 'y' de 'yo'.",
-      words:[{w:"yes",ipa:"/jes/"},{w:"you",ipa:"/juː/"},{w:"year",ipa:"/jɪər/"},{w:"young",ipa:"/jʌŋ/"},{w:"yellow",ipa:"/ˈjeloʊ/"},{w:"yesterday",ipa:"/ˈjestərdeɪ/"},{w:"beyond",ipa:"/bɪˈjɑːnd/"},{w:"use",ipa:"/juːs/"},{w:"university",ipa:"/ˌjuːnɪˈvɜːrsəti/"},{w:"value",ipa:"/ˈvæljuː/"}],
+      words:[{w:"yes",ipa:"/jes/"},{w:"you",ipa:"/juː/"},{w:"year",ipa:"/jɪr/"},{w:"young",ipa:"/jʌŋ/"},{w:"yellow",ipa:"/ˈjeloʊ/"},{w:"yesterday",ipa:"/ˈjestərdeɪ/"},{w:"beyond",ipa:"/bɪˈjɑːnd/"},{w:"use",ipa:"/juːs/"},{w:"university",ipa:"/ˌjuːnɪˈvɜːrsəti/"},{w:"value",ipa:"/ˈvæljuː/"}],
       tip:"'You' suena como 'yu'. Es la misma 'y' del español. Cuidado: 'new' es /nuː/ sin y en americano.", contrast:"yes /j/ (consonante) vs my /aɪ/ (diptongo, vocal)"
     },
     {
@@ -305,7 +317,7 @@ window.PRON = {
     { id:"mp15", a:"sing", b:"sink", focus:"/ŋ/ vs /k/", es:"sing=cantar, sink=hundir.", tip:"'sing' nasal con lengua atrás, NO 'sing-g'. 'sink' con k fuerte." },
     { id:"mp16", a:"thin", b:"tin", focus:"/θ/ vs /t/", es:"thin=delgado, tin=lata.", tip:"Otro th vs t. Lengua entre dientes vs no." },
     { id:"mp17", a:"price", b:"prize", focus:"/s/ vs /z/", es:"price=precio, prize=premio.", tip:"'price' final s sin voz. 'prize' final z con la garganta vibrando." },
-    { id:"mp18", a:"bear", b:"beer", focus:"/ɛər/ vs /ɪər/", es:"bear=oso/soportar, beer=cerveza.", tip:"'bear' vocal más abierta, 'beer' más cerrada." },
+    { id:"mp18", a:"bear", b:"beer", focus:"/ɛr/ vs /ɪr/", es:"bear=oso/soportar, beer=cerveza.", tip:"'bear' vocal más abierta, 'beer' más cerrada." },
     { id:"mp19", a:"pool", b:"pull", focus:"/uː/ vs /ʊ/", es:"pool=piscina, pull=tirar.", tip:"Otro par u larga vs corta." },
     { id:"mp20", a:"mat", b:"met", focus:"/æ/ vs /ɛ/", es:"mat=alfombra, met=encontró.", tip:"A vs E, boca abierta vs media." },
     { id:"mp21", a:"time", b:"team", focus:"/aɪ/ vs /iː/", es:"time=tiempo/tiempo, team=equipo.", tip:"'time' diptongo ai, 'team' i larga." },
