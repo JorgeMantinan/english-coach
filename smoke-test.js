@@ -120,6 +120,15 @@ Storage.recordAnswer("test1", false);
 Storage.recordAnswer("test1", false);
 assert(Storage.weakItems(5).includes("test1"), "weak items include failing id");
 
+// ---------- study time counter ----------
+Storage.addStudyTime(90);
+assert(Math.abs(Storage.studySeconds() - 90) < 0.01, "study time accumulates: " + Storage.studySeconds());
+assert(Storage.formatStudyTime(3725) === "1 h 2 min", "study time format: " + Storage.formatStudyTime(3725));
+assert(Storage.formatStudyTime(2700) === "45 min", "study time under an hour: " + Storage.formatStudyTime(2700));
+assert(Storage.formatStudyTime(3725, { short: true }) === "1h 2m", "short study time format: " + Storage.formatStudyTime(3725, { short: true }));
+Storage.addStudyTime(-50); // negative time must be ignored
+assert(Math.abs(Storage.studySeconds() - 90) < 0.01, "negative study time is ignored");
+
 // ---------- translation helper ----------
 load("translate.js");
 assert(window.Translate.detect("Let's wrap up this meeting in five minutes.") === "en", "detect english");
@@ -291,6 +300,12 @@ assert(/body\.no-scroll, body\.no-scroll-modal \{ overflow: hidden; \}/.test(css
   assert(!calls.some(c => c.indexOf("touch base") !== -1), "the quoted term was never sent to the translator");
   const plain = await window.Translate.translateKeepingQuotes("Complete the sentence", { from: "en", to: "es" });
   assert(plain === "TR:Complete the sentence", "unquoted prompts translate as a whole");
+
+  // ---------- glossary keys ignore a trailing period (regression) ----------
+  assert(window.Translate.lookupGlossary("Standup starts at nine thirty every morning.") ===
+         "La reunión diaria empieza a las nueve y media.",
+         "glossary matches a phrase that ends with a period: " +
+         window.Translate.lookupGlossary("Standup starts at nine thirty every morning."));
 
   // ---------- curated glossary: known terms never go to machine translation ----------
   assert(window.Translate.lookupGlossary("hand down") === "transmitir (legado, normas)",

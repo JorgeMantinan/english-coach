@@ -12,7 +12,8 @@ window.Storage = (function () {
     itemStats: {},
     // study days for the heatmap: ["YYYY-MM-DD", ...]
     studyDates: [],
-    dailyLessonDoneDate: null // "YYYY-MM-DD" — one per day
+    dailyLessonDoneDate: null, // "YYYY-MM-DD" — one per day
+    studySeconds: 0 // total time spent with a lesson open
   };
 
   function load() {
@@ -110,9 +111,65 @@ window.Storage = (function () {
     return data.studyDates || [];
   }
 
+  // ---------- study time ----------
+  // Ticks only while a lesson is open AND the tab is visible, so a forgotten
+  // background tab never inflates the counter.
+  let tickTimer = null;
+  let tickStart = 0;
+
+  function addStudyTime(seconds) {
+    const s = Number(seconds);
+    if (!isFinite(s) || s <= 0) return;
+    const data = load();
+    data.studySeconds = Math.max(0, (data.studySeconds || 0) + s);
+    save(data);
+  }
+
+  function studySeconds() { return Number(load().studySeconds) || 0; }
+
+  function formatStudyTime(sec, opts) {
+    const short = opts && opts.short;
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (short) return h > 0 ? h + "h " + m + "m" : m + "m";
+    if (h > 0) return h + " h " + m + " min";
+    if (m > 0) return m + " min";
+    return s + " s";
+  }
+
+  function startStudyTimer(intervalMs) {
+    stopStudyTimer();
+    const step = intervalMs || 15000;
+    tickStart = Date.now();
+    tickTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        tickStart = Date.now(); // background time does not count
+        return;
+      }
+      const delta = (Date.now() - tickStart) / 1000;
+      tickStart = Date.now();
+      if (delta >= 0.5) addStudyTime(delta);
+    }, step);
+  }
+
+  function stopStudyTimer() {
+    if (!tickTimer) return;
+    clearInterval(tickTimer);
+    tickTimer = null;
+    const delta = (Date.now() - tickStart) / 1000;
+    tickStart = 0;
+    const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+    if (!hidden && delta >= 0.5) addStudyTime(delta);
+  }
+
   function reset() {
     save({ ...defaults });
   }
 
-  return { load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems, getStudyDates, reset, today };
+  return {
+    load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems,
+    getStudyDates, reset, today,
+    addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer
+  };
 })();

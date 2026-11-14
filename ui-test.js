@@ -274,6 +274,11 @@ async function main() {
   click($("#btn-report"));
   ok(!!$(".report-overlay"), "report dialog opens");
   ok(document.body.classList.contains("no-scroll-modal"), "background locked behind the dialog");
+  ok(!!$(".report-ctx-wrap"), "the context is always visible, not collapsed");
+  const modalKids = Array.from($(".report-modal").children).map(e => e.className.split(" ")[0]);
+  ok(modalKids.indexOf("report-ctx-wrap") !== -1 &&
+     modalKids.indexOf("report-ctx-wrap") < modalKids.indexOf("report-note"),
+     "the context is shown above the note field: " + modalKids.join(" > "));
   const repCtx = ($(".report-ctx") || {}).textContent || "";
   ok(/Enunciado:/.test(repCtx), "context captures the statement");
   ok(/Opción:/.test(repCtx), "context captures the options");
@@ -326,6 +331,22 @@ async function main() {
   }
   click($("#btn-close-session"));
   ok($("#session-overlay").classList.contains("hidden"), "sounds session closed");
+
+  // ---- meeting dialogues: every line can be translated ----
+  click($('.nav-btn[data-view="lessons"]'));
+  click($('.module-card[data-mod="meetings"]'));
+  const dlgLines = $$("#session-body .dialogue-line");
+  ok(dlgLines.length > 0, "meeting dialogue renders lines: " + dlgLines.length);
+  const dlgTr = $$("#session-body .dialogue-line .btn-tr");
+  ok(dlgTr.length === dlgLines.length, `every dialogue line has 🌐 (${dlgTr.length}/${dlgLines.length})`);
+  if (dlgTr[0]) {
+    click(dlgTr[0]);
+    await new Promise(r => setTimeout(r, 20));
+    ok(!!$("#session-body .tr-out"), "a dialogue line translates on its own");
+    click(dlgTr[0]);
+  }
+  click($("#btn-close-session"));
+  ok($("#session-overlay").classList.contains("hidden"), "dialogue session closed");
 
   // ---- fill-in-the-blank question ----
   click($('.nav-btn[data-view="practice"]'));
@@ -383,11 +404,16 @@ async function main() {
   ok(!!$(".result-screen"), "tech session reaches the result screen");
   if ($(".result-screen")) click($("#btn-done"));
 
-  // ---- reports card in Stats ----
+  // ---- study time counter + reports card in Stats ----
+  dom.window.Storage.addStudyTime(65);
   click($('.nav-btn[data-view="stats"]'));
   ok(!!$("#rep-dl"), "stats has the reports card");
   ok(($("#rep-count") || {}).textContent === String(dom.window.Reports.count()),
      "stats shows the saved report count: " + (($("#rep-count") || {}).textContent));
+  const statsText = $("#app-main").textContent;
+  ok(/Study time/.test(statsText), "stats shows the study time counter");
+  ok(/⏱\s*\d+m/.test(statsText),
+     "study time is formatted as minutes (" + (statsText.match(/⏱[^A-Za-z]{0,4}\d+m/) || ["?"])[0] + ")");
 
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));

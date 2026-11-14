@@ -61,6 +61,7 @@
           : "A short mixed session: phrasal verbs, connectors, tech vocab, listening & matching."}</p>
         <button class="btn-start">${done ? "Practice extra" : "Start lesson"}</button>
         ${data.streak > 0 ? `<div style="margin-top:12px;font-weight:700;opacity:.9">🔥 ${data.streak}-day streak — keep it up!</div>` : ""}
+        ${Storage.studySeconds() > 0 ? `<div style="margin-top:8px;font-weight:700;opacity:.9">⏱ ${Storage.formatStudyTime(Storage.studySeconds())} studying</div>` : ""}
       </div>
       <div class="card" id="potd-card" style="border-color:var(--gold);cursor:default">
         <div style="font-weight:800;margin-bottom:8px;color:var(--orange)">✨ Phrase of the day</div>
@@ -879,6 +880,7 @@
         <div class="stat-card"><div class="stat-value">${data.practicedCount || 0}</div><div class="stat-label">Practice sessions</div></div>
         <div class="stat-card"><div class="stat-value">${totalAnswers}</div><div class="stat-label">Total answers</div></div>
         <div class="stat-card"><div class="stat-value">${acc}%</div><div class="stat-label">Accuracy</div></div>
+        <div class="stat-card"><div class="stat-value" style="font-size:24px">⏱ ${Storage.formatStudyTime(Storage.studySeconds(), { short: true })}</div><div class="stat-label">Study time</div></div>
       </div>
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">📅 Study activity</div>
@@ -1040,6 +1042,7 @@
     };
     overlay.classList.remove("hidden");
     document.body.classList.add("no-scroll"); // the page behind must not move
+    Storage.startStudyTimer(); // count the time spent on this lesson
     updatePrevBtn();
     if (isExam && session.exam) {
       startExamTimer(session.exam.minutes);
@@ -1379,6 +1382,7 @@
     progressFill.style.width = "100%";
     if (session) session.finished = true;
     if (btnPrev) btnPrev.classList.add("hidden");
+    Storage.stopStudyTimer(); // the result screen is not study time
     const bonus = session.correct === session.questions.length ? 15 : 0;
     const earned = session.xp + bonus;
     const wasStreakBefore = Storage.load().streak;
@@ -1500,6 +1504,7 @@
     clearInterval(examTimer);
     overlay.classList.add("hidden");
     document.body.classList.remove("no-scroll");
+    Storage.stopStudyTimer();
     session = null;
     updatePrevBtn();
     refreshHeader();

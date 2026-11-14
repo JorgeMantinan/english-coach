@@ -1,6 +1,6 @@
 // Listening phrases (American tech/workplace English). Used with speechSynthesis.
 window.LISTENING = [
-  { id:"ls01", text:"Let's sync up tomorrow morning to go over the design.", topic:"meetings", es:"Sincronicémonos mañana por la mañana para revisar el diseño.", ce:"B1" },
+  { id:"ls01", text:"Let's sync up tomorrow morning to go over the design.", topic:"meetings", es:"Nos reunimos mañana por la mañana para repasar el diseño.", ce:"B1" },
   { id:"ls02", text:"Can you walk me through the deployment process?", topic:"work", es:"¿Puedes explicarme el proceso de despliegue?", ce:"B1" },
   { id:"ls03", text:"I'll follow up with the client after the meeting.", topic:"work", es:"Haré seguimiento con el cliente después de la reunión.", ce:"B1" },
   { id:"ls04", text:"The tests are failing on the main branch.", topic:"dev", es:"Los tests están fallando en la rama principal.", ce:"B1" },

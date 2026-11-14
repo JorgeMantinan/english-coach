@@ -728,13 +728,22 @@ body.dark .hm-off { background: #2a2a3a; }
 .report-note.error { border-color: var(--red); }
 .report-details { margin-top: 12px; font-size: 13px; color: var(--gray-text); }
 .report-details summary { cursor: pointer; font-weight: 800; color: var(--text); }
+.report-ctx-wrap { margin-bottom: 12px; }
+.report-ctx-label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--gray-text); margin-bottom: 6px;
+}
 .report-ctx {
-  margin-top: 8px; padding: 10px; border-radius: 10px;
+  margin: 0; padding: 10px; border-radius: 10px;
   background: var(--gray-bg); border: 1px solid var(--gray-border);
   white-space: pre-wrap; word-break: break-word;
-  font-size: 12px; line-height: 1.55; max-height: 28vh; overflow-y: auto;
+  font-size: 12px; line-height: 1.55; max-height: 30vh; overflow-y: auto;
 }
-.report-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.report-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+  position: sticky; bottom: -18px;
+  background: var(--card-bg); padding-top: 10px;
+}
 .report-btn {
   border: 2px solid var(--gray-border); background: var(--card-bg);
   border-radius: 12px; padding: 11px 14px; cursor: pointer;

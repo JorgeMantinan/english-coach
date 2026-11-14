@@ -178,11 +178,11 @@ window.Reports = (function () {
         <div class="report-chips">
           ${CATEGORIES.map(c => `<button class="report-chip ${c.id === category ? "active" : ""}" data-cat="${c.id}">${c.label}</button>`).join("")}
         </div>
-        <textarea class="report-note" rows="3" placeholder="¿Qué ocurre? (opcional si ya has elegido una categoría)"></textarea>
-        <details class="report-details" ${opts.showCtx === false ? "" : "open"}>
-          <summary>Contexto automático que se enviará</summary>
+        <div class="report-ctx-wrap">
+          <div class="report-ctx-label">Lo que vas a reportar</div>
           <pre class="report-ctx"></pre>
-        </details>
+        </div>
+        <textarea class="report-note" rows="3" placeholder="¿Qué ocurre? (opcional si ya has elegido una categoría)"></textarea>
         <div class="report-actions">
           <button class="report-btn ghost" data-act="cancel">Cancelar</button>
           <button class="report-btn" data-act="save">Guardar</button>

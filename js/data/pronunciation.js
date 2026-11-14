@@ -59,8 +59,8 @@ window.PRON = {
     {
       id:"v_uh", ipa:"/ʌ/", name:"STRUT (short U)", pair:"v_u_long",
       es:"Suena como la 'o' de 'pero' o la 'a' de 'casa' (corta y relajada). NO es la 'u' española.",
-      words:[{w:"but",ipa:"/bʌt/"},{w:"cup",ipa:"/kʌp/"},{w:"sun",ipa:"/sʌn/"},{w:"love",ipa:"/lʌv/"},{w:"cut",ipa:"/kʌt/"},{w:"gut",ipa:"/ɡʌt/"},{w:"nut",ipa:"/nʌt/"},{w:"much",ipa:"/mʌtʃ/"},{w:"done",ipa:"/dʌn/"},{w:"jump",ipa:"/dʒʌmp/"}],
-      tip:"Los hispanohablantes la confunden con /uː/. 'But' suena más cerca de 'bot' corta.", contrast:"blue /uː/ vs but /ʌ/"
+      words:[{w:"but",ipa:"/bʌt/"},{w:"cup",ipa:"/kʌp/"},{w:"sun",ipa:"/sʌn/"},{w:"love",ipa:"/lʌv/"},{w:"cut",ipa:"/kʌt/"},{w:"gut",ipa:"/ɡʌt/"},{w:"nut",ipa:"/nʌt/"},{w:"much",ipa:"/mʌtʃ/"},{w:"does",ipa:"/dʌz/"},{w:"done",ipa:"/dʌn/"},{w:"jump",ipa:"/dʒʌmp/"}],
+      tip:"Los hispanohablantes la confunden con /uː/. 'But' suena más cerca de 'bot' corta. 'Does' = /dʌz/: rima con 'buzz', la 's' final es Z sonora y el sonido es el mismo en británico y americano — no es 'dis' ni 'das'.", contrast:"blue /uː/ vs but /ʌ/"
     },
     {
       id:"v_ah_r", ipa:"/ɑːr/", name:"START (a + r)", pair:"v_er",

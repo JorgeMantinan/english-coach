@@ -147,6 +147,16 @@ window.Games = (function () {
     return opts;
   }
 
+  // Every dialogue line can be translated on its own — the panel drops under
+  // that line, so you can read several lines at once.
+  function attachDialogueTranslate(lineEl, text) {
+    if (!lineEl || !text) return;
+    if (!window.Translate || typeof window.Translate.button !== "function") return;
+    const b = window.Translate.button(text, { from: "en", to: "es" });
+    b._trAnchor = lineEl;
+    lineEl.appendChild(b);
+  }
+
   // Attach a 🌐 button to an element (translates what that element shows).
   // opts: { from, to } forces the direction, opts.onlyEnglish skips Spanish text,
   // opts.preserveQuotes leaves “quoted terms” untouched (prompts).
@@ -1219,6 +1229,7 @@ window.Games = (function () {
           <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}" title="Listen">🔊</button>
         `;
         box.appendChild(div);
+        attachDialogueTranslate(div, line.text);
       });
       box.querySelectorAll(".btn-play-line").forEach(b => {
         b.addEventListener("click", () => Speech.speak(b.dataset.say));
@@ -1300,6 +1311,7 @@ window.Games = (function () {
             <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}">🔊</button>
           `;
           dbox.appendChild(div);
+          attachDialogueTranslate(div, line.text);
         });
         bodyEl.appendChild(dbox);
         dbox.querySelectorAll(".btn-play-line").forEach(b => {

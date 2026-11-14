@@ -96,12 +96,20 @@ window.Translate = (function () {
   // Single words are exactly where MT picks the wrong sense ("hand down" →
   // "dictar" while the data already says "transmitir (legado, normas)").
   let glossaryCache = null;
+  // keys are normalized the same way on both sides (a trailing "." must not
+  // make "Standup starts at nine thirty every morning." miss its own entry)
+  function glossKey(s) {
+    return String(s || "").toLowerCase().trim()
+      .replace(/^[“"'«»(\[]+/, "")
+      .replace(/[”"'«»)\].!?…]+$/, "")
+      .replace(/\s+/g, " ");
+  }
   function buildGlossary() {
     const g = {};
     const add = (en, es) => {
       if (!en || !es) return;
-      const k = String(en).toLowerCase().trim();
-      if (!k || k.length > 90) return;
+      const k = glossKey(en);
+      if (!k || k.length > 120) return;
       if (!g[k]) g[k] = String(es).trim();
     };
     try {
@@ -123,10 +131,7 @@ window.Translate = (function () {
 
   function lookupGlossary(text) {
     if (!glossaryCache) glossaryCache = buildGlossary();
-    const k = String(text || "").toLowerCase().trim()
-      .replace(/^[“"'«»(\[]+/, "")
-      .replace(/[”"'«»)\].!?…]+$/, "")
-      .replace(/\s+/g, " ");
+    const k = glossKey(text);
     return k ? (glossaryCache[k] || "") : "";
   }
 
