@@ -139,6 +139,12 @@ window.PRON = {
       es:"La 'er' sin acento con la r americana: 'better', 'water'. Es la SCHWA con r pegada.",
       words:[{w:"better",ipa:"/ˈbɛtər/"},{w:"water",ipa:"/ˈwɔːtər/"},{w:"teacher",ipa:"/ˈtiːtʃər/"},{w:"number",ipa:"/ˈnʌmbər/"},{w:"summer",ipa:"/ˈsʌmər/"},{w:"error",ipa:"/ˈɛrər/"},{w:"server",ipa:"/ˈsɛrvər/"},{w:"after",ipa:"/ˈæftər/"},{w:"answer",ipa:"/ˈænsər/"},{w:"dinner",ipa:"/ˈdɪnər/"}],
       tip:"Sílaba sin acento + r americana (no vibra). 'Better' = BET-er, con la r suave al final.", contrast:"sister /ər/ vs sir /ɜːr/ (acento)"
+    },
+    {
+      id:"v_cure", ipa:"/ʊr/", name:"CURE (u + r)", pair:"v_u_short",
+      es:"Una 'u' corta con 'r'. Como en 'pobre' y 'durante'.",
+      words:[{w:"poor",ipa:"/pʊr/"},{w:"sure",ipa:"/ʃʊr/"},{w:"tour",ipa:"/tʊr/"},{w:"cure",ipa:"/kjʊr/"},{w:"pure",ipa:"/pjʊr/"},{w:"during",ipa:"/ˈdʊrɪŋ/"},{w:"ensure",ipa:"/ɪnˈʃʊr/"},{w:"obscure",ipa:"/əbˈskjʊr/"},{w:"lure",ipa:"/lʊr/"},{w:"endure",ipa:"/ɪnˈdjʊr/"}],
+      tip:"Suena a 'u' + r, como 'pobre' con la r inglesa. Ojo: muchos americanos la funden con NORTH (poor = /pɔːr/); las dos son válidas.", contrast:"poor /ʊr/ vs pour /ɔːr/"
     }
   ],
   consonants: [

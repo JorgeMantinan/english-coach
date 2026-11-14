@@ -205,6 +205,13 @@ assert(britishVowels.length === 0,
        "no British non-rhotic vowel groups left (" + britishVowels.join(", ") + ")");
 assert(window.PRON.vowels.some(v => v.id === "v_happy"), "HAPPY (final i) group exists");
 assert(window.PRON.vowels.some(v => v.id === "v_letter_r"), "LETTER (unstressed + r) group exists");
+assert(window.PRON.vowels.some(v => v.id === "v_cure"), "CURE (u + r) group exists");
+
+// ---------- Numbers & Dates: one American spoken form per entry ----------
+// ("nine thirty / half past nine" used to become a single multiple-choice option)
+const dualSpoken = window.NUMBERS_DATES.filter(x => String(x.spoken).indexOf(" / ") !== -1).map(x => x.id);
+assert(dualSpoken.length === 0,
+       "every number and time has a single spoken form (" + dualSpoken.join(", ") + ")");
 
 // ---------- letter rules: every example follows its own rule, nothing repeated ----------
 const matchesRule = (letter, word) => {

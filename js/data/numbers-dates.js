@@ -18,11 +18,11 @@ window.NUMBERS_DATES = [
   { id:"nd15", kind:"number", written:"2/3", spoken:"two thirds", es:"dos tercios", trap:"'Two thirds' (plural)", ce:"B1" },
   // Times
   { id:"nd16", kind:"time", written:"9:00", spoken:"nine o'clock", es:"nueve en punto", trap:"'O'clock' solo para horas en punto", ce:"A1" },
-  { id:"nd17", kind:"time", written:"9:15", spoken:"nine fifteen / quarter past nine", es:"nueve y cuarto", trap:"Ambas formas valen. 'Quarter past' es más británico.", ce:"A2" },
-  { id:"nd18", kind:"time", written:"9:30", spoken:"nine thirty / half past nine", es:"nueve y media", trap:"'Half past' o 'nine thirty'", ce:"A2" },
-  { id:"nd19", kind:"time", written:"9:45", spoken:"nine forty-five / quarter to ten", es:"menos cuarto de diez", trap:"En EE.UU. es más común 'nine forty-five' que 'quarter to ten'", ce:"A2" },
-  { id:"nd20", kind:"time", written:"2:00 PM", spoken:"two in the afternoon / two PM", es:"las dos de la tarde", trap:"'Two PM' es lo más común en EE.UU.", ce:"A2" },
-  { id:"nd21", kind:"time", written:"8:00 AM", spoken:"eight in the morning / eight AM", es:"las ocho de la mañana", trap:"'Eight AM' o 'eight in the morning'", ce:"A2" },
+  { id:"nd17", kind:"time", written:"9:15", spoken:"nine fifteen", es:"nueve y cuarto", trap:"Los americanos dicen 'nine fifteen'. 'Quarter past nine' es británico.", ce:"A2" },
+  { id:"nd18", kind:"time", written:"9:30", spoken:"nine thirty", es:"nueve y media", trap:"Los americanos dicen 'nine thirty'. 'Half past nine' es británico.", ce:"A2" },
+  { id:"nd19", kind:"time", written:"9:45", spoken:"nine forty-five", es:"menos cuarto de diez", trap:"Los americanos dicen 'nine forty-five'. 'Quarter to ten' es británico.", ce:"A2" },
+  { id:"nd20", kind:"time", written:"2:00 PM", spoken:"two PM", es:"las dos de la tarde", trap:"'Two PM' es lo más común en EE.UU.; también se dice 'two in the afternoon'.", ce:"A2" },
+  { id:"nd21", kind:"time", written:"8:00 AM", spoken:"eight AM", es:"las ocho de la mañana", trap:"'Eight AM' es lo más común; también 'eight in the morning'.", ce:"A2" },
   { id:"nd22", kind:"time", written:"6:30 PM", spoken:"six thirty in the evening", es:"las seis y media de la tarde", trap:"'In the evening' para la noche", ce:"A2" },
   // Dates
   { id:"nd23", kind:"date", written:"March 15", spoken:"March fifteenth", es:"quince de marzo", trap:"Se dice 'fifteenth', no 'fifteen'. Días ordinales: first, second, third, fourth... th", ce:"A2" },
@@ -32,6 +32,6 @@ window.NUMBERS_DATES = [
   { id:"nd27", kind:"date", written:"1995", spoken:"nineteen ninety-five", es:"mil novecientos noventa y cinco", trap:"'Nineteen ninety-five'", ce:"B1" },
   { id:"nd28", kind:"date", written:"May 3, 2025", spoken:"May third, twenty twenty-five", es:"tres de mayo de dos mil veinticinco", trap:"Formato EE.UU.: mes-día-año", ce:"B1" },
   // Phone numbers / addresses
-  { id:"nd29", kind:"other", written:"555-0199", spoken:"five five five, oh one ninety-nine", es:"cinco cinco cinco, cero uno noventa y nueve", trap:"El 0 se dice 'oh' en teléfonos. Los grupos se leen dígito a dígito.", ce:"B1" },
+  { id:"nd29", kind:"other", written:"555-0199", spoken:"five five five, oh one nine nine", es:"cinco cinco cinco, cero uno noventa y nueve", trap:"El 0 se dice 'oh' en teléfonos. Los grupos se leen dígito a dígito.", ce:"B1" },
   { id:"nd30", kind:"other", written:"$19.99", spoken:"nineteen ninety-nine", es:"diecinueve noventa y nueve", trap:"Los precios se dicen como números: 'nineteen ninety-nine', no 'nineteen point nine nine'", ce:"B1" }
 ];
