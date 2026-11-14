@@ -108,13 +108,21 @@ window.Pron = (function () {
     };
   }
 
+  // Some rules carry variant example arrays ("-ed" has one per sound, "oo" has
+  // long and short): every variant belongs to the rule, so show them all.
+  const RULE_KEYS = ["examples", "examples_long", "examples_short", "examples_cute",
+                     "examples_blue", "examples_t", "examples_d", "examples_id",
+                     "examples_au", "examples_ow"];
+  function ruleExamples(r) {
+    const out = [];
+    RULE_KEYS.forEach(k => (r[k] || []).forEach(w => out.push(w)));
+    return out;
+  }
+
   // 5. Letter rule: how does this letter sound in this context
   function qLetterRule() {
     const r = pick(D().letterRules, 1)[0];
-    // some rules have variant example arrays (examples_long, examples_t, etc.)
-    const ex = r.examples || r.examples_long || r.examples_short || r.examples_cute ||
-               r.examples_blue || r.examples_t || r.examples_d || r.examples_id ||
-               r.examples_au || r.examples_ow || ["example"];
+    const ex = ruleExamples(r);
     const distractorRules = pick(D().letterRules.filter(x => x.id !== r.id && (x.examples || x.examples_long)), 3);
     return {
       type: "mc",
@@ -371,5 +379,5 @@ window.Pron = (function () {
     return soundChartHTML();
   }
 
-  return { buildPronunciation, qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne, qLetterRule, qSpellingFromSound, qSpanishForEnglish, qConsonantTrap, qMinimalPairMeaning, qVowelForWord, soundChartHTML, soundCardHTML, vowelReferenceHTML, wordText, wordIpa, shuffle, pick };
+  return { buildPronunciation, qVowelMap, qSoundInWord, qMinimalPairListen, qOddOne, qLetterRule, qSpellingFromSound, qSpanishForEnglish, qConsonantTrap, qMinimalPairMeaning, qVowelForWord, soundChartHTML, soundCardHTML, vowelReferenceHTML, wordText, wordIpa, shuffle, pick, ruleExamples };
 })();

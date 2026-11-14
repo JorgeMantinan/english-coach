@@ -197,6 +197,55 @@ window.PRON.vowels.forEach(v => {
 assert(badVowels.length === 0,
        "every vowel example contains its vowel (" + badVowels.slice(0, 4).join(", ") + ")");
 
+// ---------- letter rules: every example follows its own rule, nothing repeated ----------
+const matchesRule = (letter, word) => {
+  const L = String(letter).toLowerCase();
+  const w = String(word).toLowerCase();
+  if (L.indexOf("_") !== -1) {
+    const i = w.indexOf(L.charAt(0));
+    return i !== -1 && w.charAt(i + 1) !== undefined && w.charAt(i + 2) === L.charAt(2);
+  }
+  if (L.indexOf("/") !== -1) return L.split("/").some(v => w.indexOf(v) !== -1);
+  if (L.charAt(0) === "-") return w.endsWith(L.slice(1));
+  return w.indexOf(L) !== -1;
+};
+const RULE_KEYS = ["examples", "examples_long", "examples_short", "examples_cute", "examples_blue",
+                   "examples_t", "examples_d", "examples_id", "examples_au", "examples_ow"];
+const ruleIssues = [];
+window.PRON.letterRules.forEach(r => {
+  const seen = new Set();
+  RULE_KEYS.forEach(k => (r[k] || []).forEach(w => {
+    if (!matchesRule(r.letter, w)) ruleIssues.push(`${r.id}: "${w}" no encaja en "${r.letter}"`);
+    const lk = String(w).toLowerCase();
+    if (seen.has(lk)) ruleIssues.push(`${r.id}: "${w}" duplicado`);
+    seen.add(lk);
+  }));
+});
+assert(ruleIssues.length === 0,
+       "letter rule examples follow their rule (" + ruleIssues.slice(0, 4).join(" | ") + ")");
+
+// ---------- -ed: one word belongs to exactly one sound ----------
+const edRule = window.PRON.letterRules.find(r => r.id === "lr_ed");
+if (edRule) {
+  const d = (edRule.examples_d || []).map(w => String(w).toLowerCase());
+  const idw = (edRule.examples_id || []).map(w => String(w).toLowerCase());
+  const both = d.filter(w => idw.indexOf(w) !== -1);
+  assert(both.length === 0, "-ed words are not shared between sounds (" + both.join(", ") + ")");
+}
+
+// ---------- minimal pairs ----------
+const pairIssues = [];
+const pairSeen = new Set();
+window.PRON.minimalPairs.forEach(p => {
+  if (!p.a || !p.b || String(p.a) === String(p.b)) pairIssues.push(`${p.id}: par inválido`);
+  if (!/^\/.+\/ vs \/.+\/$/.test(String(p.focus || ""))) pairIssues.push(`${p.id}: focus "${p.focus}"`);
+  const k = [String(p.a), String(p.b)].sort().join("/");
+  if (pairSeen.has(k)) pairIssues.push(`${p.id}: par repetido`);
+  pairSeen.add(k);
+});
+assert(pairIssues.length === 0,
+       "minimal pairs are well formed (" + pairIssues.slice(0, 4).join(" | ") + ")");
+
 // ---------- option labels get spoken ----------
 assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips IPA");
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");

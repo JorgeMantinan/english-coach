@@ -605,9 +605,7 @@
         <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">Position rules: the same letter sounds different depending on where it is. Tap 🔊 to hear every example.</p>
         <ul class="weak-list">
           ${(window.PRON.letterRules || []).map(r => {
-            const ex = r.examples || r.examples_long || r.examples_short || r.examples_cute ||
-                       r.examples_blue || r.examples_t || r.examples_d || r.examples_id ||
-                       r.examples_au || r.examples_ow || ["example"];
+            const ex = (window.Pron && window.Pron.ruleExamples) ? window.Pron.ruleExamples(r) : ["example"];
             return `
             <li style="flex-direction:column;align-items:flex-start;gap:4px">
               <span><b>${r.letter}</b> ${r.when} → <b>${r.sound}</b> · ${r.es}</span>
