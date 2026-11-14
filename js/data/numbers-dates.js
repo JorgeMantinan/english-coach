@@ -32,6 +32,6 @@ window.NUMBERS_DATES = [
   { id:"nd27", kind:"date", written:"1995", spoken:"nineteen ninety-five", es:"mil novecientos noventa y cinco", trap:"'Nineteen ninety-five'", ce:"B1" },
   { id:"nd28", kind:"date", written:"May 3, 2025", spoken:"May third, twenty twenty-five", es:"tres de mayo de dos mil veinticinco", trap:"Formato EE.UU.: mes-día-año", ce:"B1" },
   // Phone numbers / addresses
-  { id:"nd29", kind:"other", written:"555-0199", spoken:"five five five, oh one nine nine", es:"cinco cinco cinco, cero uno noventa y nueve", trap:"El 0 se dice 'oh' en teléfonos. Los grupos se leen dígito a dígito.", ce:"B1" },
+  { id:"nd29", kind:"other", written:"555-0199", spoken:"five five five, zero one nine nine", es:"cinco cinco cinco, cero uno nueve nueve", trap:"Los grupos se leen dígito a dígito. El 0 se dice 'zero'; en teléfonos y habitaciones es muy común 'oh' (five five five-oh-one-nine-nine). 'O' de o'clock viene de 'of the clock', no de cero.", ce:"B1" },
   { id:"nd30", kind:"other", written:"$19.99", spoken:"nineteen ninety-nine", es:"diecinueve noventa y nueve", trap:"Los precios se dicen como números: 'nineteen ninety-nine', no 'nineteen point nine nine'", ce:"B1" }
 ];
