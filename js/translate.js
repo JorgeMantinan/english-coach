@@ -146,7 +146,7 @@ window.Translate = (function () {
     const filled = String(text).replace(/_{3,}/g, "«" + answer + "»");
     return translate(filled, opts).then(out => {
       if (out.indexOf("«") !== -1 && out.indexOf("»") !== -1) {
-        return out.replace(/«[^«»]*»/, "_____");
+        return out.replace(/«[^«»]*»/g, "_____");
       }
       return translate(text, opts);
     }).catch(() => translate(text, opts));

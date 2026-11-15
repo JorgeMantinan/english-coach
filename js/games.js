@@ -38,6 +38,8 @@ window.Games = (function () {
     // remove a leading IPA token: "iː — long E" -> "long E"
     s = s.replace(/^[^\s]*[ɪæʌɑɔʊɜəθðʃʒːˈˌ][^\s]*\s*(?:[—–\-]+\s*)?/, "");
     s = s.replace(/^[\s—–\-|:,]+/, "").replace(/\s{2,}/g, " ").trim();
+    // leading quotes: "'ee' y 'ea' …" → "ee y ea …" so the TTS can read it
+    s = s.replace(/^['"“”«»(\[]+/, "").replace(/['"“”«»]/g, "").trim();
     return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9]/.test(s) ? s : "";
   }
 
@@ -166,6 +168,17 @@ window.Games = (function () {
     const b = window.Translate.button(text, { from: "en", to: "es" });
     b._trAnchor = lineEl;
     lineEl.appendChild(b);
+  }
+
+  // A fill must never still show what it asks for (an example can repeat the
+  // term, or a Spanish gloss can be the very English word: "variable").
+  function hideAnswerFromGap(sentence, answer) {
+    const s = String(sentence || "");
+    const a = String(answer || "");
+    if (!s || a.length < 3) return s;
+    const re = new RegExp("(^|[^a-z])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)", "gi");
+    if (!re.test(s)) return s;
+    return s.replace(re, (all, pre, post) => pre + "_____" + post);
   }
 
   // Attach a 🌐 button to an element (translates what that element shows).
@@ -329,10 +342,23 @@ window.Games = (function () {
     const en = item.verb || item.term || item.connector;
     const es = item.es || item.meaning || "";
     if (!en || !es) return qMeaning(item, sourceName);
+    const esc = en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("\\b" + esc + "\\w*", "gi");
+    const blanked = item.example ? item.example.replace(re, "_____") : "";
+    // only show the example when the term was really removed from it —
+    // otherwise the example would display the very answer to type
+    const examplePart = blanked.indexOf("_____") !== -1 ? `\n\nExample: “${blanked}”` : "";
+    // the Spanish hint itself can BE the answer (cognates: "variable", "SSO",
+    // "postmortem") → ask for it in context, where the term is gapped out
+    if (normalize(en).length >= 3 && normalize(es).indexOf(normalize(en)) !== -1) {
+      const fill = qFill(item, sourceName);
+      if (fill && fill.type === "fill" && /_{3,}/.test(fill.sentence || "")) return fill;
+      return qMeaning(item, sourceName);
+    }
     return {
       type: "fill",
       prompt: "Type the English",
-      sentence: es + (item.example ? `\n\nExample: “${item.example.replace(new RegExp("\\b" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "gi"), "_____")}”` : ""),
+      sentence: es + examplePart,
       answer: en,
       accept: [en],
       itemId: item.id,
@@ -526,6 +552,8 @@ window.Games = (function () {
       return buildTechStack(count);
     } else if (moduleId === "daily-life") {
       return buildDailyLife(count);
+    } else if (moduleId === "reductions") {
+      return buildReductions(count);
     } else if (moduleId === "placement") {
       return buildPlacement();
     } else if (moduleId === "review") {
@@ -1104,6 +1132,66 @@ window.Games = (function () {
     });
   }
 
+  // ---------- Fast speech (gonna, wanna, lemme …) ----------
+  function qReductionPick(item) {
+    const others = window.REDUCTIONS.filter(r => r.id !== item.id && r.informal !== item.informal);
+    const distractors = pick(others, 3).map(r => ({ text: r.informal, correct: false }));
+    return {
+      type: "mc",
+      prompt: `In fast speech, how do Americans say “${item.formal}”?`,
+      optionsLang: "en",
+      options: shuffle([{ text: item.informal, correct: true }, ...distractors]),
+      answerText: item.informal,
+      explanation: item.example ? `“${item.example}”` : "",
+      explanationEs: item.es || "",
+      itemId: item.id,
+      speak: item.formal // the prompt already shows it → never gives the answer away
+    };
+  }
+
+  function qReductionReverse(item) {
+    const others = window.REDUCTIONS.filter(r => r.id !== item.id && r.formal !== item.formal);
+    const distractors = pick(others, 3).map(r => ({ text: r.formal, correct: false }));
+    return {
+      type: "mc",
+      prompt: `Which one is the written form of “${item.informal}”?`,
+      optionsLang: "en",
+      options: shuffle([{ text: item.formal, correct: true }, ...distractors]),
+      answerText: item.formal,
+      explanation: item.example ? `“${item.example}”` : "",
+      explanationEs: item.es || "",
+      itemId: item.id,
+      speak: item.informal // also in the prompt → harmless
+    };
+  }
+
+  function qReductionFill(item) {
+    const ex = item.example || "";
+    const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("(^|[^a-z])" + esc(item.informal) + "([^a-z]|$)", "i");
+    if (!re.test(ex)) return qReductionPick(item); // nothing to gap
+    return {
+      type: "fill",
+      prompt: "Complete the informal version",
+      sentence: ex.replace(re, (all, pre, post) => pre + "_____" + post),
+      answer: item.informal,
+      accept: [item.informal],
+      itemId: item.id,
+      explanation: item.example || "",
+      explanationEs: item.es || "",
+      hint: item.es
+    };
+  }
+
+  function buildReductions(count) {
+    count = count || 10;
+    const items = smartPick(window.REDUCTIONS, count);
+    return items.map((it, i) => {
+      const roll = i % 3;
+      return roll === 0 ? qReductionPick(it) : roll === 1 ? qReductionReverse(it) : qReductionFill(it);
+    });
+  }
+
   // ---------- Exams ----------
   function poolItemsForExam(source) {
     switch (source) {
@@ -1381,7 +1469,7 @@ window.Games = (function () {
       const sent = document.createElement("div");
       sent.className = "q-sent";
       sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
-      sent.textContent = question.sentence;
+      sent.textContent = hideAnswerFromGap(question.sentence, question.answer);
       attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
       bodyEl.appendChild(sent);
       const input = document.createElement("input");
@@ -1609,5 +1697,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

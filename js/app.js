@@ -82,6 +82,10 @@
           <span class="p-icon">⚠️</span>
           <span><span class="p-title">False Friends</span><span class="p-desc">${window.FALSE_FRIENDS.length} traps · actually, realize, sensible...</span></span>
         </button>
+        <button class="practice-option" data-mod="reductions">
+          <span class="p-icon">🗣️</span>
+          <span><span class="p-title">Fast speech</span><span class="p-desc">${window.REDUCTIONS.length} changes · gonna, wanna, lemme, workin'...</span></span>
+        </button>
         <button class="practice-option" data-mod="phrasal">
           <span class="p-icon">🔗</span>
           <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${window.PHRASAL_VERBS.length} verbs · figure out, wrap up...</span></span>
@@ -175,6 +179,7 @@
       { id: "grammar", icon: "📐", name: "Grammar", count: window.GRAMMAR.length, color: "#58cc02" },
       { id: "pronunciation", icon: "🔊", name: "Sounds", count: "20+ sounds", color: "#1cb0f6" },
       { id: "false-friends", icon: "⚠️", name: "False Friends", count: window.FALSE_FRIENDS.length, color: "#ff4b4b" },
+      { id: "reductions", icon: "🗣️", name: "Fast speech", count: window.REDUCTIONS.length, color: "#ce82ff" },
       { id: "phrasal", icon: "🔗", name: "Phrasal Verbs", count: window.PHRASAL_VERBS.length, color: "#58cc02" },
       { id: "connectors", icon: "🧩", name: "Connectors", count: window.CONNECTORS.length, color: "#1cb0f6" },
       { id: "tech", icon: "💻", name: "Tech Vocabulary", count: window.TECH_VOCAB.length, color: "#ce82ff" },
@@ -257,7 +262,10 @@
       head: i => i.phrase, sub: i => i.category + " · " + i.when, es: i => i.es, ex: i => "" },
     { id: "daily-life", name: "Daily life US", icon: "🏙️", mod: "daily-life",
       items: () => window.DAILY_LIFE,
-      head: i => i.phrase, sub: i => i.topic + " · " + i.when, es: i => i.es, ex: i => "" }
+      head: i => i.phrase, sub: i => i.topic + " · " + i.when, es: i => i.es, ex: i => "" },
+    { id: "reductions", name: "Fast speech", icon: "🗣️", mod: "reductions",
+      items: () => window.REDUCTIONS,
+      head: i => i.formal, sub: i => "en habla rápida: " + i.informal, es: i => i.es, ex: i => i.example }
   ];
 
   let dictCat = "phrasal";
@@ -354,6 +362,7 @@
       { id: "grammar", icon: "📐", title: "Grammar only", desc: "10 exercises on tenses, articles, prepositions" },
       { id: "pronunciation", icon: "🔊", title: "Sounds / Pronunciation", desc: "10 exercises: vowels, consonants, minimal pairs" },
       { id: "false-friends", icon: "⚠️", title: "False Friends only", desc: "10 traps that trick Spanish speakers" },
+      { id: "reductions", icon: "🗣️", title: "Fast speech", desc: "gonna, wanna, lemme, workin' — how Americans really talk" },
       { id: "phrasal", icon: "🔗", title: "Phrasal Verbs only", desc: "10 questions" },
       { id: "connectors", icon: "🧩", title: "Connectors only", desc: "10 questions" },
       { id: "tech", icon: "💻", title: "Tech Vocabulary only", desc: "10 questions" },
@@ -459,6 +468,7 @@
     addAll(window.COLLOCATIONS, it => it.first + " " + it.second);
     addAll(window.BUSINESS_EMAIL, it => it.phrase);
     addAll(window.LISTENING, it => it.text);
+    addAll(window.REDUCTIONS, it => it.formal);
     addAll(window.INTERVIEW, it => it.question);
     window.MEETINGS.forEach(d => d.quiz.forEach((_, i) => {
       catalog[d.id + "-q" + i] = { id: d.id + "-q" + i, label: d.title + " (Q" + (i + 1) + ")", meaning: "", example: "" };
@@ -560,7 +570,8 @@
     const pools = {
       phrasal: window.PHRASAL_VERBS, tech: window.TECH_VOCAB, connectors: window.CONNECTORS,
       grammar: window.GRAMMAR, ff: window.FALSE_FRIENDS, idioms: window.IDIOMS,
-      collocations: window.COLLOCATIONS, email: window.BUSINESS_EMAIL, listening: window.LISTENING
+      collocations: window.COLLOCATIONS, email: window.BUSINESS_EMAIL, listening: window.LISTENING,
+      reductions: window.REDUCTIONS
     };
     ids.slice(0, 15).forEach(id => {
       // find which pool it's in
@@ -572,6 +583,7 @@
         else if (key === "idioms") qs.push(Games.qIdiomMeaning(item));
         else if (key === "collocations") qs.push(Games.qCollocation(item));
         else if (key === "email") qs.push(Games.qEmailPhrase(item));
+        else if (key === "reductions") qs.push(Games.qReductionPick(item));
         else if (key === "listening") qs.push(Games.qListening ? Games.qListening(item) : Games.qMeaning(item, "listening"));
         else qs.push(Games.qMeaning(item, key));
         break;
@@ -902,6 +914,7 @@
           <li><span>Numbers/dates</span><span>${window.NUMBERS_DATES.length}</span></li>
           <li><span>HR vocabulary</span><span>${window.HR_VOCAB.length}</span></li>
           <li><span>Pronunciation sounds</span><span>${window.PRON.vowels.length + window.PRON.consonants.length}</span></li>
+          <li><span>Fast speech (gonna, wanna…)</span><span>${window.REDUCTIONS.length}</span></li>
         </ul>
       </div>
       <div class="card">

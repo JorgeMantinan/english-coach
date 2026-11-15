@@ -88,6 +88,9 @@ async function main() {
     click(b);
     const len = $("#app-main").innerHTML.length;
     ok(len > 200, `view ${b.dataset.view} renders (${len} chars)`);
+    if (b.dataset.view === "lessons") {
+      ok(!!$('.module-card[data-mod="reductions"]'), "Lessons has the Fast speech card");
+    }
   }
 
   // ---- phrase of the day: whole-phrase translation ----

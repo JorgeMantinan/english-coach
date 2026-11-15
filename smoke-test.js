@@ -31,6 +31,7 @@ load("data/numbers-dates.js");
 load("data/hr-vocab.js");
 load("data/tech-stack.js");
 load("data/daily-life.js");
+load("data/reductions.js");
 load("data/pronunciation.js");
 load("exams.js");
 load("speech.js");
@@ -182,6 +183,43 @@ assert(gapInsideWord.length === 0,
 assert(fillWithoutAnswer.length === 0,
        "every gap-fill states its answer (" + fillWithoutAnswer.slice(0, 2).join(" | ") + ")");
 
+// a fill must show a gap — except "Type the English", whose example is dropped
+// when the term cannot be removed from it (it would show the answer)
+const gaplessFill = [];
+const answerInSentence = [];
+for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
+                 "idioms", "collocations", "business-email", "reading", "hr-vocab",
+                 "numbers-dates", "tech-stack", "daily-life"]) {
+  for (let i = 0; i < 25; i++) {
+    Games.buildModule(m, 8).forEach(q => {
+      if (q.type !== "fill") return;
+      const s = q.sentence || "";
+      if (!/_{3,}/.test(s) && q.prompt !== "Type the English") gaplessFill.push(m + ":" + q.itemId);
+      const a = Games.normalize(q.answer);
+      const fixed = Games.hideAnswerFromGap(q.sentence, q.answer);
+      const wordRe = a ? new RegExp("(^|[^a-z])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)") : null;
+      if (a && a.length > 2 && wordRe && wordRe.test(Games.normalize(fixed))) answerInSentence.push(m + ":" + q.itemId);
+    });
+  }
+}
+assert(gaplessFill.length === 0,
+       "every fill shows a gap (" + [...new Set(gaplessFill)].slice(0, 3).join(" | ") + ")");
+assert(answerInSentence.length === 0,
+       "no fill sentence still shows its own answer (" + [...new Set(answerInSentence)].slice(0, 3).join(" | ") + ")");
+
+// ---------- Fast speech module ----------assert(window.REDUCTIONS.length >= 25, "fast speech entries: " + window.REDUCTIONS.length);
+const noEjemplo = window.REDUCTIONS.filter(r => !r.example ||
+  String(r.example).toLowerCase().indexOf(String(r.informal).toLowerCase()) === -1).map(r => r.id);
+assert(noEjemplo.length === 0,
+       "every fast-speech example contains its informal form (" + noEjemplo.join(", ") + ")");
+const redQs = Games.buildModule("reductions", 10);
+assert(redQs.length === 10, "fast speech builds 10 questions: " + redQs.length);
+assert(redQs.filter(q => q.options).every(q => q.options.filter(o => o.correct).length === 1),
+       "every fast-speech choice has exactly one correct option");
+const redFill = redQs.find(q => q.type === "fill");
+if (redFill) assert(/_{3,}/.test(redFill.sentence) && !!redFill.answer,
+       "fast speech fill has a gap and an answer: " + redFill.sentence);
+
 // ---------- Sounds: an example must contain the sound of its own group ----------
 const wObj = x => (typeof x === "string" ? { w: x, ipa: "" } : (x || {}));
 const badVowels = [];
@@ -289,6 +327,8 @@ assert(Games.speakLabel("thought /θɔːt/") === "thought", "speakLabel strips I
 assert(Games.speakLabel("iː  (e.g. see)") === "see", "speakLabel prefers the e.g. example");
 assert(Games.speakLabel("-") === "", "speakLabel skips empty labels");
 assert(Games.speakLabel("ship / sheep") === "ship / sheep", "speakLabel keeps real word pairs");
+assert(Games.speakLabel("'ee' y 'ea' casi siempre suenan 'i' larga") === "ee y ea casi siempre suenan i larga",
+       "speakLabel strips quotes so the TTS can read it");
 
 // ---------- the 🔊 on a prompt must never play the answer ----------
 assert(typeof window.Reports.open === "function" && typeof window.Reports.toMarkdown === "function",
@@ -344,7 +384,7 @@ const checkLang = q => {
 };
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life", "meetings"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "meetings", "reductions"]) {
   Games.buildModule(m, 12).forEach(checkLang);
 }
 window.EXAMS.forEach(ex => Games.buildExam(ex.id).forEach(checkLang));
