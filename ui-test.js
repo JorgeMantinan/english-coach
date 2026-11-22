@@ -407,63 +407,97 @@ async function main() {
   ok(!!$(".result-screen"), "tech session reaches the result screen");
   if ($(".result-screen")) click($("#btn-done"));
 
-  // ---- daily words: 5 new a day + the review of the previous days ----
+  // ---- daily words: 5 typed a day, nothing shown beforehand, endless mode ----
   click($('.nav-btn[data-view="words"]'));
   const dwText = $("#app-main").textContent;
   ok(/Daily words/.test(dwText), "words view renders its title");
-  ok(/Palabras de hoy/.test(dwText), "words view lists today's words");
   ok(!!$("#btn-dw-start"), "words view offers today's session");
+  ok(!!$("#btn-dw-infinite"), "words view offers the endless practice");
   const dwState0 = window.localStorage.getItem("englishCoach.dw.v1");
   ok(!!dwState0, "the daily words state is persisted");
+  // anti-cheat: before the test there are no word lists and no meanings
+  ok($("#app-main").querySelectorAll(".weak-list li").length === 0, "no word list before the test");
+  ok(dwText.indexOf("ser/estar") === -1, "no meaning before the test");
+  ok(!/el\/la|un\/una/.test(dwText), "not even the easy meanings are on screen");
 
-  // fabricate a previous study day so the review queue fills up
+  // fabricate a previous study day: 5 noted words waiting for tomorrow
   const dwKey = "englishCoach.dw.v1";
   const dwState = JSON.parse(dwState0);
   dwState.log["2000-01-01"] = dwState.log[window.Storage.today()];
   delete dwState.log[window.Storage.today()];
-  Object.values(dwState.words).forEach(w => { w.last = null; w.s = 0; w.f = 0; });
+  Object.values(dwState.words).forEach(w => { w.last = null; w.s = 0; w.f = 1; });
   window.localStorage.setItem(dwKey, JSON.stringify(dwState));
-  click($('.nav-btn[data-view="words"]')); // re-render with the review queue
-  ok(/de días anteriores/.test($("#app-main").textContent), "the review section appears once a day has gone by");
+  click($('.nav-btn[data-view="words"]')); // re-render: today's five = the noted ones
+  ok($("#app-main").querySelectorAll(".weak-list li").length === 0, "still no lists after the queue refills");
   click($("#btn-dw-start"));
   ok(!$("#session-overlay").classList.contains("hidden"), "daily words session opens");
   ok(document.body.classList.contains("no-scroll"), "background locked during the daily words session");
 
-  let dwMc = 0, dwFill = 0, dwTypedOk = 0, dwGuard = 0;
+  let dwTyped = 0, dwTypedOk = 0, dwGuard = 0;
   while (!$(".result-screen") && dwGuard++ < 40) {
     const fill = $("#session-body .fill-input");
     if (fill && !fill.disabled) {
-      dwFill++;
+      dwTyped++;
       const shown = $("#session-body .q-sent").textContent.trim();
       const w = window.DAILY_WORDS.find(x => x.en === shown);
-      ok(!!w, "the review sentence shows the word to translate (" + shown + ")");
-      ok(!$("#session-body .q-sent .btn-tr"), "no 🌐 on a review word (it would print the answer)");
-      fill.value = String(w.es).split("/")[0];
+      ok(!!w, "the sentence shows the word to translate (" + shown + ")");
+      ok(!$("#session-body .q-sent .btn-tr"), "no 🌐 on a word (it would print the answer)");
+      fill.value = w ? String(w.es).split("/")[0] : "x";
       fill.dispatchEvent(new window.Event("input", { bubbles: true }));
       ok(!$("#btn-check").disabled, "check enabled after typing the meaning");
       click($("#btn-check"));
       const good = !!$("#session-body .fill-input.correct");
       if (good) dwTypedOk++;
-      ok(good, "typed meaning accepted: " + w.es);
+      ok(good, "typed meaning accepted: " + (w ? w.es : "?"));
     } else {
-      const opt = $("#session-body .mc-option");
-      if (opt) {
-        dwMc++;
-        ok($$("#session-body .mc-option").length === 4, "new word offers 4 Spanish options");
-        const lk = audioLeak();
-        ok(!lk || !lk.leaks, "new word audio does not point at one option");
-        click(opt);
-        const c = $("#btn-check"); if (c && !c.disabled) click(c);
-      } else { const s = $("#btn-start-dialogue") || $("#btn-start-reading"); if (s) click(s); }
+      const s = $("#btn-start-dialogue") || $("#btn-start-reading"); if (s) click(s);
     }
     const cc = $("#btn-continue"); if (cc) click(cc);
   }
-  ok(dwMc > 0 && dwFill > 0, `daily words session mixes both types (${dwMc} choice / ${dwFill} typed)`);
-  ok(dwTypedOk === dwFill, "every typed meaning was accepted (" + dwTypedOk + "/" + dwFill + ")");
+  ok(dwTyped === 5, `the daily session asks exactly 5 words (${dwTyped})`);
+  ok(dwTypedOk === dwTyped, "every typed meaning was accepted (" + dwTypedOk + "/" + dwTyped + ")");
   ok(!!$(".result-screen"), "daily words session reaches the result screen");
   if ($(".result-screen")) click($("#btn-done"));
-  ok(/Sesión de hoy completada/.test($("#app-main").textContent),
+  ok(/Las de hoy completadas/.test($("#app-main").textContent),
      "the view confirms today's session is done");
+  // only NOW the lists appear, with the meanings (the test is over)
+  const dwRows = $("#app-main").querySelectorAll(".weak-list li").length;
+  ok(dwRows >= 5, "after the test the word lists appear (" + dwRows + " rows)");
+  const dwAfter = $("#app-main").textContent;
+  ok(dwAfter.indexOf("ser/estar") !== -1, "meanings are shown once the test is over");
+  ok(/Palabras de días anteriores/.test(dwAfter), "the noted list is there to study");
+
+  // ---- endless practice: keeps asking until you press ✕ ----
+  click($("#btn-dw-infinite"));
+  ok(!$("#session-overlay").classList.contains("hidden"), "endless practice opens");
+  ok($("#progress-track").classList.contains("hidden"), "no finish line to show in endless mode");
+  let dwInf = 0, dwInfOk = 0, dwInfGuard = 0;
+  while (!$(".result-screen") && dwInfGuard++ < 60) {
+    const fill = $("#session-body .fill-input");
+    if (fill && !fill.disabled) {
+      dwInf++;
+      const shown = $("#session-body .q-sent").textContent.trim();
+      const w = window.DAILY_WORDS.find(x => x.en === shown);
+      fill.value = w ? String(w.es).split("/")[0] : "x";
+      fill.dispatchEvent(new window.Event("input", { bubbles: true }));
+      click($("#btn-check"));
+      if ($("#session-body .fill-input.correct")) dwInfOk++;
+      const cc = $("#btn-continue"); if (cc) click(cc);
+      if (dwInf >= 8) break; // way past the first batch of 5
+    } else {
+      const cc = $("#btn-continue"); if (cc) click(cc); else break;
+    }
+  }
+  ok(dwInf >= 8, `endless practice kept asking past the first batch (${dwInf} words)`);
+  ok(dwInfOk > 0, "some meanings were right in endless mode (" + dwInfOk + ")");
+  // press ✕ → the practice pays out with a score
+  click($("#btn-close-session"));
+  ok(!!$(".result-screen"), "✕ ends the endless practice with a score");
+  const dwScore = ($(".result-sub") || {}).textContent || "";
+  ok(/out of (\d+)/.test(dwScore) && Number(dwScore.match(/out of (\d+)/)[1]) >= 8,
+     "the score counts every answered word: " + dwScore);
+  ok(!$("#progress-track").classList.contains("hidden"), "the progress bar is back after the session");
+  if ($(".result-screen")) click($("#btn-done"));
 
   // ---- study time counter + reports card in Stats ----
   dom.window.Storage.addStudyTime(65);

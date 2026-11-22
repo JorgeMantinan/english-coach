@@ -426,7 +426,7 @@ assert(/\.session-body \{[^}]*overscroll-behavior: contain/.test(css),
 assert(/body\.no-scroll, body\.no-scroll-modal \{ overflow: hidden; \}/.test(css),
        "background scroll lock is defined");
 
-// ---------- Daily words: 5 new a day + review of the previous days ----------
+// ---------- Daily words: 5 a day + endless practice ----------
 assert(window.DAILY_WORDS_COMMON.length === 1000,
        "1000 most common words: " + window.DAILY_WORDS_COMMON.length);
 assert(window.DAILY_WORDS_WORK.length >= 180,
@@ -450,74 +450,96 @@ assert(dwInFirst100 >= 15, "work words are mixed in from the start: " + dwInFirs
 // --- the day-by-day plan (explicit dates; the smoke localStorage is in-memory) ---
 delete localStorage._d["englishCoach.dw.v1"];
 const d1 = Storage.dwPlan("2026-03-02");
-assert(d1.dayNum === 1 && d1.newIds.length === 5 && d1.reviewIds.length === 0,
-       `day 1 gives 5 new words and no review (day ${d1.dayNum}, ${d1.newIds.length} new / ${d1.reviewIds.length} review)`);
-assert(new Set(d1.newIds).size === 5, "day 1 words are unique");
-assert(Storage.dwPlan("2026-03-02").newIds.join() === d1.newIds.join(),
+assert(d1.dayNum === 1 && d1.dailyIds.length === 5,
+       `day 1 asks 5 words (day ${d1.dayNum}, ${d1.dailyIds.length} words)`);
+assert(new Set(d1.dailyIds).size === 5, "day 1 words are unique");
+assert(Storage.dwPlan("2026-03-02").dailyIds.join() === d1.dailyIds.join(),
        "the same day always shows the same words");
-d1.newIds.forEach((id, i) => Storage.dwAnswer(id, i >= 2, "2026-03-02"));
+// 3 known (correct → dropped for good), 2 failed (noted → come back)
+d1.dailyIds.forEach((id, i) => Storage.dwAnswer(id, i < 3, "2026-03-02"));
 const d1done = Storage.dwPlan("2026-03-02");
-assert(d1done.doneToday && d1done.pendingNew.length === 0, "once answered, day 1 is marked done");
+assert(d1done.doneToday && d1done.pendingDaily.length === 0, "once answered, day 1 is marked done");
+assert(d1done.known === 3, "a correct answer marks the word as known: " + d1done.known);
+assert(d1done.failedIds.length === 2, "a wrong answer notes the word: " + d1done.failedIds.length);
+assert(d1done.tomorrowFailed === 2 && d1done.tomorrowNew === 3,
+       `tomorrow is ${d1done.tomorrowFailed} failed + ${d1done.tomorrowNew} fresh words`);
 
+const knownIds = d1.dailyIds.slice(0, 3);
+const failedDay1 = d1.dailyIds.slice(3);
 const d2 = Storage.dwPlan("2026-03-03");
-assert(d2.dayNum === 2 && d2.newIds.length === 5, "day 2 gives 5 new words");
-assert(d2.newIds.every(id => !d1.newIds.includes(id)), "day 2 words are different from day 1's");
-assert(d2.reviewIds.length === 5 && d2.reviewIds.every(id => d1.newIds.includes(id)),
-       "day 2 reviews day 1 (" + d2.reviewIds.length + " words)");
+assert(d2.dayNum === 2 && d2.dailyIds.length === 5, "day 2 asks 5 words");
+assert(knownIds.every(id => !d2.dailyIds.includes(id)), "day 2 never repeats a word you know");
+assert(failedDay1.every(id => d2.dailyIds.includes(id)), "day 2 brings back the words you failed");
+assert(d2.dailyIds.filter(id => !d1.dailyIds.includes(id)).length === 3,
+       "…and tops the day up with 3 fresh words");
 
-Storage.dwAnswer(d2.reviewIds[0], false, "2026-03-03"); // fail it
+// fail one today → not again today, but tomorrow
+const failId = d2.dailyIds[0];
+Storage.dwAnswer(failId, false, "2026-03-03");
 const d2b = Storage.dwPlan("2026-03-03");
-assert(!d2b.pendingReview.includes(d2.reviewIds[0]),
-       "a word failed today does not come back the same day");
-assert(d2b.reviewedTodayIds.includes(d2.reviewIds[0]),
-       "…but it stays visible as reviewed today");
-const d3 = Storage.dwPlan("2026-03-04");
-assert(d3.reviewIds.includes(d2.reviewIds[0]), "a failed word comes back the next day");
+assert(!d2b.pendingDaily.includes(failId), "a word failed today does not come back the same day");
+assert(d2b.failedIds.includes(failId), "…but it stays in the noted list");
 
-// two correct answers graduate a word
-const gradId = d1.newIds[0];
+// ONE correct answer takes a word out for good
+const gradId = d2.dailyIds[1]; // a different word of the same five
+assert(gradId !== failId, "the test words are different");
 Storage.dwAnswer(gradId, true, "2026-03-03");
-Storage.dwAnswer(gradId, true, "2026-03-04");
-const d4 = Storage.dwPlan("2026-03-05");
-assert(!d4.reviewIds.includes(gradId), "2 correct answers take the word out of the review queue");
-assert(d4.mastered >= 1, "mastered counter grows: " + d4.mastered);
+const d2c = Storage.dwPlan("2026-03-03");
+assert(!d2c.pendingDaily.includes(gradId), "a known word is done for the day");
+assert(!d2c.failedIds.includes(gradId), "one correct answer forgets the word for good");
 
-// --- questions ---
+const d3 = Storage.dwPlan("2026-03-04");
+assert(d3.dailyIds.includes(failId), "a failed word comes back the next day");
+assert(!d3.dailyIds.includes(gradId), "the known word never comes back on later days");
+assert(!Storage.dwNextBatch(50, "2026-03-04").includes(gradId),
+       "…nor in the endless practice");
+assert(d3.known === 4, "known counter grows: " + d3.known);
+
+// --- questions: everything is typed, nothing is shown beforehand ---
 const dwQs = Games.buildDailyWords(d3);
-assert(dwQs.length === d3.pendingNew.length + d3.pendingReview.length,
-       "session = new + review (" + dwQs.length + " questions)");
-const dwMc = dwQs.filter(q => q.type === "mc");
-const dwFill = dwQs.filter(q => q.type === "fill");
-assert(dwMc.length > 0 && dwFill.length > 0, "both daily-word question types appear");
-const dwLeaks = [];
-dwMc.forEach(q => {
-  if (q.options.length !== 4 || q.options.filter(o => o.correct).length !== 1) dwLeaks.push("options:" + q.itemId);
-  if (!q.optionsLang) dwLeaks.push("no optionsLang:" + q.itemId);
-  if (Games.givesAnswerAway(q)) dwLeaks.push("audio leak:" + q.itemId);
-  if (Games.subRevealsAnswer(q)) dwLeaks.push("sub leak:" + q.itemId);
-  if (!q.dw) dwLeaks.push("no dw flag:" + q.itemId);
-});
-assert(dwLeaks.length === 0, "daily-word choices are clean (" + dwLeaks.slice(0, 3).join(" | ") + ")");
-const dwFillBad = dwFill.filter(q => {
+assert(dwQs.length === d3.pendingDaily.length,
+       "the daily session holds exactly today's words (" + dwQs.length + ")");
+assert(dwQs.length > 0 && dwQs.every(q => q.type === "fill"),
+       "the daily session is 100% typed (no multiple choice)");
+const dwFillBad = dwQs.filter(q => {
   const w = dwDeck.find(x => x.id === q.itemId) || {};
   return !q.accept || !q.accept.includes(q.answer) || !q.keepSentence ||
-         !q.noTranslate || !q.placeholder || q.sentence !== w.en;
+         !q.noTranslate || !q.placeholder || q.sentence !== w.en || !q.dw;
 });
 assert(dwFillBad.length === 0,
-       "review questions type the meaning of the shown word (" +
+       "each question types the meaning of the shown word (" +
        dwFillBad.slice(0, 2).map(q => q.itemId).join(", ") + ")");
 
-// every possible new-word question must pass the anti-leak guards
-const dwAllLeaks = [];
+// every word of the deck builds a leak-free typed question
+const dwAllBad = [];
 dwDeck.forEach(w => {
-  const q = Games.qDailyWordNew(w);
-  if (Games.givesAnswerAway(q)) dwAllLeaks.push("audio:" + w.en);
-  if (Games.subRevealsAnswer(q)) dwAllLeaks.push("sub:" + w.en);
-  if (q.prompt.indexOf(w.en) === -1) dwAllLeaks.push("prompt:" + w.en);
-  if (q.options.filter(o => o.correct).length !== 1) dwAllLeaks.push("options:" + w.en);
+  const q = Games.qDailyWordReview(w);
+  if (!q.keepSentence || !q.noTranslate) dwAllBad.push("flags:" + w.en);
+  if (!q.accept || !q.accept.includes(q.answer)) dwAllBad.push("accept:" + w.en);
+  if (q.sentence !== w.en) dwAllBad.push("sentence:" + w.en);
+  if (!q.dw || q.type !== "fill") dwAllBad.push("type:" + w.en);
 });
-assert(dwAllLeaks.length === 0,
-       "no prompt gives the answer away (" + dwAllLeaks.slice(0, 3).join(" | ") + ")");
+assert(dwAllBad.length === 0,
+       "no question can reveal its own answer (" + dwAllBad.slice(0, 3).join(" | ") + ")");
+const dwFromIds = Games.buildDailyWordsFromIds([d3.dailyIds[0], d3.dailyIds[1]]);
+assert(dwFromIds.length === 2 && dwFromIds.every(q => q.type === "fill"),
+       "the endless practice builds typed questions from ids");
+
+// --- the endless practice queue: deck order, known words gone, no repeats ---
+const idxOf = id => dwDeck.findIndex(x => x.id === id);
+const q0 = Storage.dwNextBatch(5, "2026-03-05");
+assert(q0.length === 5, "the endless practice fills a batch of 5: " + q0.length);
+assert(q0.every((id, i) => i === 0 || idxOf(id) > idxOf(q0[i - 1])),
+       "the batch walks the deck from the most used word to the least");
+assert(!q0.some(id => knownIds.includes(id) || id === gradId),
+       "known words are never in the batch");
+q0.forEach(id => Storage.dwAnswer(id, true, "2026-03-05"));
+const q1 = Storage.dwNextBatch(5, "2026-03-05");
+assert(q1.length === 5 && q1.every(id => !q0.includes(id)),
+       "the next batch continues with fresh words");
+assert(q1.every((id, i) => i === 0 || idxOf(id) > idxOf(q1[i - 1])), "…still in deck order");
+assert(q1.every(id => !knownIds.includes(id) && id !== gradId && id !== failId),
+       "and never a word answered correctly today");
 
 // typed answers: accents optional, every alternative accepted
 assert(Games.normalize("está") === Games.normalize("esta"),

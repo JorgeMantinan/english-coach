@@ -163,12 +163,14 @@ window.Storage = (function () {
     if (!hidden && delta >= 0.5) addStudyTime(delta);
   }
 
-  // ---------- daily words (5 new a day + review of previous days) ----------
+  // ---------- daily words: 5 a day + endless practice ----------
   // Own key: the word queue moves at a different pace than XP.
-  //   log:  { "YYYY-MM-DD": ["dw0001", ...] }  → the 5 new words assigned that day
-  //   words: { id: { s: correct streak, f: fails, last: date answered } }
-  // A word graduates at s >= 2; a wrong answer resets s to 0 so it comes back
-  // the next day (never the same day twice).
+  //   log:  { "YYYY-MM-DD": [ids] }          → the day's 5 (assigned once)
+  //   words: { id: { s: correct, f: fails, last: date answered } }
+  // KNOWN = s >= 1: one correct answer and the word is dropped for good
+  // (never in another daily 5, never in the endless practice). A wrong answer
+  // resets s, notes the word (f + 1) and brings it back the next day —
+  // never twice the same day.
   const DW_KEY = "englishCoach.dw.v1";
 
   function dwLoad() {
@@ -186,53 +188,83 @@ window.Storage = (function () {
     try { localStorage.setItem(DW_KEY, JSON.stringify(data)); } catch { /* quota/private mode */ }
   }
 
-  // The plan for a given day (defaults to today). First call of a new date
-  // assigns the next 5 never-seen words; then it lists what is due.
+  // Deck position of a word (for stable ordering); built once on demand.
+  let dwIdx = null;
+  function dwDeckIndex(id) {
+    if (!dwIdx) {
+      dwIdx = {};
+      (window.DAILY_WORDS || []).forEach((w, i) => { dwIdx[w.id] = i; });
+    }
+    return dwIdx[id] === undefined ? 1e9 : dwIdx[id];
+  }
+
+  // The plan for a given day (defaults to today). The first call of a date
+  // assigns its 5 words: the ones noted as "I don't know these" first, then
+  // the next never-seen words in deck order (most used first).
   function dwPlan(dateStr) {
     const now = dateStr || today();
     const d = dwLoad();
     const deck = window.DAILY_WORDS || [];
 
     if (!d.log[now]) {
-      const assigned = new Set(Object.keys(d.words));
-      const next = deck.filter(x => !assigned.has(x.id)).slice(0, 5);
-      d.log[now] = next.map(x => x.id);
-      next.forEach(x => { d.words[x.id] = { s: 0, f: 0, last: null }; });
+      const noted = Object.keys(d.words)
+        .filter(id => { const w = d.words[id]; return w.s === 0 && w.f > 0 && w.last !== now; })
+        .sort((a, b) => (d.words[b].f - d.words[a].f) || (dwDeckIndex(a) - dwDeckIndex(b)))
+        .slice(0, 5);
+      const taken = new Set(Object.keys(d.words));
+      for (const w of deck) {
+        if (noted.length >= 5) break;
+        if (!taken.has(w.id)) noted.push(w.id);
+      }
+      d.log[now] = noted;
+      noted.forEach(id => { if (!d.words[id]) d.words[id] = { s: 0, f: 0, last: null }; });
       dwSave(d);
     }
 
-    const dates = Object.keys(d.log).sort();
-    const todayNew = d.log[now] || [];
-
-    // words from previous days that still need work and were not answered today
-    const due = [];
-    const reviewedToday = [];
-    dates.filter(dt => dt < now).forEach(dt => (d.log[dt] || []).forEach(id => {
-      const st = d.words[id];
-      if (!st) return;
-      if (st.last === now) reviewedToday.push(id);        // practiced earlier today
-      else if (st.s < 2) due.push({ id, dt, f: st.f || 0 }); // still needs work
-    }));
-    due.sort((a, b) => b.f - a.f || (a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0));
-    const reviewIds = due.slice(0, 5).map(x => x.id); // max 5 reviews → 5-10 words a day
-
+    const dailyIds = d.log[now] || [];
     const states = {};
     Object.keys(d.words).forEach(id => { states[id] = { ...d.words[id] }; });
 
+    const pendingDaily = dailyIds.filter(id => d.words[id] && d.words[id].last !== now);
+    const known = Object.values(d.words).filter(w => w.s >= 1).length;
+    // every word noted as unknown, most-failed first (the study list)
+    const failedIds = Object.keys(d.words)
+      .filter(id => d.words[id].s === 0 && d.words[id].f > 0)
+      .sort((a, b) => (d.words[b].f - d.words[a].f) || (dwDeckIndex(a) - dwDeckIndex(b)));
+
+    const dates = Object.keys(d.log).sort();
     return {
       date: now,
       dayNum: dates.indexOf(now) + 1,
-      newIds: todayNew,
-      reviewIds,
-      reviewedTodayIds: reviewedToday,
-      pendingNew: todayNew.filter(id => d.words[id] && !d.words[id].last),
-      pendingReview: reviewIds, // already excludes anything answered today
-      assigned: Object.keys(d.words).length,
-      mastered: Object.values(d.words).filter(x => x.s >= 2).length,
+      dailyIds,
+      pendingDaily,
+      failedIds,
+      // tomorrow takes every noted word first (today's failures included),
+      // then tops the 5 up with fresh ones
+      tomorrowFailed: Math.min(5, failedIds.length),
+      tomorrowNew: Math.max(0, 5 - failedIds.length),
+      known,
+      asked: Object.keys(d.words).length,
       deckSize: deck.length,
       states,
-      doneToday: todayNew.every(id => d.words[id] && d.words[id].last === now) && due.length === 0
+      doneToday: pendingDaily.length === 0
     };
+  }
+
+  // The next words for the endless practice: deck order (most used first),
+  // skipping everything already known or already answered today.
+  function dwNextBatch(n, dateStr) {
+    const now = dateStr || today();
+    const d = dwLoad();
+    const out = [];
+    for (const w of (window.DAILY_WORDS || [])) {
+      const st = d.words[w.id];
+      if (st && st.s >= 1) continue;      // known → dropped for good
+      if (st && st.last === now) continue; // already answered today
+      out.push(w.id);
+      if (out.length >= (n || 5)) break;
+    }
+    return out;
   }
 
   // Record one answer of a daily word (called from the session runner).
@@ -254,6 +286,6 @@ window.Storage = (function () {
     load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems,
     getStudyDates, reset, today,
     addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer,
-    dwPlan, dwAnswer
+    dwPlan, dwAnswer, dwNextBatch
   };
 })();

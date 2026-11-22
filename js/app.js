@@ -5,6 +5,7 @@
   const sessionBody = document.getElementById("session-body");
   const sessionFooter = document.getElementById("session-footer");
   const progressFill = document.getElementById("progress-fill");
+  const progressTrack = document.getElementById("progress-track");
   const heartsEl = document.getElementById("session-hearts");
   const btnPrev = document.getElementById("btn-prev");
 
@@ -875,22 +876,23 @@
       </div>`;
   }
 
-  // ---------- Daily words: 5 new a day + review of previous days ----------
+  // ---------- Daily words: 5 a day + endless practice ----------
   function viewWords() {
     const plan = Storage.dwPlan();
     const deck = window.DAILY_WORDS || [];
     const byId = id => deck.find(x => x.id === id);
     const st = plan.states || {};
     const answeredToday = id => !!(st[id] && st[id].last === plan.date);
-    const todayWords = plan.newIds.map(byId).filter(Boolean);
-    // show both what is still pending and what was already reviewed today
-    const reviewWords = [...new Set([...plan.reviewIds, ...(plan.reviewedTodayIds || [])])]
-      .map(byId).filter(Boolean);
-    const stillDue = deck.filter(x => st[x.id] && st[x.id].s < 2).length;
-    const pct = plan.deckSize ? Math.round((plan.mastered / plan.deckSize) * 100) : 0;
-    const pending = plan.pendingNew.length + plan.pendingReview.length;
+    const done = plan.doneToday;
+    const pending = plan.pendingDaily.length;
+    const pct = plan.deckSize ? Math.round((plan.known / plan.deckSize) * 100) : 0;
+    const todayWords = plan.dailyIds.map(byId).filter(Boolean);
+    const failedWords = plan.failedIds.map(byId).filter(Boolean);
 
-    const wordRow = w => `
+    // BEFORE the test nothing is on screen: no words, no meanings — seeing
+    // them first would turn the test into copy-paste. The lists only appear
+    // once today's five are done (by then the answers are already known).
+    const wordRow = (w, showFails) => `
       <li>
         <span>
           <b>${w.en}</b>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
@@ -898,7 +900,7 @@
           <br><span style="color:var(--green-dark);font-weight:700">${w.es}</span>
         </span>
         <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:${answeredToday(w.id) ? "var(--green-dark)" : "var(--gray-text)"}">
-          ${answeredToday(w.id) ? "✅" : "⏳"}
+          ${showFails ? `${st[w.id] ? st[w.id].f : 0} ✗` : answeredToday(w.id) ? "✅" : "⏳"}
         </span>
       </li>`;
 
@@ -908,41 +910,49 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
             <div style="font-weight:800;font-size:17px">Día ${plan.dayNum}</div>
-            <div style="color:var(--gray-text);font-size:14px">${plan.mastered} dominadas de ${plan.deckSize} · ${plan.assigned} vistas</div>
+            <div style="color:var(--gray-text);font-size:14px">${plan.known} sabidas de ${plan.deckSize} · ${plan.asked} preguntadas</div>
           </div>
-          <div style="color:var(--gray-text);font-size:14px;text-align:right">5 nuevas al día<br>${Math.min(5, stillDue)} en cola para mañana</div>
+          <div style="color:var(--gray-text);font-size:14px;text-align:right">Mañana: ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas</div>
         </div>
         <div style="background:var(--gray-border,#eee);border-radius:8px;height:10px;margin-top:12px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:var(--green);border-radius:8px"></div>
         </div>
-        <div style="font-size:12px;color:var(--gray-text);margin-top:6px">${pct}% dominado · una palabra se domina con 2 aciertos; si fallas, vuelve al día siguiente</div>
+        <div style="font-size:12px;color:var(--gray-text);margin-top:6px">${pct}% sabido · aciertas → se olvida para siempre; fallas → se anota y vuelve mañana</div>
       </div>
 
-      ${pending > 0 ? `
+      ${!done ? `
       <div class="card text-center" style="padding:24px">
-        <div style="font-size:34px;margin-bottom:6px">🆕</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${plan.pendingNew.length} palabras nuevas + ${plan.pendingReview.length} de días anteriores</div>
-        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Las nuevas se eligen (opción múltiple); las de días anteriores se escriben a mano.</p>
-        <button class="btn-start" id="btn-dw-start" style="margin:0 auto">${plan.pendingNew.length === plan.newIds.length ? "Empezar" : "Continuar"} la sesión de hoy</button>
+        <div style="font-size:34px;margin-bottom:6px">🎯</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${pending} ${pending === 1 ? "palabra" : "palabras"} ${pending === 1 ? "te espera" : "te esperan"}</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Sin trampas: no verás ninguna palabra ni significado hasta responder. Teclea el significado en español.</p>
+        <button class="btn-start" id="btn-dw-start" style="margin:0 auto">Empezar</button>
       </div>` : `
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">✅</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Sesión de hoy completada</div>
-        <p style="color:var(--gray-text);font-size:14px">Mañana tocan 5 palabras nuevas y ${Math.min(5, stillDue)} repasos. ¡Buen trabajo!</p>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Las de hoy completadas</div>
+        <p style="color:var(--gray-text);font-size:14px">Mañana tocan ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas. ¡Buen trabajo!</p>
+      </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:4px">🎯 Las de hoy</div>
+        <ul class="weak-list">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
       </div>`}
 
-      <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">🆕 Palabras de hoy</div>
-        <p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Léelas bien: en la sesión tendrás que elegir su significado.</p>
-        <ul class="weak-list">${todayWords.map(wordRow).join("")}</ul>
+      <div class="card text-center" style="padding:24px">
+        <div style="font-size:34px;margin-bottom:6px">♾️</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Práctica infinita</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">De la palabra más usada a la menos, hasta que te canses. Las que aciertas desaparecen para siempre; las que fallas se anotan. Pulsa ✕ cuando quieras parar — te llevas tu XP.</p>
+        <button class="btn-start" id="btn-dw-infinite" style="margin:0 auto;background:var(--purple)">Seguir con palabras</button>
       </div>
 
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">🔁 Palabras de días anteriores</div>
-        ${reviewWords.length === 0
-          ? `<p style="color:var(--gray-text);font-size:13.5px">Aún no hay repaso: aparecerán aquí desde tu segundo día.</p>`
-          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas se escriben de memoria. Las que falles vuelven mañana.</p>
-             <ul class="weak-list">${reviewWords.map(wordRow).join("")}</ul>`}
+        ${!done
+          ? `<p style="color:var(--gray-text);font-size:13.5px">${plan.failedIds.length} anotadas. Sus significados aparecerán aquí cuando termines las de hoy — verlos antes sería trampa.</p>`
+          : failedWords.length === 0
+            ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
+            : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas.</p>
+               <ul class="weak-list">${failedWords.slice(0, 60).map(w => wordRow(w, true)).join("")}</ul>
+               ${failedWords.length > 60 ? `<div style="font-size:12px;color:var(--gray-text);margin-top:8px">…y ${failedWords.length - 60} más</div>` : ""}`}
       </div>
     `;
 
@@ -950,6 +960,13 @@
     if (btn) btn.addEventListener("click", () => {
       const qs = Games.buildDailyWords(Storage.dwPlan());
       if (qs.length) startSession(qs, false);
+    });
+
+    const btnInf = document.getElementById("btn-dw-infinite");
+    if (btnInf) btnInf.addEventListener("click", () => {
+      const qs = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5));
+      if (!qs.length) { alert("No quedan palabras por preguntar hoy: vuelve mañana."); return; }
+      startSession(qs, false, { infinite: true });
     });
   }
 
@@ -1127,16 +1144,19 @@
       isPlacement: !!(opts && opts.isPlacement),
       isExam,
       exam: opts && opts.exam ? opts.exam : null,
-      examAnswers: []
+      examAnswers: [],
+      infinite: !!(opts && opts.infinite), // endless practice: keeps pulling words
+      answeredCount: 0
     };
     overlay.classList.remove("hidden");
     document.body.classList.add("no-scroll"); // the page behind must not move
     Storage.startStudyTimer(); // count the time spent on this lesson
+    progressTrack.classList.toggle("hidden", session.infinite); // no finish line to show
     updatePrevBtn();
     if (isExam && session.exam) {
       startExamTimer(session.exam.minutes);
     } else {
-      heartsEl.textContent = "⭐ 0";
+      heartsEl.textContent = session.infinite ? "♾️ 0" : "⭐ 0";
     }
     renderCurrent();
   }
@@ -1289,7 +1309,7 @@
     const q = session.questions[session.idx];
     const stored = session.results[session.idx];
     progressFill.style.width = (session.live / session.questions.length) * 100 + "%";
-    heartsEl.textContent = `⭐ ${session.correct}`;
+    heartsEl.textContent = session.infinite ? `♾️ ${session.answeredCount}` : `⭐ ${session.correct}`;
     session.answerState = null;
     updatePrevBtn();
 
@@ -1368,6 +1388,7 @@
       session.correct++;
       session.xp += 10;
     }
+    session.answeredCount = (session.answeredCount || 0) + 1;
     if (q.itemId && !String(q.itemId).startsWith("match-")) {
       // daily words keep their own day-by-day queue instead of itemStats
       if (q.dw) Storage.dwAnswer(q.itemId, result.correct);
@@ -1436,8 +1457,18 @@
     }
     session.idx++;
     session.live = session.idx;
-    if (session.idx >= session.questions.length) finishSession();
-    else renderCurrent();
+    if (session.idx >= session.questions.length) {
+      // endless practice: pull the next words until there are none left today
+      if (session.infinite) {
+        const more = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5));
+        if (more.length) {
+          session.questions.push(...more);
+          renderCurrent();
+          return;
+        }
+      }
+      finishSession();
+    } else renderCurrent();
   }
 
   function goPrev() {
@@ -1471,10 +1502,13 @@
 
   function finishSession() {
     progressFill.style.width = "100%";
+    progressTrack.classList.remove("hidden");
     if (session) session.finished = true;
     if (btnPrev) btnPrev.classList.add("hidden");
     Storage.stopStudyTimer(); // the result screen is not study time
-    const bonus = session.correct === session.questions.length ? 15 : 0;
+    // the endless practice is scored on what was actually answered
+    const total = session.infinite ? (session.answeredCount || 0) : session.questions.length;
+    const bonus = total > 0 && session.correct === total ? 15 : 0;
     const earned = session.xp + bonus;
     const wasStreakBefore = Storage.load().streak;
     Storage.completeSession(earned, session.isDaily);
@@ -1483,7 +1517,6 @@
     if (newStreak > wasStreakBefore && newStreak > 1) Sfx.streak();
     else Sfx.finish();
 
-    const total = session.questions.length;
     const c = session.correct;
 
     // EXAM RESULT: certificate + breakdown
@@ -1595,6 +1628,7 @@
     clearInterval(examTimer);
     overlay.classList.add("hidden");
     document.body.classList.remove("no-scroll");
+    progressTrack.classList.remove("hidden"); // a quitting endless session hid it
     Storage.stopStudyTimer();
     session = null;
     updatePrevBtn();
@@ -1611,6 +1645,12 @@
   });
 
   document.getElementById("btn-close-session").addEventListener("click", () => {
+    // the endless practice pays out for everything already answered
+    if (session && session.infinite) {
+      if (session.answeredCount === 0) { closeSession(); return; }
+      if (confirm("End practice and see your score?")) finishSession();
+      return;
+    }
     if (confirm("Quit this session?")) closeSession();
   });
 

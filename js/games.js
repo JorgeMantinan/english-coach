@@ -1195,7 +1195,7 @@ window.Games = (function () {
     });
   }
 
-  // ---------- Daily words (5 new a day + review of previous days) ----------
+  // ---------- Daily words: 5 a day + endless practice ----------
   // Every acceptable typed answer: "ser/estar" → ser, estar, "ser o estar"…
   function dwAccepts(item) {
     const es = String(item.es || "");
@@ -1213,34 +1213,7 @@ window.Games = (function () {
     return [...out].filter(Boolean);
   }
 
-  // New word → pick the Spanish meaning among four.
-  function qDailyWordNew(item) {
-    const seen = new Set(dwAccepts(item).map(normalize));
-    const distractors = [];
-    for (const cand of shuffle(window.DAILY_WORDS)) {
-      if (cand.id === item.id) continue;
-      const vs = dwAccepts(cand).map(normalize);
-      if (vs.some(v => seen.has(v))) continue; // never two options with the same meaning
-      vs.forEach(v => seen.add(v));
-      distractors.push({ text: cand.es, correct: false });
-      if (distractors.length === 3) break;
-    }
-    return {
-      type: "mc",
-      prompt: `What does “${item.en}” mean?`,
-      optionsLang: "es",
-      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
-      answerText: item.es,
-      sub: item.posEs, // grammar class only — never names the answer
-      explanation: "",
-      explanationEs: item.posEs + (item.work ? " · palabra de trabajo en EE. UU." : ""),
-      itemId: item.id,
-      dw: true,
-      speak: item.en // the prompt already displays it → harmless
-    };
-  }
-
-  // A word from a previous day → type its Spanish meaning by hand.
+  // A word of the day → type its Spanish meaning by hand.
   function qDailyWordReview(item) {
     return {
       type: "fill",
@@ -1259,14 +1232,19 @@ window.Games = (function () {
     };
   }
 
-  // Today's plan → the session: the 5 new words first, then the review queue.
+  // Today's five → the typed session (one word, one meaning, no peeking).
   function buildDailyWords(plan) {
     if (!plan) return [];
+    return buildDailyWordsFromIds(plan.pendingDaily);
+  }
+
+  // The endless practice pulls its words straight from the queue.
+  function buildDailyWordsFromIds(ids) {
     const byId = id => (window.DAILY_WORDS || []).find(x => x.id === id);
-    const qs = [];
-    (plan.pendingNew || []).forEach(id => { const w = byId(id); if (w) qs.push(qDailyWordNew(w)); });
-    (plan.pendingReview || []).forEach(id => { const w = byId(id); if (w) qs.push(qDailyWordReview(w)); });
-    return qs;
+    return (ids || []).map(id => {
+      const w = byId(id);
+      return w ? qDailyWordReview(w) : null;
+    }).filter(Boolean);
   }
 
   // ---------- Exams ----------
@@ -1779,5 +1757,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildDailyWords, qDailyWordNew, qDailyWordReview, dwAccepts, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildDailyWords, buildDailyWordsFromIds, qDailyWordReview, dwAccepts, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();
