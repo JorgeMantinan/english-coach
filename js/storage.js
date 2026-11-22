@@ -163,6 +163,89 @@ window.Storage = (function () {
     if (!hidden && delta >= 0.5) addStudyTime(delta);
   }
 
+  // ---------- daily words (5 new a day + review of previous days) ----------
+  // Own key: the word queue moves at a different pace than XP.
+  //   log:  { "YYYY-MM-DD": ["dw0001", ...] }  → the 5 new words assigned that day
+  //   words: { id: { s: correct streak, f: fails, last: date answered } }
+  // A word graduates at s >= 2; a wrong answer resets s to 0 so it comes back
+  // the next day (never the same day twice).
+  const DW_KEY = "englishCoach.dw.v1";
+
+  function dwLoad() {
+    try {
+      const raw = localStorage.getItem(DW_KEY);
+      if (!raw) return { log: {}, words: {} };
+      const data = JSON.parse(raw);
+      return { log: data.log || {}, words: data.words || {} };
+    } catch {
+      return { log: {}, words: {} };
+    }
+  }
+
+  function dwSave(data) {
+    try { localStorage.setItem(DW_KEY, JSON.stringify(data)); } catch { /* quota/private mode */ }
+  }
+
+  // The plan for a given day (defaults to today). First call of a new date
+  // assigns the next 5 never-seen words; then it lists what is due.
+  function dwPlan(dateStr) {
+    const now = dateStr || today();
+    const d = dwLoad();
+    const deck = window.DAILY_WORDS || [];
+
+    if (!d.log[now]) {
+      const assigned = new Set(Object.keys(d.words));
+      const next = deck.filter(x => !assigned.has(x.id)).slice(0, 5);
+      d.log[now] = next.map(x => x.id);
+      next.forEach(x => { d.words[x.id] = { s: 0, f: 0, last: null }; });
+      dwSave(d);
+    }
+
+    const dates = Object.keys(d.log).sort();
+    const todayNew = d.log[now] || [];
+
+    // words from previous days that still need work and were not answered today
+    const due = [];
+    const reviewedToday = [];
+    dates.filter(dt => dt < now).forEach(dt => (d.log[dt] || []).forEach(id => {
+      const st = d.words[id];
+      if (!st) return;
+      if (st.last === now) reviewedToday.push(id);        // practiced earlier today
+      else if (st.s < 2) due.push({ id, dt, f: st.f || 0 }); // still needs work
+    }));
+    due.sort((a, b) => b.f - a.f || (a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0));
+    const reviewIds = due.slice(0, 5).map(x => x.id); // max 5 reviews → 5-10 words a day
+
+    const states = {};
+    Object.keys(d.words).forEach(id => { states[id] = { ...d.words[id] }; });
+
+    return {
+      date: now,
+      dayNum: dates.indexOf(now) + 1,
+      newIds: todayNew,
+      reviewIds,
+      reviewedTodayIds: reviewedToday,
+      pendingNew: todayNew.filter(id => d.words[id] && !d.words[id].last),
+      pendingReview: reviewIds, // already excludes anything answered today
+      assigned: Object.keys(d.words).length,
+      mastered: Object.values(d.words).filter(x => x.s >= 2).length,
+      deckSize: deck.length,
+      states,
+      doneToday: todayNew.every(id => d.words[id] && d.words[id].last === now) && due.length === 0
+    };
+  }
+
+  // Record one answer of a daily word (called from the session runner).
+  function dwAnswer(id, correct, dateStr) {
+    if (!id) return;
+    const d = dwLoad();
+    const st = d.words[id] || (d.words[id] = { s: 0, f: 0, last: null });
+    if (correct) st.s = Math.min(3, (st.s || 0) + 1);
+    else { st.s = 0; st.f = (st.f || 0) + 1; }
+    st.last = dateStr || today();
+    dwSave(d);
+  }
+
   function reset() {
     save({ ...defaults });
   }
@@ -170,6 +253,7 @@ window.Storage = (function () {
   return {
     load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems,
     getStudyDates, reset, today,
-    addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer
+    addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer,
+    dwPlan, dwAnswer
   };
 })();

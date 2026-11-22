@@ -35,13 +35,15 @@ window.CloudSync = (function () {
     const data = Storage.load();
     const placement = localStorage.getItem("englishCoach.lastPlacement");
     const examHistory = localStorage.getItem("englishCoach.examHistory");
+    const dailyWords = localStorage.getItem("englishCoach.dw.v1");
     return {
       app: "english-coach",
       version: 1,
       syncedAt: new Date().toISOString(),
       progress: data,
       placement: placement ? JSON.parse(placement) : null,
-      examHistory: examHistory ? JSON.parse(examHistory) : []
+      examHistory: examHistory ? JSON.parse(examHistory) : [],
+      dailyWords: dailyWords ? JSON.parse(dailyWords) : null
     };
   }
 
@@ -51,6 +53,8 @@ window.CloudSync = (function () {
     localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
     if (payload.placement) localStorage.setItem("englishCoach.lastPlacement", JSON.stringify(payload.placement));
     if (payload.examHistory) localStorage.setItem("englishCoach.examHistory", JSON.stringify(payload.examHistory));
+    // older payloads have no daily words → keep whatever this device has
+    if (payload.dailyWords) localStorage.setItem("englishCoach.dw.v1", JSON.stringify(payload.dailyWords));
     return true;
   }
 

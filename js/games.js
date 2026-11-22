@@ -16,7 +16,10 @@ window.Games = (function () {
   }
 
   function normalize(s) {
-    return (s || "").toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
+    return (s || "").toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ")
+      // fold accents so a typed Spanish answer works with or without them
+      // ("está" === "esta")
+      .normalize("NFD").replace(/\p{Mn}/gu, "");
   }
 
   // The text that should actually be spoken for an option label.
@@ -1192,6 +1195,80 @@ window.Games = (function () {
     });
   }
 
+  // ---------- Daily words (5 new a day + review of previous days) ----------
+  // Every acceptable typed answer: "ser/estar" → ser, estar, "ser o estar"…
+  function dwAccepts(item) {
+    const es = String(item.es || "");
+    const parts = es.split(/[\/,]/).map(s => s.trim()).filter(Boolean);
+    const out = new Set([es, ...parts]);
+    if (parts.length > 1) {
+      out.add(parts.join(" o "));
+      out.add(es.replace(/\s*\/\s*/g, " o "));
+    }
+    // parenthetical notes are not part of the answer: "banco (orilla)" → "banco"
+    [...out].forEach(v => {
+      const m = String(v).match(/^[^(]+/);
+      if (m && m[0].trim()) out.add(m[0].trim());
+    });
+    return [...out].filter(Boolean);
+  }
+
+  // New word → pick the Spanish meaning among four.
+  function qDailyWordNew(item) {
+    const seen = new Set(dwAccepts(item).map(normalize));
+    const distractors = [];
+    for (const cand of shuffle(window.DAILY_WORDS)) {
+      if (cand.id === item.id) continue;
+      const vs = dwAccepts(cand).map(normalize);
+      if (vs.some(v => seen.has(v))) continue; // never two options with the same meaning
+      vs.forEach(v => seen.add(v));
+      distractors.push({ text: cand.es, correct: false });
+      if (distractors.length === 3) break;
+    }
+    return {
+      type: "mc",
+      prompt: `What does “${item.en}” mean?`,
+      optionsLang: "es",
+      options: shuffle([{ text: item.es, correct: true }, ...distractors]),
+      answerText: item.es,
+      sub: item.posEs, // grammar class only — never names the answer
+      explanation: "",
+      explanationEs: item.posEs + (item.work ? " · palabra de trabajo en EE. UU." : ""),
+      itemId: item.id,
+      dw: true,
+      speak: item.en // the prompt already displays it → harmless
+    };
+  }
+
+  // A word from a previous day → type its Spanish meaning by hand.
+  function qDailyWordReview(item) {
+    return {
+      type: "fill",
+      prompt: "Type the meaning in Spanish",
+      sentence: item.en, // keepSentence: blanking it would hide the word itself
+      keepSentence: true,
+      noTranslate: true, // a 🌐 on the word would print the very answer
+      answer: item.es,
+      accept: dwAccepts(item),
+      placeholder: "Escribe el significado en español…",
+      hint: `${item.posEs} · ${item.en.length} ${item.en.length === 1 ? "letra" : "letras"} · empieza por “${item.en.charAt(0)}”`,
+      explanation: "",
+      explanationEs: item.posEs + (item.work ? " · palabra de trabajo" : ""),
+      itemId: item.id,
+      dw: true
+    };
+  }
+
+  // Today's plan → the session: the 5 new words first, then the review queue.
+  function buildDailyWords(plan) {
+    if (!plan) return [];
+    const byId = id => (window.DAILY_WORDS || []).find(x => x.id === id);
+    const qs = [];
+    (plan.pendingNew || []).forEach(id => { const w = byId(id); if (w) qs.push(qDailyWordNew(w)); });
+    (plan.pendingReview || []).forEach(id => { const w = byId(id); if (w) qs.push(qDailyWordReview(w)); });
+    return qs;
+  }
+
   // ---------- Exams ----------
   function poolItemsForExam(source) {
     switch (source) {
@@ -1469,12 +1546,17 @@ window.Games = (function () {
       const sent = document.createElement("div");
       sent.className = "q-sent";
       sent.style.cssText = "font-size:18px;line-height:1.8;margin:16px 0;font-weight:600;white-space:pre-line";
-      sent.textContent = hideAnswerFromGap(question.sentence, question.answer);
-      attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
+      sent.textContent = question.keepSentence
+        ? question.sentence // the sentence IS the prompt itself (daily words)
+        : hideAnswerFromGap(question.sentence, question.answer);
+      // noTranslate: a 🌐 here would just print the answer it asks for
+      if (!question.noTranslate) {
+        attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
+      }
       bodyEl.appendChild(sent);
       const input = document.createElement("input");
       input.className = "fill-input";
-      input.placeholder = "Type the missing word...";
+      input.placeholder = question.placeholder || "Type the missing word...";
       input.autocomplete = "off";
       input.autocapitalize = "off";
       input.spellcheck = false;
@@ -1697,5 +1779,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildDailyWords, qDailyWordNew, qDailyWordReview, dwAccepts, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

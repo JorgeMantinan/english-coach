@@ -83,7 +83,7 @@ window.fetch = (url) => {
 
 async function main() {
   // ---- navigation across every view ----
-  ok($$(".nav-btn").length === 10, "nav has 10 buttons (incl. Dict): " + $$(".nav-btn").length);
+  ok($$(".nav-btn").length === 11, "nav has 11 buttons (incl. Dict + Words): " + $$(".nav-btn").length);
   for (const b of $$(".nav-btn")) {
     click(b);
     const len = $("#app-main").innerHTML.length;
@@ -406,6 +406,64 @@ async function main() {
   }
   ok(!!$(".result-screen"), "tech session reaches the result screen");
   if ($(".result-screen")) click($("#btn-done"));
+
+  // ---- daily words: 5 new a day + the review of the previous days ----
+  click($('.nav-btn[data-view="words"]'));
+  const dwText = $("#app-main").textContent;
+  ok(/Daily words/.test(dwText), "words view renders its title");
+  ok(/Palabras de hoy/.test(dwText), "words view lists today's words");
+  ok(!!$("#btn-dw-start"), "words view offers today's session");
+  const dwState0 = window.localStorage.getItem("englishCoach.dw.v1");
+  ok(!!dwState0, "the daily words state is persisted");
+
+  // fabricate a previous study day so the review queue fills up
+  const dwKey = "englishCoach.dw.v1";
+  const dwState = JSON.parse(dwState0);
+  dwState.log["2000-01-01"] = dwState.log[window.Storage.today()];
+  delete dwState.log[window.Storage.today()];
+  Object.values(dwState.words).forEach(w => { w.last = null; w.s = 0; w.f = 0; });
+  window.localStorage.setItem(dwKey, JSON.stringify(dwState));
+  click($('.nav-btn[data-view="words"]')); // re-render with the review queue
+  ok(/de días anteriores/.test($("#app-main").textContent), "the review section appears once a day has gone by");
+  click($("#btn-dw-start"));
+  ok(!$("#session-overlay").classList.contains("hidden"), "daily words session opens");
+  ok(document.body.classList.contains("no-scroll"), "background locked during the daily words session");
+
+  let dwMc = 0, dwFill = 0, dwTypedOk = 0, dwGuard = 0;
+  while (!$(".result-screen") && dwGuard++ < 40) {
+    const fill = $("#session-body .fill-input");
+    if (fill && !fill.disabled) {
+      dwFill++;
+      const shown = $("#session-body .q-sent").textContent.trim();
+      const w = window.DAILY_WORDS.find(x => x.en === shown);
+      ok(!!w, "the review sentence shows the word to translate (" + shown + ")");
+      ok(!$("#session-body .q-sent .btn-tr"), "no 🌐 on a review word (it would print the answer)");
+      fill.value = String(w.es).split("/")[0];
+      fill.dispatchEvent(new window.Event("input", { bubbles: true }));
+      ok(!$("#btn-check").disabled, "check enabled after typing the meaning");
+      click($("#btn-check"));
+      const good = !!$("#session-body .fill-input.correct");
+      if (good) dwTypedOk++;
+      ok(good, "typed meaning accepted: " + w.es);
+    } else {
+      const opt = $("#session-body .mc-option");
+      if (opt) {
+        dwMc++;
+        ok($$("#session-body .mc-option").length === 4, "new word offers 4 Spanish options");
+        const lk = audioLeak();
+        ok(!lk || !lk.leaks, "new word audio does not point at one option");
+        click(opt);
+        const c = $("#btn-check"); if (c && !c.disabled) click(c);
+      } else { const s = $("#btn-start-dialogue") || $("#btn-start-reading"); if (s) click(s); }
+    }
+    const cc = $("#btn-continue"); if (cc) click(cc);
+  }
+  ok(dwMc > 0 && dwFill > 0, `daily words session mixes both types (${dwMc} choice / ${dwFill} typed)`);
+  ok(dwTypedOk === dwFill, "every typed meaning was accepted (" + dwTypedOk + "/" + dwFill + ")");
+  ok(!!$(".result-screen"), "daily words session reaches the result screen");
+  if ($(".result-screen")) click($("#btn-done"));
+  ok(/Sesión de hoy completada/.test($("#app-main").textContent),
+     "the view confirms today's session is done");
 
   // ---- study time counter + reports card in Stats ----
   dom.window.Storage.addStudyTime(65);

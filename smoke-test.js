@@ -32,6 +32,7 @@ load("data/hr-vocab.js");
 load("data/tech-stack.js");
 load("data/daily-life.js");
 load("data/reductions.js");
+load("data/daily-words.js");
 load("data/pronunciation.js");
 load("exams.js");
 load("speech.js");
@@ -207,7 +208,8 @@ assert(gaplessFill.length === 0,
 assert(answerInSentence.length === 0,
        "no fill sentence still shows its own answer (" + [...new Set(answerInSentence)].slice(0, 3).join(" | ") + ")");
 
-// ---------- Fast speech module ----------assert(window.REDUCTIONS.length >= 25, "fast speech entries: " + window.REDUCTIONS.length);
+// ---------- Fast speech module ----------
+assert(window.REDUCTIONS.length >= 25, "fast speech entries: " + window.REDUCTIONS.length);
 const noEjemplo = window.REDUCTIONS.filter(r => !r.example ||
   String(r.example).toLowerCase().indexOf(String(r.informal).toLowerCase()) === -1).map(r => r.id);
 assert(noEjemplo.length === 0,
@@ -423,6 +425,106 @@ assert(/\.session-body \{[^}]*overscroll-behavior: contain/.test(css),
        "scrolling the session body does not move the page behind");
 assert(/body\.no-scroll, body\.no-scroll-modal \{ overflow: hidden; \}/.test(css),
        "background scroll lock is defined");
+
+// ---------- Daily words: 5 new a day + review of the previous days ----------
+assert(window.DAILY_WORDS_COMMON.length === 1000,
+       "1000 most common words: " + window.DAILY_WORDS_COMMON.length);
+assert(window.DAILY_WORDS_WORK.length >= 180,
+       "workplace words: " + window.DAILY_WORDS_WORK.length);
+const dwDeck = window.DAILY_WORDS;
+assert(dwDeck.length === window.DAILY_WORDS_COMMON.length + window.DAILY_WORDS_WORK.length,
+       "deck holds every word: " + dwDeck.length);
+const dwSeen = new Set();
+const dwBad = [];
+dwDeck.forEach(w => {
+  const key = w.en.toLowerCase();
+  if (dwSeen.has(key)) dwBad.push("duplicate: " + w.en);
+  dwSeen.add(key);
+  if (!w.en || !w.es || !w.id || !w.posEs) dwBad.push("incomplete: " + JSON.stringify(w));
+  if (!/^dw\d{4}$/.test(w.id)) dwBad.push("bad id: " + w.id);
+});
+assert(dwBad.length === 0, "deck is well formed (" + dwBad.slice(0, 3).join(" | ") + ")");
+const dwInFirst100 = dwDeck.slice(0, 100).filter(w => w.work).length;
+assert(dwInFirst100 >= 15, "work words are mixed in from the start: " + dwInFirst100 + "/100");
+
+// --- the day-by-day plan (explicit dates; the smoke localStorage is in-memory) ---
+delete localStorage._d["englishCoach.dw.v1"];
+const d1 = Storage.dwPlan("2026-03-02");
+assert(d1.dayNum === 1 && d1.newIds.length === 5 && d1.reviewIds.length === 0,
+       `day 1 gives 5 new words and no review (day ${d1.dayNum}, ${d1.newIds.length} new / ${d1.reviewIds.length} review)`);
+assert(new Set(d1.newIds).size === 5, "day 1 words are unique");
+assert(Storage.dwPlan("2026-03-02").newIds.join() === d1.newIds.join(),
+       "the same day always shows the same words");
+d1.newIds.forEach((id, i) => Storage.dwAnswer(id, i >= 2, "2026-03-02"));
+const d1done = Storage.dwPlan("2026-03-02");
+assert(d1done.doneToday && d1done.pendingNew.length === 0, "once answered, day 1 is marked done");
+
+const d2 = Storage.dwPlan("2026-03-03");
+assert(d2.dayNum === 2 && d2.newIds.length === 5, "day 2 gives 5 new words");
+assert(d2.newIds.every(id => !d1.newIds.includes(id)), "day 2 words are different from day 1's");
+assert(d2.reviewIds.length === 5 && d2.reviewIds.every(id => d1.newIds.includes(id)),
+       "day 2 reviews day 1 (" + d2.reviewIds.length + " words)");
+
+Storage.dwAnswer(d2.reviewIds[0], false, "2026-03-03"); // fail it
+const d2b = Storage.dwPlan("2026-03-03");
+assert(!d2b.pendingReview.includes(d2.reviewIds[0]),
+       "a word failed today does not come back the same day");
+assert(d2b.reviewedTodayIds.includes(d2.reviewIds[0]),
+       "…but it stays visible as reviewed today");
+const d3 = Storage.dwPlan("2026-03-04");
+assert(d3.reviewIds.includes(d2.reviewIds[0]), "a failed word comes back the next day");
+
+// two correct answers graduate a word
+const gradId = d1.newIds[0];
+Storage.dwAnswer(gradId, true, "2026-03-03");
+Storage.dwAnswer(gradId, true, "2026-03-04");
+const d4 = Storage.dwPlan("2026-03-05");
+assert(!d4.reviewIds.includes(gradId), "2 correct answers take the word out of the review queue");
+assert(d4.mastered >= 1, "mastered counter grows: " + d4.mastered);
+
+// --- questions ---
+const dwQs = Games.buildDailyWords(d3);
+assert(dwQs.length === d3.pendingNew.length + d3.pendingReview.length,
+       "session = new + review (" + dwQs.length + " questions)");
+const dwMc = dwQs.filter(q => q.type === "mc");
+const dwFill = dwQs.filter(q => q.type === "fill");
+assert(dwMc.length > 0 && dwFill.length > 0, "both daily-word question types appear");
+const dwLeaks = [];
+dwMc.forEach(q => {
+  if (q.options.length !== 4 || q.options.filter(o => o.correct).length !== 1) dwLeaks.push("options:" + q.itemId);
+  if (!q.optionsLang) dwLeaks.push("no optionsLang:" + q.itemId);
+  if (Games.givesAnswerAway(q)) dwLeaks.push("audio leak:" + q.itemId);
+  if (Games.subRevealsAnswer(q)) dwLeaks.push("sub leak:" + q.itemId);
+  if (!q.dw) dwLeaks.push("no dw flag:" + q.itemId);
+});
+assert(dwLeaks.length === 0, "daily-word choices are clean (" + dwLeaks.slice(0, 3).join(" | ") + ")");
+const dwFillBad = dwFill.filter(q => {
+  const w = dwDeck.find(x => x.id === q.itemId) || {};
+  return !q.accept || !q.accept.includes(q.answer) || !q.keepSentence ||
+         !q.noTranslate || !q.placeholder || q.sentence !== w.en;
+});
+assert(dwFillBad.length === 0,
+       "review questions type the meaning of the shown word (" +
+       dwFillBad.slice(0, 2).map(q => q.itemId).join(", ") + ")");
+
+// every possible new-word question must pass the anti-leak guards
+const dwAllLeaks = [];
+dwDeck.forEach(w => {
+  const q = Games.qDailyWordNew(w);
+  if (Games.givesAnswerAway(q)) dwAllLeaks.push("audio:" + w.en);
+  if (Games.subRevealsAnswer(q)) dwAllLeaks.push("sub:" + w.en);
+  if (q.prompt.indexOf(w.en) === -1) dwAllLeaks.push("prompt:" + w.en);
+  if (q.options.filter(o => o.correct).length !== 1) dwAllLeaks.push("options:" + w.en);
+});
+assert(dwAllLeaks.length === 0,
+       "no prompt gives the answer away (" + dwAllLeaks.slice(0, 3).join(" | ") + ")");
+
+// typed answers: accents optional, every alternative accepted
+assert(Games.normalize("está") === Games.normalize("esta"),
+       "typed Spanish works with or without accents");
+const dwAcc = Games.dwAccepts({ es: "ser/estar" });
+assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o estar"),
+       "alternatives are all accepted: " + dwAcc.join(", "));
 
 // ---------- prompts must keep their quoted term verbatim ----------
 (async () => {

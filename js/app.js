@@ -875,6 +875,84 @@
       </div>`;
   }
 
+  // ---------- Daily words: 5 new a day + review of previous days ----------
+  function viewWords() {
+    const plan = Storage.dwPlan();
+    const deck = window.DAILY_WORDS || [];
+    const byId = id => deck.find(x => x.id === id);
+    const st = plan.states || {};
+    const answeredToday = id => !!(st[id] && st[id].last === plan.date);
+    const todayWords = plan.newIds.map(byId).filter(Boolean);
+    // show both what is still pending and what was already reviewed today
+    const reviewWords = [...new Set([...plan.reviewIds, ...(plan.reviewedTodayIds || [])])]
+      .map(byId).filter(Boolean);
+    const stillDue = deck.filter(x => st[x.id] && st[x.id].s < 2).length;
+    const pct = plan.deckSize ? Math.round((plan.mastered / plan.deckSize) * 100) : 0;
+    const pending = plan.pendingNew.length + plan.pendingReview.length;
+
+    const wordRow = w => `
+      <li>
+        <span>
+          <b>${w.en}</b>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
+          <span style="font-size:12px;color:var(--gray-text)"> · ${w.posEs}</span>
+          <br><span style="color:var(--green-dark);font-weight:700">${w.es}</span>
+        </span>
+        <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:${answeredToday(w.id) ? "var(--green-dark)" : "var(--gray-text)"}">
+          ${answeredToday(w.id) ? "✅" : "⏳"}
+        </span>
+      </li>`;
+
+    main.innerHTML = `
+      <div class="section-title">📆 Daily words</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:800;font-size:17px">Día ${plan.dayNum}</div>
+            <div style="color:var(--gray-text);font-size:14px">${plan.mastered} dominadas de ${plan.deckSize} · ${plan.assigned} vistas</div>
+          </div>
+          <div style="color:var(--gray-text);font-size:14px;text-align:right">5 nuevas al día<br>${Math.min(5, stillDue)} en cola para mañana</div>
+        </div>
+        <div style="background:var(--gray-border,#eee);border-radius:8px;height:10px;margin-top:12px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:var(--green);border-radius:8px"></div>
+        </div>
+        <div style="font-size:12px;color:var(--gray-text);margin-top:6px">${pct}% dominado · una palabra se domina con 2 aciertos; si fallas, vuelve al día siguiente</div>
+      </div>
+
+      ${pending > 0 ? `
+      <div class="card text-center" style="padding:24px">
+        <div style="font-size:34px;margin-bottom:6px">🆕</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${plan.pendingNew.length} palabras nuevas + ${plan.pendingReview.length} de días anteriores</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Las nuevas se eligen (opción múltiple); las de días anteriores se escriben a mano.</p>
+        <button class="btn-start" id="btn-dw-start" style="margin:0 auto">${plan.pendingNew.length === plan.newIds.length ? "Empezar" : "Continuar"} la sesión de hoy</button>
+      </div>` : `
+      <div class="card text-center" style="padding:24px">
+        <div style="font-size:34px;margin-bottom:6px">✅</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Sesión de hoy completada</div>
+        <p style="color:var(--gray-text);font-size:14px">Mañana tocan 5 palabras nuevas y ${Math.min(5, stillDue)} repasos. ¡Buen trabajo!</p>
+      </div>`}
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:4px">🆕 Palabras de hoy</div>
+        <p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Léelas bien: en la sesión tendrás que elegir su significado.</p>
+        <ul class="weak-list">${todayWords.map(wordRow).join("")}</ul>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:4px">🔁 Palabras de días anteriores</div>
+        ${reviewWords.length === 0
+          ? `<p style="color:var(--gray-text);font-size:13.5px">Aún no hay repaso: aparecerán aquí desde tu segundo día.</p>`
+          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas se escriben de memoria. Las que falles vuelven mañana.</p>
+             <ul class="weak-list">${reviewWords.map(wordRow).join("")}</ul>`}
+      </div>
+    `;
+
+    const btn = document.getElementById("btn-dw-start");
+    if (btn) btn.addEventListener("click", () => {
+      const qs = Games.buildDailyWords(Storage.dwPlan());
+      if (qs.length) startSession(qs, false);
+    });
+  }
+
   function viewStats() {
     const data = Storage.load();
     const stats = data.itemStats || {};
@@ -1291,7 +1369,9 @@
       session.xp += 10;
     }
     if (q.itemId && !String(q.itemId).startsWith("match-")) {
-      Storage.recordAnswer(q.itemId, result.correct);
+      // daily words keep their own day-by-day queue instead of itemStats
+      if (q.dw) Storage.dwAnswer(q.itemId, result.correct);
+      else Storage.recordAnswer(q.itemId, result.correct);
     }
 
     const answer = result.answerText || q.answer || "";
@@ -1605,6 +1685,7 @@
     else if (view === "speak") viewSpeak();
     else if (view === "exams") viewExams();
     else if (view === "level") viewLevel();
+    else if (view === "words") viewWords();
     else if (view === "review") viewReview();
     else if (view === "stats") viewStats();
     window.scrollTo(0, 0);
