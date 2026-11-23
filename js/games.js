@@ -36,6 +36,12 @@ window.Games = (function () {
     const START = /^'(ve|ll|m|re|d|s)\b\s*/i;
     const EXP = { ve: "have", ll: "will", m: "am", re: "are", d: "would", s: "is" };
     if (START.test(s)) s = s.replace(START, (m, k) => (EXP[String(k).toLowerCase()] || "") + " ");
+    // a leading sound token, whatever its symbols: "/n/ — La 'n' de… " → "La 'n' de…"
+    // (plain letters like n, p, i are NOT in the IPA set below, so without this
+    // rule the whole label was thrown away as unreadable and got no 🔊)
+    s = s.replace(/^\s*\/[^/]{1,14}\/\s*/, "");
+    // …and a bracketed note right after it: "/m/ (b silent) — …" → "…"
+    s = s.replace(/^\([^)]{1,80}\)\s*/, "");
     // remove IPA between slashes: /θɔːt/ /iː/
     s = s.replace(/\s*\/[^/]*[ɪæʌɑɔʊɜəθðʃʒːˈˌ][^/]*\//g, " ");
     // remove a leading IPA token: "iː — long E" -> "long E"
@@ -470,7 +476,7 @@ window.Games = (function () {
 
   // ---------- session builders ----------
 
-  // Daily lesson: mix of everything, ~12 questions — uses smartPick to avoid repeats
+  // Daily lesson: mix of everything, ~14 questions — uses smartPick to avoid repeats
   function buildDaily() {
     const qs = [];
     // 3 phrasal (mix meaning / reverse / type)
@@ -488,6 +494,8 @@ window.Games = (function () {
     });
     // 2 listening
     smartPick(window.LISTENING, 2).forEach(p => qs.push(qListening(p)));
+    // 2 grammar — including the say/tell and it/that/them traps
+    smartPick(window.GRAMMAR, 2).forEach(it => qs.push(qGrammar(it)));
     // 2 match (1 phrasal + 1 tech)
     qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
     qs.push(qMatch(smartPick(window.TECH_VOCAB, 10), "tech"));

@@ -33,11 +33,20 @@ window.Translate = (function () {
   // English words that carry the sentence structure / the app's UI wording.
   // Short function words count too: they never appear in Spanish and they are
   // what tells "I _____ to Paris last year." from a Spanish sentence.
-  const EN_WORDS = /\b(an|the|and|or|for|with|this|that|what|which|how|does|did|when|where|who|why|if|so|to|of|in|on|at|as|by|from|into|than|then|there|their|they|them|these|those|here|not|but|is|are|was|were|be|been|am|it|we|he|she|my|your|his|her|our|you|i|choose|complete|sentence|correct|word|words|answer|question|listen|hear|heard|pick|type|fill|blank|mean|means|really|fit|fits|phrase|say|said|sound|sounds|vowel|spell|spelling|read|write|give|take|make|have|will|would|could|should|must|one|two|next|please|sure|about|after|before|between|under|over|more|most|some|any|each|every|its|get|got|let|us|can|may|might|shall|need|needs|want|wants|use|used|using|last|year|guitar|dollar)\b/gi;
+  // "Example:" is the app's own scaffolding: a Spanish gloss + an English
+  // example is mixed text worth translating (Google handles it with sl=en),
+  // while a gloss alone is pure Spanish and must not get a 🌐.
+  const EN_WORDS = /\b(an|the|and|or|for|with|this|that|what|which|how|does|did|when|where|who|why|if|so|to|of|in|on|at|as|by|from|into|than|then|there|their|they|them|these|those|here|not|but|is|are|was|were|be|been|am|it|we|he|she|my|your|his|her|our|you|i|choose|complete|sentence|correct|word|words|answer|question|listen|hear|heard|pick|type|fill|blank|mean|means|really|fit|fits|phrase|say|said|sound|sounds|vowel|spell|spelling|read|write|give|take|make|have|will|would|could|should|must|one|two|next|please|sure|about|after|before|between|under|over|more|most|some|any|each|every|its|get|got|let|us|can|may|might|shall|need|needs|want|wants|use|used|using|last|year|guitar|dollar|example|examples)\b/gi;
 
   function detect(text) {
     const t = String(text || "");
     if (!t.trim()) return "en";
+    // Structural rule first: "Example:" is the app's own English scaffolding
+    // (a Spanish gloss + an English example, e.g. "condición de carrera …
+    // Example: “A _____ caused …”"). The worth-translating part is English and
+    // Google handles it with sl=en (the Spanish half passes through), while a
+    // gloss alone has no "Example:" and stays Spanish → no pointless 🌐.
+    if (/\bexamples?\s*:/i.test(t)) return "en";
     const esWords = (t.match(ES_WORDS) || []).length;
     const enWords = (t.match(EN_WORDS) || []).length;
     const accents = ES_CHARS.test(t) ? 2 : 0;

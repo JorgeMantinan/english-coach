@@ -359,7 +359,12 @@ async function main() {
     const input = $("#session-body .fill-input");
     if (input) {
       typed = true;
-      ok(!!$("#session-body .q-sent .btn-tr"), "fill question sentence has 🌐");
+      const fillSent = $("#session-body .q-sent");
+      const fillHasTr = !!fillSent.querySelector(".btn-tr");
+      // English sentences must offer the 🌐; a pure-Spanish gloss deliberately
+      // has none (there is nothing to translate — and no answer to give away)
+      ok(fillHasTr || window.Translate.detect(fillSent.textContent) !== "en",
+         "fill sentence has 🌐 when there is English to translate");
       input.value = "zzz-wrong";
       input.dispatchEvent(new window.Event("input", { bubbles: true }));
       ok(!$("#btn-check").disabled, "check enabled after typing");

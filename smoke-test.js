@@ -50,7 +50,25 @@ assert(window.TECH_VOCAB.length >= 150, `tech vocab: ${window.TECH_VOCAB.length}
 assert(window.MEETINGS.length >= 20, `meetings: ${window.MEETINGS.length}`);
 assert(window.LISTENING.length >= 75, `listening: ${window.LISTENING.length}`);
 assert(window.INTERVIEW.length >= 35, `interview: ${window.INTERVIEW.length}`);
-assert(window.GRAMMAR.length >= 110, `grammar: ${window.GRAMMAR.length}`);
+assert(window.GRAMMAR.length >= 125, `grammar: ${window.GRAMMAR.length}`);
+
+// ---- the say/tell + it/that/them trap cards (asked for after a YouTube clip) ----
+const grTraps = window.GRAMMAR.filter(g => /^gr12[1-7]$/.test(g.id));
+assert(grTraps.length === 7, "say/tell + it/that/them trap cards: " + grTraps.length);
+const grTrapBad = [];
+grTraps.forEach(g => {
+  if (!g.options.includes(g.answer)) grTrapBad.push("answer missing from options: " + g.id);
+  if (new Set(g.options).size !== g.options.length) grTrapBad.push("duplicate options: " + g.id);
+  if (g.options.filter(o => o === g.answer).length !== 1) grTrapBad.push("answer not unique: " + g.id);
+  if (!g.explanation || !g.es || !g.sentence) grTrapBad.push("missing text: " + g.id);
+  const q = Games.qGrammar(g);
+  if (q.sub && g.topic === "say-tell") grTrapBad.push("sub leaks the verb pair: " + g.id);
+});
+assert(grTrapBad.length === 0, "trap cards are well formed (" + grTrapBad.join(" | ") + ")");
+// the daily lesson must be able to serve them (smartPick is random → run it a lot)
+const dailyGrammar = Array.from({ length: 20 }, () => Games.buildDaily())
+  .some(qs => qs.some(q => q.itemId && /^gr\d/.test(q.itemId)));
+assert(dailyGrammar, "the daily lesson includes grammar cards");
 assert(window.FALSE_FRIENDS.length >= 55, `false friends: ${window.FALSE_FRIENDS.length}`);
 assert(window.IDIOMS.length >= 45, `idioms: ${window.IDIOMS.length}`);
 assert(window.COLLOCATIONS.length >= 45, `collocations: ${window.COLLOCATIONS.length}`);
