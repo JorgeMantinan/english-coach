@@ -41,6 +41,7 @@ load("storage.js");
 load("games.js");
 load("pronunciation.js"); // wraps Games.render — must come after games.js
 load("reports.js");
+load("cloudsync.js");
 
 const assert = (cond, msg) => { if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); };
 
@@ -153,6 +154,12 @@ Storage.addStudyTime(-50); // negative time must be ignored
 assert(Math.abs(Storage.studySeconds() - 90) < 0.01, "negative study time is ignored");
 
 // ---------- translation helper ----------
+// A machine-translation result saved in the cache before the glossary knew a
+// phrase must never win over the app's own Spanish (regression: the reports).
+localStorage.setItem("englishCoach.trCache", JSON.stringify({
+  "en|es|Standup starts at nine thirty every morning.":
+    "El stand-up empieza a las nueve y media todas las mañanas."
+}));
 load("translate.js");
 assert(window.Translate.detect("Let's wrap up this meeting in five minutes.") === "en", "detect english");
 assert(window.Translate.detect("averiguar, resolver el problema") === "es", "detect spanish");
@@ -566,6 +573,78 @@ const dwAcc = Games.dwAccepts({ es: "ser/estar" });
 assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o estar"),
        "alternatives are all accepted: " + dwAcc.join(", "));
 
+// ---------- cloud sync: two devices merge instead of overwriting ----------
+{
+  const snapshot = { ...localStorage._d };
+  const fresh = dev => { localStorage._d = {}; localStorage.setItem("englishCoach.deviceId", dev); };
+
+  // device A (the phone): 10 min of study, 250 endless words, its own report
+  fresh("devPhone");
+  Storage.addXP(100);
+  Storage.addStudyTime(600);
+  Storage.addInfinite(250);
+  Storage.dwAnswer(window.DAILY_WORDS[0].id, true, "2026-11-30");
+  Reports.add({ id: "r-mobile", category: "ui", note: "desde el móvil" });
+  localStorage.setItem("englishCoach.examHistory",
+    JSON.stringify([{ id: "ex1", date: "30/11/2026", score: 8, total: 10, ts: 1 }]));
+  const phonePayload = CloudSync.buildPayload();
+  assert(!!phonePayload.reports && phonePayload.reports.length === 1,
+         "the payload carries the reports: " + (phonePayload.reports || []).length);
+
+  // device B (the PC): its own 5 min and its own report, then pulls the phone's
+  fresh("devPc");
+  Storage.addXP(50);
+  Storage.addStudyTime(300);
+  Reports.add({ id: "r-pc", category: "audio", note: "desde la pc" });
+
+  assert(CloudSync.applyPayload(phonePayload) === true, "the phone's payload applies on the PC");
+  assert(Storage.load().xp === 150, "XP of both devices adds up: " + Storage.load().xp);
+  assert(Storage.studySeconds() === 900,
+         "study time is 10 min + 5 min, never 0: " + Storage.studySeconds() + "s");
+  assert(Storage.infiniteCount() === 250,
+         "the endless counter travels with the sync: " + Storage.infiniteCount());
+  assert(Reports.count() === 2, "reports of both devices are kept: " + Reports.count());
+  assert(Reports.load().some(r => r.id === "r-mobile"), "the phone's report reached the PC");
+  assert(JSON.parse(localStorage.getItem("englishCoach.examHistory")).length === 1,
+         "exam history is kept");
+
+  // a payload written by the OLD version (no per-device counters): its scalars
+  // become the shared *Base (merged with max, so two old devices never double
+  // count) and everything counted since then is added on top of it
+  CloudSync.applyPayload({
+    app: "english-coach",
+    progress: { xp: 400, studySeconds: 1200, streak: 3, lastStudyDate: "2026-11-30",
+                itemStats: {}, studyDates: ["2026-11-30"] }
+  });
+  assert(Storage.load().xp === 550,
+         "legacy cloud progress is added, not swapped in: " + Storage.load().xp);
+  assert(Storage.studySeconds() === 2100,
+         "legacy study time (1200s) + both devices' new time (900s): " +
+         Storage.studySeconds() + "s");
+
+  // daily words: "known" wins, both devices' noted words survive
+  fresh("devPhone2");
+  Storage.dwAnswer("dw0001", true, "2026-11-30");
+  const phoneDw = JSON.parse(localStorage.getItem("englishCoach.dw.v1"));
+  fresh("devPc2");
+  Storage.dwAnswer("dw0001", false, "2026-11-30");
+  Storage.dwAnswer("dw0002", false, "2026-11-30");
+  const mergedDw = Storage.mergeDw(phoneDw);
+  assert(mergedDw.words.dw0001.s === 1, "one correct answer stays known after a merge");
+  assert(mergedDw.words.dw0001.f === 1 && mergedDw.words.dw0002.f === 1,
+         "both devices' noted words survive the merge");
+
+  // a word already on screen is never queued again in the same session
+  const queued = Storage.dwNextBatch(5, "2026-06-01");
+  const next = Storage.dwNextBatch(5, "2026-06-01", queued.slice(0, 2));
+  assert(queued.length === 5 && next.length === 5,
+         "the endless batches stay full: " + queued.length + "/" + next.length);
+  assert(!next.some(id => queued.slice(0, 2).includes(id)),
+         "a word on screen is never asked twice in one session");
+
+  localStorage._d = snapshot;
+}
+
 // ---------- prompts must keep their quoted term verbatim ----------
 (async () => {
   const calls = [];
@@ -600,6 +679,14 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(calls.length === 0, "glossary hit makes no network request");
   assert(window.Translate.lookupGlossary("What does “hand down” mean?") === "",
          "glossary only matches whole terms, never prompts");
+
+  // ---------- a stale machine translation in the cache never beats the glossary ----------
+  calls.length = 0;
+  const staleOut = await window.Translate.translate(
+    "Standup starts at nine thirty every morning.", { from: "en", to: "es" });
+  assert(staleOut === "La reunión diaria empieza a las nueve y media.",
+         "the curated Spanish wins over the cached machine result: " + staleOut);
+  assert(calls.length === 0, "a glossary hit never goes to the network (" + calls.length + ")");
 
   // ---------- sentences with a blank: the blank must not decide the sense ----------
   calls.length = 0;

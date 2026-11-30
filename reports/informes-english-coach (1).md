@@ -1,6 +1,6 @@
 ﻿# Informes — English Coach
 
-Exportados: 14/11/2026, 19:53:21 · total **3**
+Exportados: 30/11/2026, 21:12:25 · total **3**
 
 > Cada bloque lleva el enunciado, las opciones, **lo escrito y lo que suena** para comparar audio y texto, más la traducción mostrada.
 

@@ -503,6 +503,11 @@ async function main() {
      "the score counts every answered word: " + dwScore);
   ok(!$("#progress-track").classList.contains("hidden"), "the progress bar is back after the session");
   if ($(".result-screen")) click($("#btn-done"));
+  // the ♾️ counter is a lifetime total: leaving the session must not zero it
+  const infAfter = $("#app-main").textContent;
+  const infMatch = infAfter.match(/Llevas\s*♾️\s*(\d+)/);
+  ok(!!infMatch && Number(infMatch[1]) >= 8,
+     "the endless counter survives leaving the session: " + (infMatch ? infMatch[1] : "not shown"));
 
   // ---- study time counter + reports card in Stats ----
   dom.window.Storage.addStudyTime(65);
@@ -514,6 +519,8 @@ async function main() {
   ok(/Study time/.test(statsText), "stats shows the study time counter");
   ok(/⏱\s*\d+m/.test(statsText),
      "study time is formatted as minutes (" + (statsText.match(/⏱[^A-Za-z]{0,4}\d+m/) || ["?"])[0] + ")");
+  ok(/merges, never replaces/.test(statsText),
+     "the sync card says the devices merge instead of overwriting");
 
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));

@@ -169,12 +169,16 @@ window.Translate = (function () {
     const src = String(text || "");
     if (!src.trim()) return Promise.resolve("");
     const key = from + "|" + to + "|" + src;
-    if (cache[key]) return Promise.resolve(cache[key]);
-    // the app's own curated Spanish beats machine translation for known terms
+    // The app's own curated Spanish beats machine translation for known texts.
+    // It must win over the cache too: a Google result saved before the glossary
+    // knew a phrase (or before its data file loaded) would otherwise stick
+    // forever — "Standup starts at nine thirty…" kept coming back as
+    // "El stand-up empieza…" instead of "La reunión diaria empieza…".
     if (from === "en" && to === "es") {
       const gloss = lookupGlossary(src);
       if (gloss) { cache[key] = gloss; return Promise.resolve(gloss); }
     }
+    if (cache[key]) return Promise.resolve(cache[key]);
     if (pending[key]) return pending[key];
 
     pending[key] = (async function () {

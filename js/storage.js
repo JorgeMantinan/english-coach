@@ -13,17 +13,85 @@ window.Storage = (function () {
     // study days for the heatmap: ["YYYY-MM-DD", ...]
     studyDates: [],
     dailyLessonDoneDate: null, // "YYYY-MM-DD" — one per day
-    studySeconds: 0 // total time spent with a lesson open
+    studySeconds: 0, // total time spent with a lesson open
+    inf: 0, // words answered in the endless practice (all time, both devices)
+    // ---- per-device counters (cloud sync) ----
+    // xp / lessons / practiced / studySeconds / inf are DERIVED:
+    //   total = *Base + Σ gc[deviceId][field]
+    // Each device only ever increments its own gc entry; merging two devices
+    // is an element-wise max per entry. Shared history is counted once and no
+    // device's own work is dropped — the bug that showed 0 min of study time
+    // on the PC while the phone had 30 min. *Base holds whatever was earned
+    // before this scheme existed and is merged with max as well.
+    xpBase: 0, lessonsBase: 0, practicedBase: 0, studyBase: 0, infBase: 0,
+    gc: null // { [deviceId]: { xp, lessons, practiced, study, inf } }
   };
+
+  const DEV_KEY = "englishCoach.deviceId";
+  const GC_FIELDS = ["xp", "lessons", "practiced", "study", "inf"];
+
+  function num(v) {
+    const n = Number(v);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+
+  // Stable id for THIS browser: what the device counts for itself in gc.
+  function deviceId() {
+    try {
+      let id = localStorage.getItem(DEV_KEY);
+      if (!id) {
+        id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(DEV_KEY, id);
+      }
+      return id;
+    } catch { return "local"; }
+  }
+
+  function gcSum(gc, field) {
+    let t = 0;
+    if (gc) for (const k in gc) t += num(gc[k] && gc[k][field]);
+    return t;
+  }
+
+  // Any stored shape (old scalars or base+gc) → fully normalized, with the
+  // derived totals recomputed. Old data migrates its scalars into *Base once.
+  function normalize(data) {
+    const out = { ...defaults, ...(data && typeof data === "object" ? data : {}) };
+    if (!out.gc || typeof out.gc !== "object") {
+      out.xpBase = num(out.xp);
+      out.lessonsBase = num(out.lessonsCompleted);
+      out.practicedBase = num(out.practicedCount);
+      out.studyBase = num(out.studySeconds);
+      out.infBase = num(out.inf);
+      out.gc = {};
+    }
+    out.xp = out.xpBase + gcSum(out.gc, "xp");
+    out.lessonsCompleted = out.lessonsBase + gcSum(out.gc, "lessons");
+    out.practicedCount = out.practicedBase + gcSum(out.gc, "practiced");
+    out.studySeconds = out.studyBase + gcSum(out.gc, "study");
+    out.inf = out.infBase + gcSum(out.gc, "inf");
+    if (!out.itemStats || typeof out.itemStats !== "object") out.itemStats = {};
+    if (!Array.isArray(out.studyDates)) out.studyDates = [];
+    return out;
+  }
+
+  // Count n more units of `field` for THIS device (never for another one).
+  function gcBump(data, field, n) {
+    const dev = deviceId();
+    if (!data.gc[dev]) {
+      data.gc[dev] = {};
+      GC_FIELDS.forEach(f => { data.gc[dev][f] = 0; });
+    }
+    data.gc[dev][field] = num(data.gc[dev][field]) + num(n);
+  }
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (!raw) return { ...defaults };
-      const data = JSON.parse(raw);
-      return { ...defaults, ...data };
+      if (!raw) return normalize(null);
+      return normalize(JSON.parse(raw));
     } catch {
-      return { ...defaults };
+      return normalize(null);
     }
   }
 
@@ -70,19 +138,19 @@ window.Storage = (function () {
 
   function addXP(n) {
     const data = load();
-    data.xp = (data.xp || 0) + n;
+    gcBump(data, "xp", n);
     updateStreak(data);
     save(data);
   }
 
   function completeSession(xpEarned, lessonDone) {
     const data = load();
-    data.xp = (data.xp || 0) + xpEarned;
+    gcBump(data, "xp", xpEarned);
     if (lessonDone) {
-      data.lessonsCompleted = (data.lessonsCompleted || 0) + 1;
+      gcBump(data, "lessons", 1);
       data.dailyLessonDoneDate = today();
     } else {
-      data.practicedCount = (data.practicedCount || 0) + 1;
+      gcBump(data, "practiced", 1);
     }
     // record study day for heatmap
     if (!data.studyDates) data.studyDates = [];
@@ -121,11 +189,21 @@ window.Storage = (function () {
     const s = Number(seconds);
     if (!isFinite(s) || s <= 0) return;
     const data = load();
-    data.studySeconds = Math.max(0, (data.studySeconds || 0) + s);
+    gcBump(data, "study", s);
     save(data);
   }
 
   function studySeconds() { return Number(load().studySeconds) || 0; }
+
+  // ---------- endless practice counter ----------
+  // Lifetime total: leaving the session (or the phone going to sleep) must not
+  // send the number back to 0. Lives in the per-device counters, so it syncs.
+  function addInfinite(n) {
+    const data = load();
+    gcBump(data, "inf", n);
+    save(data);
+  }
+  function infiniteCount() { return Number(load().inf) || 0; }
 
   function formatStudyTime(sec, opts) {
     const short = opts && opts.short;
@@ -252,12 +330,15 @@ window.Storage = (function () {
   }
 
   // The next words for the endless practice: deck order (most used first),
-  // skipping everything already known or already answered today.
-  function dwNextBatch(n, dateStr) {
+  // skipping everything already known, already answered today, or already
+  // queued in the session that is asking for them (no word twice in a row).
+  function dwNextBatch(n, dateStr, exclude) {
     const now = dateStr || today();
     const d = dwLoad();
+    const skip = exclude instanceof Set ? exclude : new Set(exclude || []);
     const out = [];
     for (const w of (window.DAILY_WORDS || [])) {
+      if (skip.has(w.id)) continue;               // already on screen
       const st = d.words[w.id];
       if (st && st.s >= 1) continue;      // known → dropped for good
       if (st && st.last === now) continue; // already answered today
@@ -278,14 +359,119 @@ window.Storage = (function () {
     dwSave(d);
   }
 
+  // ---------- merging two devices (cloud sync) ----------
+  // Last-write-wins loses same-day work: the PC pushed its own state over the
+  // phone's 8 reports / 30 min of study. Everything here merges instead.
+  function strMax(a, b) {
+    const x = a == null ? "" : String(a);
+    const y = b == null ? "" : String(b);
+    return x >= y ? x : y;
+  }
+
+  function mergeGc(a, b) {
+    const out = {};
+    const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+    keys.forEach(k => {
+      const x = (a && a[k]) || {};
+      const y = (b && b[k]) || {};
+      out[k] = {};
+      GC_FIELDS.forEach(f => { out[k][f] = Math.max(num(x[f]), num(y[f])); });
+    });
+    return out;
+  }
+
+  function mergeItemStats(a, b) {
+    const out = {};
+    const ids = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+    ids.forEach(id => {
+      const x = (a || {})[id], y = (b || {})[id];
+      if (!x) { out[id] = { ...y }; return; }
+      if (!y) { out[id] = { ...x }; return; }
+      // same item answered on both devices: keep the better-known side's SRS
+      // state and the higher counts (a sum would double count after a sync)
+      const newer = num(x.lastSeen) >= num(y.lastSeen) ? x : y;
+      out[id] = {
+        correct: Math.max(num(x.correct), num(y.correct)),
+        wrong: Math.max(num(x.wrong), num(y.wrong)),
+        lastSeen: Math.max(num(x.lastSeen), num(y.lastSeen)),
+        interval: num(newer.interval) || 1,
+        ease: Number(newer.ease) || 2.5
+      };
+    });
+    return out;
+  }
+
+  // Merge a remote progress blob into this device. Returns the merged data
+  // (already saved). Both sides keep everything they had.
+  function mergeProgress(remote) {
+    const local = load();
+    const r = normalize(remote);
+    const out = {
+      ...defaults,
+      xpBase: Math.max(local.xpBase, r.xpBase),
+      lessonsBase: Math.max(local.lessonsBase, r.lessonsBase),
+      practicedBase: Math.max(local.practicedBase, r.practicedBase),
+      studyBase: Math.max(local.studyBase, r.studyBase),
+      infBase: Math.max(local.infBase, r.infBase),
+      gc: mergeGc(local.gc, r.gc),
+      itemStats: mergeItemStats(local.itemStats, r.itemStats),
+      studyDates: [...new Set([...(local.studyDates || []), ...(r.studyDates || [])])].sort(),
+      dailyLessonDoneDate: strMax(local.dailyLessonDoneDate, r.dailyLessonDoneDate),
+      streak: local.streak || 0,
+      lastStudyDate: local.lastStudyDate || null
+    };
+    // the side that studied most recently owns the streak
+    if (String(r.lastStudyDate || "") > String(local.lastStudyDate || "")) {
+      out.streak = r.streak || 0;
+      out.lastStudyDate = r.lastStudyDate;
+    }
+    const merged = normalize(out);
+    save(merged);
+    return merged;
+  }
+
+  // Merge the daily-words state of two devices:
+  //   · "known" (s >= 1) always wins — one correct answer is forever;
+  //   · fails take the max (a sum would count the same answer twice);
+  //   · a day's 5 words: keep the assignment that has more answers recorded.
+  function mergeDw(remote) {
+    const local = dwLoad();
+    if (!remote || typeof remote !== "object") return local;
+    const words = {};
+    const ids = new Set([...Object.keys(local.words || {}), ...Object.keys(remote.words || {})]);
+    ids.forEach(id => {
+      const x = (local.words || {})[id], y = (remote.words || {})[id];
+      if (!x) { words[id] = { ...y }; return; }
+      if (!y) { words[id] = { ...x }; return; }
+      words[id] = {
+        s: Math.max(num(x.s), num(y.s)),
+        f: Math.max(num(x.f), num(y.f)),
+        last: x.last && y.last ? strMax(x.last, y.last) : (x.last || y.last || null)
+      };
+    });
+    const log = {};
+    const dates = new Set([...Object.keys(local.log || {}), ...Object.keys(remote.log || {})]);
+    const answeredOn = (arr, d) => (arr || []).filter(id => words[id] && words[id].last === d).length;
+    dates.forEach(d => {
+      const a = (local.log || {})[d], b = (remote.log || {})[d];
+      if (!a) log[d] = (b || []).slice();
+      else if (!b) log[d] = a.slice();
+      else log[d] = (answeredOn(b, d) > answeredOn(a, d) ? b : a).slice();
+    });
+    const merged = { log, words };
+    dwSave(merged);
+    return merged;
+  }
+
   function reset() {
-    save({ ...defaults });
+    save(normalize({ ...defaults, gc: {} }));
   }
 
   return {
     load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems,
-    getStudyDates, reset, today,
+    getStudyDates, reset, today, deviceId,
     addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer,
-    dwPlan, dwAnswer, dwNextBatch
+    addInfinite, infiniteCount,
+    dwPlan, dwAnswer, dwNextBatch, mergeDw, mergeProgress
   };
 })();

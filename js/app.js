@@ -941,6 +941,7 @@
         <div style="font-size:34px;margin-bottom:6px">♾️</div>
         <div style="font-weight:800;font-size:17px;margin-bottom:6px">Práctica infinita</div>
         <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">De la palabra más usada a la menos, hasta que te canses. Las que aciertas desaparecen para siempre; las que fallas se anotan. Pulsa ✕ cuando quieras parar — te llevas tu XP.</p>
+        ${Storage.infiniteCount() > 0 ? `<div style="font-size:13.5px;margin:-8px 0 16px;color:var(--gray-text)">Llevas <b style="color:var(--purple)">♾️ ${Storage.infiniteCount()}</b> palabras practicadas — el contador no se reinicia al salir.</div>` : ""}
         <button class="btn-start" id="btn-dw-infinite" style="margin:0 auto;background:var(--purple)">Seguir con palabras</button>
       </div>
 
@@ -1076,6 +1077,7 @@
       const data = Storage.load();
       const placement = localStorage.getItem("englishCoach.lastPlacement");
       const examHistory = localStorage.getItem("englishCoach.examHistory");
+      const dailyWords = localStorage.getItem("englishCoach.dw.v1");
       const theme = localStorage.getItem("englishCoach.theme");
       const payload = {
         app: "english-coach",
@@ -1084,6 +1086,8 @@
         progress: data,
         placement: placement ? JSON.parse(placement) : null,
         examHistory: examHistory ? JSON.parse(examHistory) : [],
+        dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
+        reports: Reports.load(),
         theme: theme || "light"
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1112,8 +1116,8 @@
           }
           if (!confirm("Import progress? This will REPLACE your current progress on this device.")) return;
           localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
-          if (payload.placement) localStorage.setItem("englishCoach.lastPlacement", JSON.stringify(payload.placement));
-          if (payload.examHistory) localStorage.setItem("englishCoach.examHistory", JSON.stringify(payload.examHistory));
+          // placement / exams / daily words / reports merge, never clobber
+          CloudSync.applyPayload(payload);
           if (payload.theme) localStorage.setItem("englishCoach.theme", payload.theme);
           applyTheme();
           refreshHeader();
@@ -1156,7 +1160,7 @@
     if (isExam && session.exam) {
       startExamTimer(session.exam.minutes);
     } else {
-      heartsEl.textContent = session.infinite ? "♾️ 0" : "⭐ 0";
+      heartsEl.textContent = session.infinite ? `♾️ ${Storage.infiniteCount()}` : "⭐ 0";
     }
     renderCurrent();
   }
@@ -1309,7 +1313,7 @@
     const q = session.questions[session.idx];
     const stored = session.results[session.idx];
     progressFill.style.width = (session.live / session.questions.length) * 100 + "%";
-    heartsEl.textContent = session.infinite ? `♾️ ${session.answeredCount}` : `⭐ ${session.correct}`;
+    heartsEl.textContent = session.infinite ? `♾️ ${Storage.infiniteCount()}` : `⭐ ${session.correct}`;
     session.answerState = null;
     updatePrevBtn();
 
@@ -1389,6 +1393,7 @@
       session.xp += 10;
     }
     session.answeredCount = (session.answeredCount || 0) + 1;
+    if (session.infinite) Storage.addInfinite(1); // lifetime counter, survives leaving
     if (q.itemId && !String(q.itemId).startsWith("match-")) {
       // daily words keep their own day-by-day queue instead of itemStats
       if (q.dw) Storage.dwAnswer(q.itemId, result.correct);
@@ -1460,7 +1465,9 @@
     if (session.idx >= session.questions.length) {
       // endless practice: pull the next words until there are none left today
       if (session.infinite) {
-        const more = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5));
+        // never re-queue a word this session already has on screen
+        const queued = new Set(session.questions.map(q => q.itemId).filter(Boolean));
+        const more = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5, null, queued));
         if (more.length) {
           session.questions.push(...more);
           renderCurrent();
@@ -1529,7 +1536,7 @@
       history.push({
         id: exam.id, title: exam.title, icon: exam.icon,
         score: c, total, passed: result.passed, pct: result.pct, grade: result.grade,
-        date: new Date().toLocaleDateString()
+        date: new Date().toLocaleDateString(), ts: Date.now()
       });
       localStorage.setItem("englishCoach.examHistory", JSON.stringify(history.slice(-30)));
 
@@ -1583,7 +1590,7 @@
       const dateStr = new Date().toLocaleDateString();
       localStorage.setItem("englishCoach.lastPlacement", JSON.stringify({
         level: result.level, label: result.label, advice: result.advice,
-        score: c, total, date: dateStr
+        score: c, total, date: dateStr, ts: Date.now()
       }));
       sessionBody.innerHTML = `
         <div class="result-screen">

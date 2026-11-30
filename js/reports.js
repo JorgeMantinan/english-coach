@@ -42,6 +42,21 @@ window.Reports = (function () {
     return entry;
   }
 
+  // Union with another device's list (cloud sync): reports are append-only, so
+  // every id is kept once and the newest 200 survive.
+  function merge(list) {
+    const cur = load();
+    const seen = new Set(cur.map(r => r && r.id));
+    (Array.isArray(list) ? list : []).forEach(r => {
+      if (!r || !r.id || seen.has(r.id)) return;
+      seen.add(r.id);
+      cur.push(r);
+    });
+    cur.sort((a, b) => String((a && a.ts) || "").localeCompare(String((b && b.ts) || "")));
+    persist(cur);
+    return cur;
+  }
+
   // ---------- what the learner is looking at right now ----------
   function text(sel, root) {
     const el = (root || document).querySelector(sel);
@@ -229,6 +244,8 @@ window.Reports = (function () {
           return;
         }
         const entry = add({ category, note, ctx });
+        // straight to the other device: reports are part of the sync payload
+        if (window.CloudSync && typeof CloudSync.autoSync === "function") CloudSync.autoSync();
         const total = count();
         if (act === "save-dl") downloadAll();
         close();
@@ -249,5 +266,5 @@ window.Reports = (function () {
 
   function isOpen() { return !!openDialog; }
 
-  return { CATEGORIES, capture, load, add, count, clear, toMarkdown, download, downloadAll, open, close, isOpen, toast, FILENAME };
+  return { CATEGORIES, capture, load, add, merge, count, clear, toMarkdown, download, downloadAll, open, close, isOpen, toast, FILENAME };
 })();

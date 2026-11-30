@@ -40,21 +40,51 @@ window.CloudSync = (function () {
       app: "english-coach",
       version: 1,
       syncedAt: new Date().toISOString(),
+      device: Storage.deviceId(),
       progress: data,
       placement: placement ? JSON.parse(placement) : null,
       examHistory: examHistory ? JSON.parse(examHistory) : [],
-      dailyWords: dailyWords ? JSON.parse(dailyWords) : null
+      dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
+      reports: window.Reports ? Reports.load() : []
     };
   }
 
-  // Apply a payload to local storage
+  function num(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+
+  // Merge a payload into local storage. NOTHING is overwritten wholesale:
+  // progress/daily words/reports merge (see Storage/Reports), placement and
+  // exam history keep the newest entry. Replaces the old last-write-wins
+  // behaviour that wiped the phone's reports and study time from the PC.
   function applyPayload(payload) {
     if (!payload || payload.app !== "english-coach" || !payload.progress) return false;
-    localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
-    if (payload.placement) localStorage.setItem("englishCoach.lastPlacement", JSON.stringify(payload.placement));
-    if (payload.examHistory) localStorage.setItem("englishCoach.examHistory", JSON.stringify(payload.examHistory));
-    // older payloads have no daily words → keep whatever this device has
-    if (payload.dailyWords) localStorage.setItem("englishCoach.dw.v1", JSON.stringify(payload.dailyWords));
+    Storage.mergeProgress(payload.progress);
+    if (payload.dailyWords) Storage.mergeDw(payload.dailyWords);
+    if (window.Reports && payload.reports) Reports.merge(payload.reports);
+
+    if (payload.placement) {
+      const local = readJson("englishCoach.lastPlacement", null);
+      if (!local || num(payload.placement.ts) > num(local.ts)) {
+        localStorage.setItem("englishCoach.lastPlacement", JSON.stringify(payload.placement));
+      }
+    }
+    if (payload.examHistory && payload.examHistory.length) {
+      const cur = readJson("englishCoach.examHistory", []);
+      const key = e => (e && e.ts) ? "t" + e.ts : [e.id, e.date, e.score, e.total].join("|");
+      const seen = new Set(cur.map(key));
+      payload.examHistory.forEach(e => {
+        if (!e || seen.has(key(e))) return;
+        seen.add(key(e));
+        cur.push(e);
+      });
+      localStorage.setItem("englishCoach.examHistory", JSON.stringify(cur.slice(-30)));
+    }
     return true;
   }
 
@@ -93,29 +123,13 @@ window.CloudSync = (function () {
     return g.id;
   }
 
-  // Push current local progress to the Gist
+  // Push current local progress to the Gist (merges first — see sync)
   async function push() {
     if (!getToken()) throw new Error("No GitHub token configured.");
-    if (syncing) return { skipped: true };
-    syncing = true;
-    try {
-      const id = await findOrCreateGist();
-      const r = await fetch(API + "/gists/" + id, {
-        method: "PATCH",
-        headers: headers(),
-        body: JSON.stringify({
-          files: { [GIST_FILENAME]: { content: JSON.stringify(buildPayload(), null, 2) } }
-        })
-      });
-      if (!r.ok) throw new Error("Push failed: " + r.status);
-      lastSync = Date.now();
-      return { ok: true, gistId: id };
-    } finally {
-      syncing = false;
-    }
+    return sync();
   }
 
-  // Pull progress from the Gist (if it's newer than local)
+  // Pull progress from the Gist and MERGE it into this device
   async function pull() {
     if (!getToken()) throw new Error("No GitHub token configured.");
     if (syncing) return { skipped: true };
@@ -128,50 +142,43 @@ window.CloudSync = (function () {
       const file = g.files && g.files[GIST_FILENAME];
       if (!file || !file.content) return { ok: true, empty: true };
       const payload = JSON.parse(file.content);
-      // compare timestamps — keep whichever is newer
-      const localSynced = (Storage.load().lastStudyDate) || "";
-      const remoteSynced = payload.syncedAt || "";
       const applied = applyPayload(payload);
       lastSync = Date.now();
-      return { ok: true, applied, remoteSynced };
+      return { ok: true, applied, remoteSynced: payload.syncedAt };
     } finally {
       syncing = false;
     }
   }
 
-  // Sync: push local, but first pull if remote is newer (simple last-write-wins by syncedAt)
+  // Sync = fetch remote → merge it into local → push the merged result.
+  // Both directions therefore converge and neither side loses its own work
+  // (the old code compared dates only and pushed local blindly, wiping the
+  // other device's reports, study time and word queue).
   async function sync() {
     if (!getToken()) return { ok: false, needsToken: true };
+    if (syncing) return { ok: true, skipped: true };
+    syncing = true;
     try {
-      // try pull first to merge
       const id = await findOrCreateGist();
-      const r = await fetch(API + "/gists/" + id, { headers: headers() });
-      if (r.ok) {
-        const g = await r.json();
-        const file = g.files && g.files[GIST_FILENAME];
-        if (file && file.content) {
-          const remote = JSON.parse(file.content);
-          const localData = Storage.load();
-          const localTs = localData.lastStudyDate || "";
-          const remoteTs = (remote.syncedAt || "").slice(0, 10);
-          // if remote was studied more recently, pull it
-          if (remoteTs > localTs) {
-            applyPayload(remote);
-            return { ok: true, action: "pulled", remoteSynced: remote.syncedAt };
-          }
+      let remote = null;
+      try {
+        const r = await fetch(API + "/gists/" + id, { headers: headers() });
+        if (r.ok) {
+          const g = await r.json();
+          const file = g.files && g.files[GIST_FILENAME];
+          if (file && file.content) remote = JSON.parse(file.content);
         }
-      }
-      // otherwise push local
+      } catch { /* no readable remote → just push local */ }
+      if (remote) applyPayload(remote);
+      const content = JSON.stringify(buildPayload(), null, 2);
       const pr = await fetch(API + "/gists/" + id, {
         method: "PATCH",
         headers: headers(),
-        body: JSON.stringify({
-          files: { [GIST_FILENAME]: { content: JSON.stringify(buildPayload(), null, 2) } }
-        })
+        body: JSON.stringify({ files: { [GIST_FILENAME]: { content } } })
       });
       if (!pr.ok) throw new Error("Sync push failed: " + pr.status);
       lastSync = Date.now();
-      return { ok: true, action: "pushed" };
+      return { ok: true, action: remote ? "merged" : "pushed", remoteSynced: remote && remote.syncedAt };
     } finally {
       syncing = false;
     }
@@ -201,14 +208,14 @@ window.CloudSync = (function () {
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">☁️ Cloud sync (GitHub Gist)</div>
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.5">
-          Auto-syncs your progress to a private GitHub Gist. Works across phone and PC.
+          Auto-syncs progress, XP, study time, reports and the word queue to a private GitHub Gist — both devices keep everything (merges, never replaces).
           ${hasToken ? '<span style="color:var(--green-dark);font-weight:700">✓ Connected</span>' : ""}
           ${gist ? `<br><span style="font-size:12px;color:var(--gray-text)">Gist: ${gist.slice(0, 8)}…</span>` : ""}
         </p>
         ${hasToken ? `
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync now</button>
-            <button class="btn-check" id="btn-cloud-pull" style="background:var(--green);flex:1;min-width:140px">⬇️ Pull from cloud</button>
+            <button class="btn-check" id="btn-cloud-pull" style="background:var(--green);flex:1;min-width:140px">⬇️ Merge from cloud</button>
             <button class="btn-check" id="btn-cloud-disconnect" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">Disconnect</button>
           </div>
           <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
@@ -253,18 +260,22 @@ window.CloudSync = (function () {
       if (status) status.textContent = "Syncing…";
       try {
         const r = await sync();
-        if (status) status.innerHTML = '<span style="color:var(--green-dark)">✓ ' + (r.action === "pulled" ? "Pulled newer progress from cloud" : "Pushed progress to cloud") + '</span>';
+        if (status) status.innerHTML = r.skipped
+          ? '<span style="color:var(--gray-text)">A sync is already running.</span>'
+          : '<span style="color:var(--green-dark)">✓ ' + (r.action === "merged"
+              ? "Merged with the cloud — this device and the cloud both kept everything"
+              : "Progress pushed to cloud") + '</span>';
       } catch (e) {
         if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + e.message + '</span>';
       }
     });
     const pullBtn = document.getElementById("btn-cloud-pull");
     if (pullBtn) pullBtn.addEventListener("click", async () => {
-      if (!confirm("Pull progress from cloud? This REPLACES local progress.")) return;
+      if (!confirm("Merge the cloud's progress into this device? Nothing you have here is lost.")) return;
       if (status) status.textContent = "Pulling…";
       try {
         await pull();
-        if (status) status.innerHTML = '<span style="color:var(--green-dark)">✓ Pulled from cloud</span>';
+        if (status) status.innerHTML = '<span style="color:var(--green-dark)">✓ Merged with the cloud</span>';
         setTimeout(() => location.reload(), 800);
       } catch (e) {
         if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + e.message + '</span>';
@@ -278,5 +289,5 @@ window.CloudSync = (function () {
     });
   }
 
-  return { getToken, setToken, push, pull, sync, autoSync, bootSync, syncCardHTML, bindSyncCard, isConfigured: () => !!getToken() };
+  return { getToken, setToken, push, pull, sync, autoSync, bootSync, syncCardHTML, bindSyncCard, buildPayload, applyPayload, isConfigured: () => !!getToken() };
 })();
