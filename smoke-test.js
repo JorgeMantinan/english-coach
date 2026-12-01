@@ -573,6 +573,43 @@ const dwAcc = Games.dwAccepts({ es: "ser/estar" });
 assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o estar"),
        "alternatives are all accepted: " + dwAcc.join(", "));
 
+// ---------- every meaning a learner reported is accepted (informes (2)) ----------
+{
+  const byEn = en => window.DAILY_WORDS.find(w => w.en === en);
+  // exactly what was typed in reports [4]…[27]
+  const reported = [
+    ["so", "Entonces"], ["so", "entonces"], ["their", "sus"], ["her", "su"],
+    ["her", "Suya"], ["report", "Reporte"], ["report", "reporte"],
+    ["near", "Proximo"], ["area", "Area"], ["before", "Antes"],
+    ["hold", "Mantener"], ["early", "Pronto"], ["help", "Ayuda"],
+    ["change", "Cambio"], ["most", "Mas"], ["after", "Despues"],
+    ["resume", "Continuar"], ["good", "Bien"], ["your", "Tuyo/vuestro"],
+    ["take", "Coger"], ["me", "Mi"], ["me", "yo"]
+  ];
+  const rejected = [];
+  reported.forEach(([en, typed]) => {
+    const w = byEn(en);
+    if (!w || !Games.fillAccepts(Games.dwAccepts(w), typed)) rejected.push(en + " ← " + typed);
+  });
+  assert(rejected.length === 0,
+         "every meaning reported by a learner is accepted (" + rejected.join(", ") + ")");
+
+  // the two that are not bugs keep their own meaning
+  assert(!Games.fillAccepts(Games.dwAccepts(byEn("customer")), "consumidor"),
+         "customer keeps its own gloss (consumer is a different word)");
+  assert(!Games.fillAccepts(Games.dwAccepts(byEn("manager")), "manager"),
+         "the Spanish test does not take the English word");
+  assert(!Games.fillAccepts(Games.dwAccepts(byEn("him")), "su"),
+         "him has no possessive — \"su\" belongs to his / her / its");
+
+  // the matcher's own tolerances
+  assert(Games.fillAccepts(["la mayoría"], "mayoria"), "a missing article is not the word");
+  assert(Games.fillAccepts(["antes de"], "antes"), "the \"de\" of a preposition may be dropped");
+  assert(Games.fillAccepts(["cerca de"], "cerca"), "…for \"cerca de\" too");
+  assert(!Games.fillAccepts(["bueno"], ""), "an empty answer is never right");
+  assert(!Games.fillAccepts(["bueno"], "mal"), "a wrong answer stays wrong");
+}
+
 // ---------- cloud sync: two devices merge instead of overwriting ----------
 {
   const snapshot = { ...localStorage._d };

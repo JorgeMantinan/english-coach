@@ -1221,6 +1221,32 @@ window.Games = (function () {
     return [...out].filter(Boolean);
   }
 
+  // What a Spanish learner may type and still be right. Accents are already
+  // folded by normalize(); on top of that:
+  //   · "tuyo/vuestro" → each alternative counts on its own;
+  //   · "mayoria" = "la mayoría" (the article is not the word);
+  //   · "antes" = "antes de", "cerca" = "cerca de" (the "de" is the preposition
+  //     doing its job, not part of the meaning).
+  function stripTail(s) {
+    const out = String(s || "").trim()
+      .replace(/^(el|la|los|las|un|una|unos|unas)\s+/, "")
+      .replace(/\s+de$/, "");
+    return out;
+  }
+
+  function fillAccepts(accepts, raw) {
+    const typed = normalize(raw);
+    if (!typed) return false;
+    const list = (accepts && accepts.length ? accepts : [raw]).map(normalize).filter(Boolean);
+    const variants = [typed];
+    typed.split(/[\/,]/).forEach(p => {
+      const n = normalize(p);
+      if (n) variants.push(n);
+    });
+    return variants.some(v => list.some(a =>
+      v === a || (stripTail(v) && stripTail(v) === stripTail(a))));
+  }
+
   // A word of the day → type its Spanish meaning by hand.
   function qDailyWordReview(item) {
     return {
@@ -1561,7 +1587,7 @@ window.Games = (function () {
         getAnswer: () => input.value,
         isAnswered: () => input.value.trim().length > 0,
         check: () => {
-          const ok = (question.accept || [question.answer]).some(a => normalize(a) === normalize(input.value));
+          const ok = fillAccepts(question.accept || [question.answer], input.value);
           return { correct: ok, answerText: question.answer };
         }
       });
@@ -1765,5 +1791,5 @@ window.Games = (function () {
     }
   }
 
-  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildDailyWords, buildDailyWordsFromIds, qDailyWordReview, dwAccepts, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
+  return { shuffle, pick, normalize, smartPick, speakLabel, promptNamesOption, givesAnswerAway, subRevealsAnswer, stripHeadword, spokenText, hideAnswerFromGap, SPEAKER_SVG, buildDaily, buildModule, buildReview, buildGrammar, buildFalseFriends, buildIdioms, buildCollocations, buildBusinessEmail, buildReading, buildHRVocab, buildNumbersDates, buildTechStack, buildDailyLife, buildReductions, qReductionPick, buildDailyWords, buildDailyWordsFromIds, qDailyWordReview, dwAccepts, fillAccepts, buildPlacement, buildExam, examResult, placementResult, render, poolFor, qTypeEN, qMeaning, qReverse, qFill, qGrammar, qFalseFriendMeaning, qIdiomMeaning, qCollocation, qEmailPhrase };
 })();

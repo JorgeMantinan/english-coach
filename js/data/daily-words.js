@@ -7,29 +7,29 @@ window.DAILY_WORDS_COMMON = [
   // ——— 1–50 ———
   "the|el/la|art","be|ser/estar|v","of|de|prep","and|y|conj","a|un/una|art","in|en|prep","that|que/ese|conj","have|tener|v","I|yo|pron","it|ello/esto|pron",
   "for|para|prep","not|no|adv","on|sobre/en|prep","with|con|prep","he|él|pron","as|como|conj","you|tú/usted|pron","do|hacer|v","at|en|prep","this|este/esto|pron",
-  "but|pero|conj","his|su/suyo|det","by|por|prep","from|desde/de|prep","they|ellos|pron","we|nosotros|pron","say|decir|v","her|ella/le|pron","she|ella|pron","or|o|conj",
-  "an|un/una|art","will|futuro|v","my|mi/mío|det","one|uno|num","all|todo|det","would|condicional|v","there|ahí/allí|adv","their|su/les|det","what|qué|pron","so|así/tan|adv",
-  "up|arriba|adv","out|fuera|adv","if|si|conj","about|sobre/acerca de|prep","who|quién|pron","get|obtener/conseguir|v","which|cuál|pron","go|ir|v","me|me|pron","when|cuándo|adv",
+  "but|pero|conj","his|su/suyo|det","by|por|prep","from|desde/de|prep","they|ellos|pron","we|nosotros|pron","say|decir|v","her|ella/le/su/suya|pron","she|ella|pron","or|o|conj",
+  "an|un/una|art","will|futuro|v","my|mi/mío|det","one|uno|num","all|todo|det","would|condicional|v","there|ahí/allí|adv","their|su/les/sus|det","what|qué|pron","so|así/tan/entonces|adv",
+  "up|arriba|adv","out|fuera|adv","if|si|conj","about|sobre/acerca de|prep","who|quién|pron","get|obtener/conseguir|v","which|cuál|pron","go|ir|v","me|me/yo/mí|pron","when|cuándo|adv",
   // ——— 51–100 ———
-  "make|hacer/crear|v","can|poder|v","like|gustar/como|v","time|tiempo|n","no|no|adv","just|solo/justo|adv","him|él/le|pron","know|saber/conocer|v","take|tomar|v","people|gente|n",
-  "into|dentro de|prep","year|año|n","your|tu/tuyo|det","good|bueno|adj","some|alguno|det","could|podría|v","them|ellos/los|pron","see|ver|v","other|otro|adj","than|que|conj",
+  "make|hacer/crear|v","can|poder|v","like|gustar/como|v","time|tiempo|n","no|no|adv","just|solo/justo|adv","him|él/le/lo|pron","know|saber/conocer|v","take|tomar/coger|v","people|gente|n",
+  "into|dentro de|prep","year|año|n","your|tu/tuyo/vuestro|det","good|bueno/bien|adj","some|alguno|det","could|podría|v","them|ellos/los|pron","see|ver|v","other|otro|adj","than|que|conj",
   "then|entonces|adv","now|ahora|adv","look|mirar/ver|v","only|solo/únicamente|adv","come|venir|v","its|su|det","over|sobre/encima de|prep","think|pensar|v","also|también|adv","back|atrás/evitar|adv",
   "after|después de|prep","use|usar|v","two|dos|num","how|cómo|adv","our|nuestro|det","work|trabajar|v","first|primero|adj","well|bien|adv","way|manera/vez|n","even|incluso|adv",
-  "new|nuevo|adj","want|querer|v","because|porque|conj","any|cualquier|det","these|estos|det","give|dar|v","day|día|n","most|la mayoría|det","us|nos|pron","why|por qué|adv",
+  "new|nuevo|adj","want|querer|v","because|porque|conj","any|cualquier|det","these|estos|det","give|dar|v","day|día|n","most|la mayoría/más|det","us|nos|pron","why|por qué|adv",
   // ——— 101–150 ———
   "call|llamar|v","need|necesitar|v","man|hombre|n","too|también/demasiado|adv","little|pequeño/poco|adj","state|estado|n","world|mundo|n","very|muy|adv","still|todavía|adv","nation|nación|n",
-  "where|dónde|adv","life|vida|n","kind|tipo/amable|adj","hand|mano|n","high|alto/alta|adj","picture|imagen/foto|n","again|otra vez|adv","change|cambiar|v","off|apagado/lejos|adv","house|casa|n",
+  "where|dónde|adv","life|vida|n","kind|tipo/amable|adj","hand|mano|n","high|alto/alta|adj","picture|imagen/foto|n","again|otra vez|adv","change|cambiar/cambio|v","off|apagado/lejos|adv","house|casa|n",
   "old|viejo|adj","follow|seguir|v","while|mientras|conj","last|último/terminar|adj","never|nunca|adv","same|igual/mismo|adj","another|otro|det","big|grande|adj","such|tal/ese|det","here|aquí|adv",
-  "between|entre|prep","both|ambos|det","group|grupo|n","without|sin|prep","help|ayudar|v","put|poner|v","start|empezar/comenzar|v","place|lugar|n","late|tarde/tardío|adj","end|fin/terminar|n",
+  "between|entre|prep","both|ambos|det","group|grupo|n","without|sin|prep","help|ayudar/ayuda|v","put|poner|v","start|empezar/comenzar|v","place|lugar|n","late|tarde/tardío|adj","end|fin/terminar|n",
   "show|mostrar|v","part|parte|n","every|cada|det","week|semana|n","country|país|n","city|ciudad|n","pull|tirar/estirar|v","case|caso|n","probably|probablemente|adv","against|contra|prep",
   // ——— 151–200 ———
-  "right|derecho/correcto|adj","early|temprano|adj","open|abrir/abierto|v","few|pocos|det","hold|sostener/celebrar|v","own|propio|adj","large|grande|adj","add|añadir|v","move|mover|v","run|correr/ejecutar|v",
+  "right|derecho/correcto|adj","early|temprano/pronto|adj","open|abrir/abierto|v","few|pocos|det","hold|sostener/celebrar/mantener|v","own|propio|adj","large|grande|adj","add|añadir|v","move|mover|v","run|correr/ejecutar|v",
   "long|largo|adj","name|nombre|n","important|importante|adj","second|segundo|num","water|agua|n","body|cuerpo|n","music|música|n","book|libro|n","hear|oír/escuchar|v","game|juego|n",
-  "night|noche|n","play|jugar/tocar|v","home|hogar/casa|n","small|pequeño|adj","since|desde|prep","during|durante|prep","before|antes de|prep","paper|papel|n","area|zona|n","person|persona|n",
+  "night|noche|n","play|jugar/tocar|v","home|hogar/casa|n","small|pequeño|adj","since|desde|prep","during|durante|prep","before|antes de|prep","paper|papel|n","area|zona/área|n","person|persona|n",
   "friend|amigo|n","often|a menudo|adv","system|sistema|n","each|cada|det","until|hasta|prep","power|poder/fuerza|n","hour|hora|n","money|dinero|n","story|historia|n","young|joven|adj",
   "month|mes|n","different|diferente|adj","eye|ojo|n","job|trabajo|n","word|palabra|n","though|aunque|conj","business|negocio|n","issue|asunto/problema|n","side|lado|n","head|cabeza|n",
   // ——— 201–250 ———
-  "type|tipo/tipificar|n","three|tres|num","near|cerca de|prep","food|comida|n","fact|hecho|n","women|mujer|n","war|guerra|n","left|izquierdo|adj","plan|plan/planificar|n","car|coche|n",
+  "type|tipo/tipificar|n","three|tres|num","near|cerca de/cerca/próximo|prep","food|comida|n","fact|hecho|n","women|mujer|n","war|guerra|n","left|izquierdo|adj","plan|plan/planificar|n","car|coche|n",
   "club|club|n","problem|problema|n","win|ganar|v","offer|ofrecer|v","seem|parecer|v","next|próximo|adj","human|humano|adj","feel|sentir|v","talk|hablar|v","ask|preguntar|v",
   "try|intentar/probar|v","leave|dejar/salir|v","company|empresa|n","number|número|n","point|punto/señalar|n","form|formulario/formar|n","face|cara|n","oil|aceite/petróleo|n","thing|cosa|n","nothing|nada|n",
   "line|línea|n","set|conjunto/poner|n","order|orden/pedir|n","under|debajo de|prep","school|escuela|n","learn|aprender|v","tree|árbol|n","family|familia|n","through|a través de|prep","real|real|adj",
@@ -129,8 +129,8 @@ window.DAILY_WORDS_COMMON = [
 // The words most used at work: meetings, HR, business and tech.
 window.DAILY_WORDS_WORK = [
   // ——— meetings & projects ———
-  "meeting|reunión|n","agenda|agenda|n","deadline|fecha límite|n","report|informe|n","budget|presupuesto|n","invoice|factura|n","client|cliente|n","customer|cliente|n","project|proyecto|n","team|equipo|n",
-  "manager|gerente|n","employee|empleado|n","interview|entrevista|n","hire|contratar|v","salary|salario|n","resume|currículum|n","contract|contrato|n","proposal|propuesta|n","stakeholder|parte interesada|n","priority|prioridad|n",
+  "meeting|reunión|n","agenda|agenda|n","deadline|fecha límite|n","report|informe/reporte|n","budget|presupuesto|n","invoice|factura|n","client|cliente|n","customer|cliente|n","project|proyecto|n","team|equipo|n",
+  "manager|gerente|n","employee|empleado|n","interview|entrevista|n","hire|contratar|v","salary|salario|n","resume|currículum/curriculum/reanudar/continuar|n","contract|contrato|n","proposal|propuesta|n","stakeholder|parte interesada|n","priority|prioridad|n",
   "milestone|hito|n","feedback|retroalimentación|n","schedule|horario/calendario|n","appointment|cita|n","presentation|presentación|n","workshop|taller|n","training|capacitación|n","seminar|seminario|n","remote|remoto|adj","hybrid|híbrido|adj",
   "overtime|horas extras|n","vacation|vacaciones|n","colleague|colega|n","supervisor|supervisor|n","department|departamento|n","branch|sucursal|n","headquarters|sede central|n","shift|turno|n","payroll|nómina|n","task|tarea|n",
   "goal|meta|n","target|objetivo|n","scope|alcance|n","status|situación|n","blocker|obstáculo|n","update|actualización|n","upgrade|mejora|n","release|lanzamiento|n","launch|lanzar|v","deploy|desplegar|v",

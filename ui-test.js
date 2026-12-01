@@ -447,7 +447,10 @@ async function main() {
       const w = window.DAILY_WORDS.find(x => x.en === shown);
       ok(!!w, "the sentence shows the word to translate (" + shown + ")");
       ok(!$("#session-body .q-sent .btn-tr"), "no 🌐 on a word (it would print the answer)");
-      fill.value = w ? String(w.es).split("/")[0] : "x";
+      const glosses = w ? String(w.es).split("/") : ["x"];
+      // the first word is answered with its LAST gloss: every listed
+      // alternative must pass through the real check(), not only the first
+      fill.value = dwTyped === 1 ? glosses[glosses.length - 1] : glosses[0];
       fill.dispatchEvent(new window.Event("input", { bubbles: true }));
       ok(!$("#btn-check").disabled, "check enabled after typing the meaning");
       click($("#btn-check"));
