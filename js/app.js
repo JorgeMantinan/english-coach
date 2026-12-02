@@ -527,7 +527,7 @@
         <div style="font-weight:800;margin-bottom:4px">${titleMap[filter]}</div>
         <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">${descMap[filter]}</p>
         ${sortedList.length === 0 ? `<p style="color:var(--gray-text);padding:20px 0;text-align:center">Nothing here yet — ${filter === "weak" ? "great job, no weak spots!" : "practice more to build this list."}</p>` : `
-        <ul class="weak-list" style="max-height:400px;overflow-y:auto">
+        <ul class="weak-list cols-3" style="max-height:400px;overflow-y:auto">
           ${sortedList.slice(0, 60).map(it => `
             <li>
               <span>
@@ -616,7 +616,7 @@
       <div class="card" style="margin-top:16px">
         <div style="font-weight:800;margin-bottom:8px">📖 Letter rules (same letter, different sound)</div>
         <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">Position rules: the same letter sounds different depending on where it is. Tap 🔊 to hear every example.</p>
-        <ul class="weak-list">
+        <ul class="weak-list cols-3">
           ${(window.PRON.letterRules || []).map(r => {
             const ex = (window.Pron && window.Pron.ruleExamples) ? window.Pron.ruleExamples(r) : ["example"];
             return `
@@ -808,7 +808,7 @@
       ${history.length > 0 ? `
       <div class="card" style="margin-top:16px">
         <div style="font-weight:800;margin-bottom:12px">📜 Exam history</div>
-        <ul class="weak-list">
+        <ul class="weak-list cols-3">
           ${history.slice(-10).reverse().map(h => `
             <li>
               <span>${h.icon || "📝"} ${h.title}</span>
@@ -934,7 +934,7 @@
       </div>
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">🎯 Las de hoy</div>
-        <ul class="weak-list">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
+        <ul class="weak-list cols-3">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
       </div>`}
 
       <div class="card text-center" style="padding:24px">
@@ -952,7 +952,7 @@
           : failedWords.length === 0
             ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
             : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas.</p>
-               <ul class="weak-list">${failedWords.slice(0, 60).map(w => wordRow(w, true)).join("")}</ul>
+               <ul class="weak-list cols-3">${failedWords.slice(0, 60).map(w => wordRow(w, true)).join("")}</ul>
                ${failedWords.length > 60 ? `<div style="font-size:12px;color:var(--gray-text);margin-top:8px">…y ${failedWords.length - 60} más</div>` : ""}`}
       </div>
     `;
@@ -999,7 +999,7 @@
       </div>
       <div class="card">
         <div style="font-weight:800;margin-bottom:12px">Content loaded</div>
-        <ul class="weak-list">
+        <ul class="weak-list cols-3">
           <li><span>Grammar exercises</span><span>${window.GRAMMAR.length}</span></li>
           <li><span>False friends</span><span>${window.FALSE_FRIENDS.length}</span></li>
           <li><span>Phrasal verbs</span><span>${window.PHRASAL_VERBS.length}</span></li>
@@ -1574,7 +1574,7 @@
           </div>
           <div class="card" style="text-align:left;margin:16px 0">
             <div style="font-weight:800;margin-bottom:8px;color:var(--blue-dark)">📊 Breakdown by category</div>
-            <ul class="weak-list">${catHtml}</ul>
+            <ul class="weak-list cols-3">${catHtml}</ul>
           </div>
           ${wrongReview.length > 0 ? `
           <div class="card" style="text-align:left;margin:16px 0;max-height:240px;overflow-y:auto">
@@ -1682,6 +1682,11 @@
       };
     }
     Reports.open({ ctx });
+  });
+
+  // notepad: the same dialog from the session header and from the top bar
+  document.querySelectorAll("[data-open-notes]").forEach(b => {
+    b.addEventListener("click", () => { if (window.Notes) Notes.open(); });
   });
 
   // ---------- keyboard shortcuts ----------

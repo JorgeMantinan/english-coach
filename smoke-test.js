@@ -3,7 +3,8 @@ global.window = global;
 global.localStorage = {
   _d: {},
   getItem(k) { return this._d[k] ?? null; },
-  setItem(k, v) { this._d[k] = String(v); }
+  setItem(k, v) { this._d[k] = String(v); },
+  removeItem(k) { delete this._d[k]; }
 };
 global.speechSynthesis = { getVoices: () => [], cancel: () => {}, speak: () => {} };
 global.SpeechSynthesisUtterance = function () {};
@@ -41,6 +42,7 @@ load("storage.js");
 load("games.js");
 load("pronunciation.js"); // wraps Games.render — must come after games.js
 load("reports.js");
+load("notes.js");
 load("cloudsync.js");
 
 const assert = (cond, msg) => { if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); };
@@ -610,6 +612,34 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(!Games.fillAccepts(["bueno"], "mal"), "a wrong answer stays wrong");
 }
 
+// ---------- Notas: the learner's own notepad, merged like the reports ----------
+{
+  localStorage.removeItem("englishCoach.notes");
+  const n1 = Notes.add("though - Nota: se dice douh");
+  assert(Notes.count() === 1, "a note is saved: " + Notes.count());
+  Notes.update(n1.id, "though - Nota: se dice /ðoʊ/");
+  assert(Notes.load()[0].text.indexOf("/ðoʊ/") !== -1, "a note is edited in place");
+  Notes.add("reach out - contactar a alguien");
+  assert(Notes.count() === 2, "two notes side by side: " + Notes.count());
+  assert(Notes.load()[0].text.indexOf("though") === 0,
+         "notes keep insertion order (oldest first)");
+  // another device edited one of them and added a third → union, newest wins
+  Notes.merge([
+    { id: n1.id, text: "though - remate: se dice douh",
+      created: n1.created, updated: "2999-01-01T00:00:00.000Z" },
+    { id: "n-remote", text: "kick off - empezar",
+      created: "2026-01-01T00:00:00.000Z", updated: "2026-01-01T00:00:00.000Z" }
+  ]);
+  assert(Notes.count() === 3, "merge keeps every note once: " + Notes.count());
+  assert(Notes.load().find(x => x.id === n1.id).text.indexOf("remate") !== -1,
+         "the newest edit wins when both devices changed the same note");
+  Notes.remove("n-remote");
+  assert(Notes.count() === 2, "a note can be deleted: " + Notes.count());
+  assert(!Notes.load().some(x => x.id === "n-remote"), "…and it is really gone");
+  Notes.clear();
+  assert(Notes.count() === 0, "the notepad can be emptied");
+}
+
 // ---------- cloud sync: two devices merge instead of overwriting ----------
 {
   const snapshot = { ...localStorage._d };
@@ -622,17 +652,21 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   Storage.addInfinite(250);
   Storage.dwAnswer(window.DAILY_WORDS[0].id, true, "2026-11-30");
   Reports.add({ id: "r-mobile", category: "ui", note: "desde el móvil" });
+  Notes.add("though - Nota: se dice douh (móvil)");
   localStorage.setItem("englishCoach.examHistory",
     JSON.stringify([{ id: "ex1", date: "30/11/2026", score: 8, total: 10, ts: 1 }]));
   const phonePayload = CloudSync.buildPayload();
   assert(!!phonePayload.reports && phonePayload.reports.length === 1,
          "the payload carries the reports: " + (phonePayload.reports || []).length);
+  assert(!!phonePayload.notes && phonePayload.notes.length === 1,
+         "the payload carries the notes: " + (phonePayload.notes || []).length);
 
   // device B (the PC): its own 5 min and its own report, then pulls the phone's
   fresh("devPc");
   Storage.addXP(50);
   Storage.addStudyTime(300);
   Reports.add({ id: "r-pc", category: "audio", note: "desde la pc" });
+  Notes.add("through - por medio (pc)");
 
   assert(CloudSync.applyPayload(phonePayload) === true, "the phone's payload applies on the PC");
   assert(Storage.load().xp === 150, "XP of both devices adds up: " + Storage.load().xp);
@@ -642,6 +676,9 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
          "the endless counter travels with the sync: " + Storage.infiniteCount());
   assert(Reports.count() === 2, "reports of both devices are kept: " + Reports.count());
   assert(Reports.load().some(r => r.id === "r-mobile"), "the phone's report reached the PC");
+  assert(Notes.count() === 2, "notes of both devices are kept: " + Notes.count());
+  assert(Notes.load().some(n => String(n.text).indexOf("móvil") !== -1),
+         "the phone's note reached the PC");
   assert(JSON.parse(localStorage.getItem("englishCoach.examHistory")).length === 1,
          "exam history is kept");
 

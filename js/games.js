@@ -1565,18 +1565,24 @@ window.Games = (function () {
       if (!question.noTranslate) {
         attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
       }
-      bodyEl.appendChild(sent);
       // Daily words: the word itself is already on screen, so saying it aloud
-      // can never give the answer away — hear how it is pronounced.
+      // can never give the answer away — tiny 🔊 + 🐢 share its line.
       if (question.keepSentence && question.sentence) {
-        const wrap = document.createElement("div");
-        wrap.className = "text-center mb-2";
-        wrap.innerHTML = `<button class="btn-listen" id="btn-play" style="width:56px;height:56px;font-size:22px" title="Listen">🔊</button>
-          <button class="btn-slow" id="btn-slow" style="display:inline-block;margin:0 0 0 8px">🐢 Slow</button>`;
-        wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.sentence));
-        wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.sentence));
-        wrap.querySelector(".btn-listen").dataset.say = question.sentence;
-        bodyEl.appendChild(wrap);
+        sent.style.cssText = "font-size:18px;line-height:1.8;font-weight:600;white-space:pre-line";
+        const line = document.createElement("div");
+        line.className = "dw-line";
+        const audio = document.createElement("div");
+        audio.className = "dw-audio";
+        audio.innerHTML = `<button class="btn-listen" id="btn-play" title="Listen">🔊</button>
+          <button class="btn-slow" id="btn-slow">🐢 Slow</button>`;
+        audio.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.sentence));
+        audio.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.sentence));
+        audio.querySelector(".btn-listen").dataset.say = question.sentence;
+        line.appendChild(sent);
+        line.appendChild(audio);
+        bodyEl.appendChild(line);
+      } else {
+        bodyEl.appendChild(sent);
       }
       const input = document.createElement("input");
       input.className = "fill-input";

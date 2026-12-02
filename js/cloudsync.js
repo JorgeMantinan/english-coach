@@ -45,7 +45,8 @@ window.CloudSync = (function () {
       placement: placement ? JSON.parse(placement) : null,
       examHistory: examHistory ? JSON.parse(examHistory) : [],
       dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
-      reports: window.Reports ? Reports.load() : []
+      reports: window.Reports ? Reports.load() : [],
+      notes: window.Notes ? Notes.load() : []
     };
   }
 
@@ -67,6 +68,7 @@ window.CloudSync = (function () {
     Storage.mergeProgress(payload.progress);
     if (payload.dailyWords) Storage.mergeDw(payload.dailyWords);
     if (window.Reports && payload.reports) Reports.merge(payload.reports);
+    if (window.Notes && payload.notes) Notes.merge(payload.notes);
 
     if (payload.placement) {
       const local = readJson("englishCoach.lastPlacement", null);
@@ -208,7 +210,7 @@ window.CloudSync = (function () {
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">☁️ Cloud sync (GitHub Gist)</div>
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.5">
-          Auto-syncs progress, XP, study time, reports and the word queue to a private GitHub Gist — both devices keep everything (merges, never replaces).
+          Auto-syncs progress, XP, study time, reports, notes and the word queue to a private GitHub Gist — both devices keep everything (merges, never replaces).
           ${hasToken ? '<span style="color:var(--green-dark);font-weight:700">✓ Connected</span>' : ""}
           ${gist ? `<br><span style="font-size:12px;color:var(--gray-text)">Gist: ${gist.slice(0, 8)}…</span>` : ""}
         </p>

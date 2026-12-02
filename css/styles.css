@@ -418,6 +418,26 @@ body.dark .dict-ce { background: #12121c; border-color: #2a2a3a; }
 }
 .btn-slow:hover { border-color: var(--purple); color: var(--purple); }
 
+/* Daily words: tiny 🔊 + 🐢 sharing the line with the word itself */
+.dw-line {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 12px; margin: 16px 0 14px;
+}
+.dw-audio { display: flex; align-items: center; gap: 7px; }
+.dw-audio .btn-listen {
+  width: 30px; height: 30px; padding: 0; font-size: 14px; line-height: 1;
+  background: var(--card-bg); color: var(--blue-dark);
+  border: 2px solid var(--gray-border); border-bottom-width: 3px;
+  border-radius: 50%; box-shadow: none; cursor: pointer; font-family: inherit;
+}
+.dw-audio .btn-listen:hover { border-color: var(--blue); background: #ddf4ff; }
+.dw-audio .btn-listen:active { transform: translateY(2px); }
+.dw-audio .btn-slow {
+  display: inline-block; margin: 0; padding: 3px 9px;
+  font-size: 11.5px; border-radius: 9px;
+}
+body.dark .dw-audio .btn-listen:hover { background: #0a3a52; }
+
 /* Match pairs */
 .match-grid {
   display: grid; grid-template-columns: 1fr 1fr;
@@ -544,6 +564,20 @@ body.dark .result-xp { color: #3c2a00; }
   .nav-btn { font-size: 12px; padding: 0 10px; }
   .logo-text { display: none; } /* hide wordmark on small screens */
   .app-header { padding: 0 10px; }
+}
+
+/* ===== PC: long lists flow in columns — way less scrolling ===== */
+@media (min-width: 800px) {
+  .weak-list.cols-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
+  }
+  .dict-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
 }
 
 /* Utility */
@@ -773,3 +807,28 @@ body.dark .report-toast { background: #3a3a4a; }
   .btn-report { padding: 7px 9px; }
   .report-btn { flex: 1 1 100%; }
 }
+
+/* ===== Notas (personal notepad) ===== */
+.notes-modal .report-actions { position: static; background: none; padding-top: 0; margin-top: 12px; }
+.notes-list {
+  margin-top: 14px; display: flex; flex-direction: column; gap: 10px;
+  max-height: 46vh; overflow-y: auto;
+}
+.note-item {
+  border: 2px solid var(--gray-border); border-radius: 12px;
+  padding: 10px 12px; background: var(--gray-bg);
+}
+.note-text {
+  white-space: pre-wrap; word-break: break-word;
+  font-size: 14.5px; line-height: 1.55; font-weight: 600;
+}
+.note-meta { font-size: 11.5px; color: var(--gray-text); margin-top: 6px; }
+.note-acts { display: flex; gap: 8px; margin-top: 8px; }
+.note-btn {
+  border: 2px solid var(--gray-border); background: var(--card-bg);
+  border-radius: 9px; padding: 4px 10px; cursor: pointer;
+  font-family: inherit; font-weight: 700; font-size: 12.5px; color: var(--gray-text);
+}
+.note-btn:hover { border-color: var(--blue); color: var(--blue); }
+.note-btn.danger:hover { border-color: var(--red); color: var(--red-dark); }
+.notes-empty { color: var(--gray-text); font-size: 14px; text-align: center; padding: 18px 0; }

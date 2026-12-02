@@ -299,6 +299,37 @@ async function main() {
   ok(repMd.includes("Enunciado:"), "export includes the statement");
   ok(repMd.includes("escrito → lo que suena"), "export compares written vs spoken");
 
+  // ---- Notas: my own notepad, a button apart from Report ----
+  ok(!!$("#btn-notes"), "session header has a Notas button next to Report");
+  ok(!!$("#btn-notes-top"), "the top bar always offers Notas too");
+  click($("#btn-notes"));
+  ok(!!$(".notes-modal"), "Notas dialog opens");
+  ok(document.body.classList.contains("no-scroll-modal"), "background locked behind Notas too");
+  const noteTa = $("#note-new");
+  ok(!!noteTa, "the notepad opens with an empty note field");
+  noteTa.value = "though - Nota: se dice douh";
+  click($('.notes-modal [data-act="add"]'));
+  ok($$(".note-item").length === 1, "the note is saved and listed (" + $$(".note-item").length + ")");
+  ok(($(".note-text") || {}).textContent === "though - Nota: se dice douh", "…with its exact text");
+  const storedNotes = JSON.parse(window.localStorage.getItem("englishCoach.notes") || "[]");
+  ok(storedNotes.length === 1 && storedNotes[0].text.indexOf("though") === 0,
+     "the note persists in this browser");
+  // edit it in place
+  click($('.note-item [data-act="edit"]'));
+  ok(!!$(".note-item textarea"), "edit turns the note into a textarea");
+  $(".note-item textarea").value = "though - Nota: /ðoʊ/";
+  click($('.note-item [data-act="save"]'));
+  ok($$(".note-item").length === 1, "saving the edit keeps a single note");
+  ok(($(".note-text") || {}).textContent.indexOf("/ðoʊ/") !== -1, "the edited text replaces the old one");
+  // delete it
+  click($('.note-item [data-act="del"]'));
+  ok($$(".note-item").length === 0, "delete removes the note");
+  ok(!!$(".notes-empty"), "…and the empty state shows up");
+  click($('.notes-modal [data-act="close"]'));
+  ok(!$(".notes-modal"), "Notas closes");
+  ok(!document.body.classList.contains("no-scroll-modal"), "background unlocked after Notas");
+  ok(!!$("#btn-report"), "Report is still right there next to Notas");
+
   let checkedAudio = 0;
   for (let i = 0; i < 8 && checkedAudio < 4; i++) {
     const audioQ = audioLeak();
@@ -454,6 +485,9 @@ async function main() {
         ok(!!play, "the daily word offers a 🔊 to hear it");
         ok(!!$("#session-body #btn-slow"), "…and a 🐢 slow version");
         ok(play && play.dataset.say === shown, "🔊 says exactly the word on screen");
+        ok(!!play.closest(".dw-line"), "🔊 sits on the same line as the word");
+        ok(!!play.closest(".dw-audio"), "…with the compact (small) speaker styling");
+        ok(!play.closest(".text-center"), "the big centered 🔊 is gone");
         if (play) {
           let heard = "";
           const realSpeak = window.Speech.speak;
@@ -502,6 +536,19 @@ async function main() {
   const dwAfter = $("#app-main").textContent;
   ok(dwAfter.indexOf("ser/estar") !== -1, "meanings are shown once the test is over");
   ok(/Palabras de días anteriores/.test(dwAfter), "the noted list is there to study");
+
+  // ---- PC layout: the long lists flow in columns (no endless scrolling) ----
+  const cssTxt = fs.readFileSync(path.join(root, "css/styles.css"), "utf8");
+  const pcMq = (cssTxt.match(/@media \(min-width: 800px\) \{[\s\S]*?\n\}/) || [""])[0];
+  ok(/\.weak-list\.cols-3/.test(pcMq), "CSS: .cols-3 lists become a grid on PC");
+  ok(/grid-template-columns: repeat\(3, 1fr\)/.test(pcMq), "…in exactly 3 columns");
+  ok(/\.dict-list/.test(pcMq), "CSS: the dictionary lays out in columns on PC too");
+  const wordCols = $$("#app-main .weak-list.cols-3");
+  ok(wordCols.length >= 1, "the Words list carries the cols-3 class (" + wordCols.length + ")");
+  ok(wordCols.every(ul => ul.querySelectorAll("li").length > 0), "…and it is populated");
+  const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  const marked = (appSrc.match(/weak-list cols-3/g) || []).length;
+  ok(marked >= 7, "seven long lists across the app are marked for the PC layout (" + marked + ")");
 
   // ---- endless practice: keeps asking until you press ✕ ----
   click($("#btn-dw-infinite"));
