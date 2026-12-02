@@ -1566,6 +1566,18 @@ window.Games = (function () {
         attachTranslate(sent, question.sentence, { from: "en", to: "es", onlyEnglish: true, blank: question.answer });
       }
       bodyEl.appendChild(sent);
+      // Daily words: the word itself is already on screen, so saying it aloud
+      // can never give the answer away — hear how it is pronounced.
+      if (question.keepSentence && question.sentence) {
+        const wrap = document.createElement("div");
+        wrap.className = "text-center mb-2";
+        wrap.innerHTML = `<button class="btn-listen" id="btn-play" style="width:56px;height:56px;font-size:22px" title="Listen">🔊</button>
+          <button class="btn-slow" id="btn-slow" style="display:inline-block;margin:0 0 0 8px">🐢 Slow</button>`;
+        wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.sentence));
+        wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.sentence));
+        wrap.querySelector(".btn-listen").dataset.say = question.sentence;
+        bodyEl.appendChild(wrap);
+      }
       const input = document.createElement("input");
       input.className = "fill-input";
       input.placeholder = question.placeholder || "Type the missing word...";

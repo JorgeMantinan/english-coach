@@ -895,7 +895,7 @@
     const wordRow = (w, showFails) => `
       <li>
         <span>
-          <b>${w.en}</b>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
+          <b>${w.en}</b><button type="button" class="btn-opt-audio dw-say" data-say="${esc(w.en)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
           <span style="font-size:12px;color:var(--gray-text)"> · ${w.posEs}</span>
           <br><span style="color:var(--green-dark);font-weight:700">${w.es}</span>
         </span>
@@ -958,6 +958,10 @@
     `;
 
     const btn = document.getElementById("btn-dw-start");
+    // every word in the lists can be heard (the words themselves, US voice)
+    main.querySelectorAll(".weak-list [data-say]").forEach(b => {
+      b.addEventListener("click", () => Speech.speak(b.dataset.say));
+    });
     if (btn) btn.addEventListener("click", () => {
       const qs = Games.buildDailyWords(Storage.dwPlan());
       if (qs.length) startSession(qs, false);

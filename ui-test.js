@@ -447,6 +447,22 @@ async function main() {
       const w = window.DAILY_WORDS.find(x => x.en === shown);
       ok(!!w, "the sentence shows the word to translate (" + shown + ")");
       ok(!$("#session-body .q-sent .btn-tr"), "no 🌐 on a word (it would print the answer)");
+      // the word on screen can be heard (🔊 + slow) — it reveals nothing:
+      // the learner is already looking at it
+      const play = $("#session-body #btn-play");
+      if (dwTyped === 1) {
+        ok(!!play, "the daily word offers a 🔊 to hear it");
+        ok(!!$("#session-body #btn-slow"), "…and a 🐢 slow version");
+        ok(play && play.dataset.say === shown, "🔊 says exactly the word on screen");
+        if (play) {
+          let heard = "";
+          const realSpeak = window.Speech.speak;
+          window.Speech.speak = t => { heard = t; };
+          click(play);
+          window.Speech.speak = realSpeak;
+          ok(heard === shown, "pressing 🔊 speaks the word (" + heard + ")");
+        }
+      }
       const glosses = w ? String(w.es).split("/") : ["x"];
       // the first word is answered with its LAST gloss: every listed
       // alternative must pass through the real check(), not only the first
@@ -471,6 +487,18 @@ async function main() {
   // only NOW the lists appear, with the meanings (the test is over)
   const dwRows = $("#app-main").querySelectorAll(".weak-list li").length;
   ok(dwRows >= 5, "after the test the word lists appear (" + dwRows + " rows)");
+  // every word in the lists can be heard
+  const dwSay = $("#app-main").querySelectorAll(".weak-list [data-say]");
+  ok(dwSay.length === dwRows, `every word row has a 🔊 (${dwSay.length}/${dwRows})`);
+  if (dwSay.length) {
+    let heard = "";
+    const realSpeak = window.Speech.speak;
+    window.Speech.speak = t => { heard = t; };
+    click(dwSay[0]);
+    window.Speech.speak = realSpeak;
+    const firstWord = dwSay[0].closest("li").querySelector("b").textContent;
+    ok(heard === firstWord, "the row's 🔊 speaks its own word (" + heard + ")");
+  }
   const dwAfter = $("#app-main").textContent;
   ok(dwAfter.indexOf("ser/estar") !== -1, "meanings are shown once the test is over");
   ok(/Palabras de días anteriores/.test(dwAfter), "the noted list is there to study");
