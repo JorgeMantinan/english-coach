@@ -83,15 +83,52 @@ window.fetch = (url) => {
 
 async function main() {
   // ---- navigation across every view ----
-  ok($$(".nav-btn").length === 11, "nav has 11 buttons (incl. Dict + Words): " + $$(".nav-btn").length);
+  ok($$(".nav-btn").length === 12, "nav has 12 buttons (incl. Dict, Words, Notas): " + $$(".nav-btn").length);
   for (const b of $$(".nav-btn")) {
     click(b);
+    if (b.dataset.view === "notes") {
+      // Notas is a dialog, not a view: it must open without navigating away
+      const activeBefore = $(".nav-btn.active");
+      ok(!!$(".notes-modal"), "Notas opens its dialog from the nav");
+      ok(activeBefore && activeBefore !== b && activeBefore.classList.contains("active"),
+         "Notas keeps the current tab active (" + (activeBefore ? activeBefore.dataset.view : "?") + ")");
+      click($('.notes-modal [data-act="close"]'));
+      ok(!$(".notes-modal"), "Notas dialog closes");
+      continue;
+    }
     const len = $("#app-main").innerHTML.length;
     ok(len > 200, `view ${b.dataset.view} renders (${len} chars)`);
     if (b.dataset.view === "lessons") {
       ok(!!$('.module-card[data-mod="reductions"]'), "Lessons has the Fast speech card");
     }
   }
+
+  // ---- Exams: level practice (honest) vs topic tests ----
+  click($('.nav-btn[data-view="exams"]'));
+  ok(!!$("#exams-levels"), "Exams has a Level practice section");
+  const lvlCards = $$("#exams-levels [data-exam]");
+  ok(lvlCards.length === 4, "…with exactly 4 levels (A1–B2): " + lvlCards.length);
+  const lvlTitles = lvlCards.map(c => c.querySelector(".p-title").textContent).join(" | ");
+  ok(/A1/.test(lvlTitles) && /B2/.test(lvlTitles), "level cards are labelled A1…B2: " + lvlTitles);
+  const lvlTxt = $("#exams-levels").textContent;
+  ok(/Similar a este nivel/.test(lvlTxt), "each level card says it is SIMILAR to the level");
+  ok(/no es un examen oficial/.test(lvlTxt), "…and explicitly not an official exam");
+  ok(!/C1|C2/.test(lvlTitles), "no C1/C2 levels offered (nothing tagged to back them)");
+  ok(!!$("#exams-topics"), "…and the topic tests keep their own section");
+  const topicCards = $$("#exams-topics [data-exam]");
+  ok(topicCards.length >= 6, "topic tests are still there: " + topicCards.length);
+  const exTxt = $("#app-main").textContent;
+  ok(/not official exams/.test(exTxt) && /CEFR/.test(exTxt), "the section explains CEFR honestly");
+  ok(/TOEFL/.test(exTxt), "…and ties it to the US-facing official tests (TOEFL)");
+  ok(!/Similar a este nivel/.test($("#exams-topics").textContent), "topic cards don't borrow the level wording");
+  // clicking a level exam asks for confirmation and starts it
+  let confirmSeen = null;
+  const realConfirm = window.confirm;
+  window.confirm = msg => { confirmSeen = msg; return false; };
+  click(lvlCards[0]);
+  window.confirm = realConfirm;
+  ok(!!confirmSeen && /Level A1 practice/.test(confirmSeen), "starting a level exam confirms first: " + (confirmSeen || "").slice(0, 40));
+  ok(!$("#session-overlay") || $("#session-overlay").classList.contains("hidden"), "…and does not start while cancelled");
 
   // ---- phrase of the day: whole-phrase translation ----
   click($('.nav-btn[data-view="home"]'));
@@ -549,6 +586,51 @@ async function main() {
   const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
   const marked = (appSrc.match(/weak-list cols-3/g) || []).length;
   ok(marked >= 7, "seven long lists across the app are marked for the PC layout (" + marked + ")");
+
+  // ---- practice grids: same card layout as Lessons on PC ----
+  ok(/\.practice-grid\s*\{[^}]*repeat\(auto-fill, minmax\(200px, 1fr\)\)/.test(cssTxt),
+     "CSS: practice grids auto-fill like Lessons (3 cards per row on PC)");
+  ok(/\.practice-option\s*\{[^}]*flex-direction: column/.test(cssTxt),
+     "CSS: practice cards stack icon over text, centered");
+  ok(/\.dw-pager/.test(cssTxt) && /\.btn-more/.test(cssTxt),
+     "CSS: the list pager (" + ((cssTxt.match(/\.dw-pager/) || [])[0] || "missing") + ")");
+
+  // ---- Words: the failed list pages 60 at a time, never hides the tail ----
+  const dwSnap = window.localStorage.getItem("englishCoach.dw.v1"); // restore after the seed
+  const deckNow = window.DAILY_WORDS || [];
+  const planNow = window.Storage.dwPlan();
+  const takenIds = new Set([...planNow.dailyIds, ...planNow.failedIds]);
+  const seedIds = deckNow.filter(w => !takenIds.has(w.id) && !(planNow.states[w.id] && planNow.states[w.id].s >= 1))
+    .slice(0, 65).map(w => w.id);
+  seedIds.forEach(id => window.Storage.dwAnswer(id, false, "2026-01-05")); // past date: not answered today
+  click($('.nav-btn[data-view="words"]'));
+  const fl = $("#dw-failed-list");
+  ok(!!fl, "the failed list is rendered after seeding " + seedIds.length + " failures");
+  const seedTotal = window.Storage.dwPlan().failedIds.length;
+  ok(seedTotal >= 65, "failed deck has " + seedTotal + " words (>=65)");
+  ok(fl.children.length === 60, "first page shows 60 rows (" + fl.children.length + ")");
+  ok(!$("#dw-failed-pager").hidden, "…and the pager is visible");
+  ok(/60 of \d+ shown/.test($("#dw-failed-shown").textContent),
+     "the counter says how many are on screen: " + $("#dw-failed-shown").textContent);
+  ok(!$("#dw-failed-more").hidden, "a See more button is offered");
+  ok($("#dw-failed-done").style.display === "none", "…and the all-done note stays hidden");
+  click($("#dw-failed-more"));
+  ok(fl.children.length === seedTotal, "See more appends the rest (" + fl.children.length + "/" + seedTotal + ")");
+  ok($("#dw-failed-more").hidden, "the button disappears once everything is visible");
+  ok($("#dw-failed-done").style.display !== "none", "…and the all-done note takes over");
+  ok($("#dw-failed-shown").textContent === "", "…the counter clears too");
+  // appended rows keep their own 🔊
+  const appended = fl.children[60];
+  let heardAppended = "";
+  const realSpeak2 = window.Speech.speak;
+  window.Speech.speak = t => { heardAppended = t; };
+  click(appended.querySelector("[data-say]"));
+  window.Speech.speak = realSpeak2;
+  const appendedWord = appended.querySelector("b").textContent;
+  ok(heardAppended === appendedWord, "an appended row's 🔊 speaks its own word (" + heardAppended + ")");
+  // clean up the seed so later checks see the original deck
+  window.localStorage.setItem("englishCoach.dw.v1", dwSnap);
+  click($('.nav-btn[data-view="words"]'));
 
   // ---- endless practice: keeps asking until you press ✕ ----
   click($("#btn-dw-infinite"));

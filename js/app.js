@@ -12,6 +12,40 @@
   // buttons that must stay usable while a question is locked (audio + translate)
   const TOOL_CLASSES = ["btn-play-line", "btn-opt-audio", "btn-tr", "btn-listen", "btn-slow"];
 
+  // Long lists show this many rows first; "See more" appends the next page.
+  const LIST_PAGE = 60;
+
+  // Append-only pagination: rows are never re-rendered, so the scroll
+  // position and the already-bound 🔊 buttons stay where the reader left them.
+  // opts: { list, listId, shownId, moreId, doneId, pagerId, total, start, render, onAppend }
+  function bindPager(opts) {
+    const { list, listId, shownId, moreId, doneId, pagerId, total, start, render, onAppend } = opts;
+    const pager = pagerId ? document.getElementById(pagerId) : null;
+    const more = document.getElementById(moreId);
+    const shown = document.getElementById(shownId);
+    const done = document.getElementById(doneId);
+    let shownCount = list.children.length;
+    const sync = () => {
+      if (pager) pager.hidden = shownCount >= total;
+      if (shown) shown.textContent = shownCount < total
+        ? `${shownCount} of ${total} shown` : "";
+      if (done) done.style.display = shownCount >= total ? "" : "none";
+      if (more) more.hidden = shownCount >= total;
+    };
+    if (more) more.onclick = () => {
+      const html = render(shownCount);
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      const frag = document.createDocumentFragment();
+      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      list.appendChild(frag);
+      shownCount = list.children.length;
+      if (onAppend) onAppend(list);
+      sync();
+    };
+    sync();
+  }
+
   let session = null; // { questions, idx, live, correct, xp, isDaily, answerState, wrongItems, results }
 
   // ---------- dark mode ----------
@@ -788,23 +822,47 @@
 
   function viewExams() {
     const history = JSON.parse(localStorage.getItem("englishCoach.examHistory") || "[]");
+    const all = window.EXAMS || [];
+    const levels = all.filter(ex => ex.level);
+    const topics = all.filter(ex => !ex.level);
+    const card = ex => `
+      <button class="practice-option" data-exam="${ex.id}">
+        <span class="p-icon">${ex.icon}</span>
+        <span>
+          <span class="p-title">${ex.title}</span>
+          <span class="p-desc">${ex.count} questions · ${ex.minutes} min · pass: ${ex.pass}</span>
+          ${ex.desc ? `<span class="p-desc">${ex.desc}</span>` : ""}
+          ${(() => { const last = history.filter(h => h.id === ex.id).pop();
+            return last ? `<span class="p-desc" style="color:${last.passed ? "var(--green)" : "var(--red)"}">Last: ${last.score}/${last.total} ${last.passed ? "✅" : "❌"}</span>` : ""; })()}
+        </span>
+      </button>`;
     main.innerHTML = `
       <div class="section-title">Exams</div>
       <p style="color:var(--gray-text);margin-bottom:16px;font-size:14px">Timed tests with deferred feedback — no hints, no explanations until the end. Pass to earn your certificate.</p>
-      <div class="practice-grid">
-        ${(window.EXAMS || []).map(ex => {
-          const last = history.filter(h => h.id === ex.id).pop();
-          return `
-          <button class="practice-option" data-exam="${ex.id}">
-            <span class="p-icon">${ex.icon}</span>
-            <span>
-              <span class="p-title">${ex.title}</span>
-              <span class="p-desc">${ex.count} questions · ${ex.minutes} min · pass: ${ex.pass}</span>
-              ${last ? `<span class="p-desc" style="color:${last.passed ? "var(--green)" : "var(--red)"}">Last: ${last.score}/${last.total} ${last.passed ? "✅" : "❌"}</span>` : ""}
-            </span>
-          </button>`;
-        }).join("")}
+
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:800;margin-bottom:8px">🧭 What these levels mean</div>
+        <p style="font-size:13.5px;color:var(--gray-text);line-height:1.5;margin-bottom:8px">
+          These are <b>practice tests, not official exams</b>. The level tags (A1–B2) follow the
+          <b>CEFR</b> — the same scale used by the official tests that report US-English scores,
+          like <b>TOEFL iBT</b> and the <b>Duolingo English Test</b>. Questions are drawn from
+          items in this app tagged with that level, so the difficulty is similar to it,
+          but no certificate here is officially recognised.
+        </p>
+        <p style="font-size:13px;color:var(--gray-text)">We only offer levels we can back with tagged questions: A1, A2, B1 and B2. No C1/C2 yet — there aren't enough tagged items to make them honest.</p>
       </div>
+
+      ${levels.length ? `
+      <div style="font-weight:800;margin:0 0 10px">🎯 Level practice</div>
+      <div class="practice-grid" id="exams-levels">
+        ${levels.map(card).join("")}
+      </div>` : ""}
+
+      <div style="font-weight:800;margin:16px 0 10px">🧪 Topic tests</div>
+      <div class="practice-grid" id="exams-topics">
+        ${topics.map(card).join("")}
+      </div>
+
       ${history.length > 0 ? `
       <div class="card" style="margin-top:16px">
         <div style="font-weight:800;margin-bottom:12px">📜 Exam history</div>
@@ -952,10 +1010,32 @@
           : failedWords.length === 0
             ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
             : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas.</p>
-               <ul class="weak-list cols-3">${failedWords.slice(0, 60).map(w => wordRow(w, true)).join("")}</ul>
-               ${failedWords.length > 60 ? `<div style="font-size:12px;color:var(--gray-text);margin-top:8px">…y ${failedWords.length - 60} más</div>` : ""}`}
+               <ul class="weak-list cols-3" id="dw-failed-list"></ul>
+               <div class="dw-pager" id="dw-failed-pager" hidden>
+                 <button class="btn-more" id="dw-failed-more">⬇️ See more</button>
+                 <span id="dw-failed-shown" style="font-size:12.5px;color:var(--gray-text)"></span>
+                 <span id="dw-failed-done" style="display:none;font-size:12.5px;color:var(--gray-text)">✅ No more words</span>
+               </div>`}
       </div>
     `;
+
+    // Page the failed list: 60 rows, then "See more" appends the rest —
+    // never a flat cut hiding the tail of a 1200-word deck, and never a
+    // re-render that would drag the reader back to the top.
+    if (done && failedWords.length > 0) {
+      const list = document.getElementById("dw-failed-list");
+      list.innerHTML = failedWords.slice(0, LIST_PAGE).map(w => wordRow(w, true)).join("");
+      bindPager({
+        list, listId: "dw-failed-list",
+        shownId: "dw-failed-shown", moreId: "dw-failed-more",
+        doneId: "dw-failed-done", pagerId: "dw-failed-pager",
+        total: failedWords.length, start: LIST_PAGE,
+        render: i => failedWords.slice(i, i + LIST_PAGE).map(w => wordRow(w, true)).join(""),
+        onAppend: root => root.querySelectorAll("[data-say]").forEach(b => {
+          b.addEventListener("click", () => Speech.speak(b.dataset.say));
+        }),
+      });
+    }
 
     const btn = document.getElementById("btn-dw-start");
     // every word in the lists can be heard (the words themselves, US voice)
@@ -1732,6 +1812,8 @@
 
   // ---------- navigation ----------
   function navigate(view) {
+    // Notas is a dialog, not a tab: open it and keep the current tab active.
+    if (view === "notes") { Notes.open(); return; }
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
     if (view === "home") viewHome();
     else if (view === "lessons") viewLessons();

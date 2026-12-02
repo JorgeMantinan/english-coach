@@ -1282,31 +1282,58 @@ window.Games = (function () {
   }
 
   // ---------- Exams ----------
+  // Each pool item carries the CEFR tag (`ce`) of its source data so level
+  // exams can build questions of genuinely similar difficulty.
   function poolItemsForExam(source) {
     switch (source) {
-      case "grammar": return window.GRAMMAR.map(it => ({ q: qGrammar(it), cat: "grammar" }));
-      case "false-friends": return window.FALSE_FRIENDS.map(it => ({ q: qFalseFriendMeaning(it), cat: "false-friends" }));
+      case "grammar": return window.GRAMMAR.map(it => ({ q: qGrammar(it), cat: "grammar", ce: it.ce }));
+      case "false-friends": return window.FALSE_FRIENDS.map(it => ({ q: qFalseFriendMeaning(it), cat: "false-friends", ce: it.ce }));
       case "phrasal": return window.PHRASAL_VERBS.flatMap(it => [
-        { q: qMeaning(it, "phrasal"), cat: "phrasal" },
-        { q: qReverse(it, "phrasal"), cat: "phrasal" }
+        { q: qMeaning(it, "phrasal"), cat: "phrasal", ce: it.ce },
+        { q: qReverse(it, "phrasal"), cat: "phrasal", ce: it.ce }
       ]);
-      case "connectors": return window.CONNECTORS.map(it => ({ q: qMeaning(it, "connectors"), cat: "connectors" }));
+      case "connectors": return window.CONNECTORS.map(it => ({ q: qMeaning(it, "connectors"), cat: "connectors", ce: it.ce }));
       case "tech": return window.TECH_VOCAB.flatMap(it => [
-        { q: qMeaning(it, "tech"), cat: "tech" },
-        { q: qReverse(it, "tech"), cat: "tech" }
+        { q: qMeaning(it, "tech"), cat: "tech", ce: it.ce },
+        { q: qReverse(it, "tech"), cat: "tech", ce: it.ce }
       ]);
-      case "listening": return window.LISTENING.map(p => ({ q: qListening(p), cat: "listening" }));
-      case "idioms": return window.IDIOMS.map(it => ({ q: qIdiomMeaning(it), cat: "idioms" }));
-      case "collocations": return window.COLLOCATIONS.map(it => ({ q: qCollocation(it), cat: "collocations" }));
-      case "business-email": return window.BUSINESS_EMAIL.map(it => ({ q: qEmailPhrase(it), cat: "business-email" }));
-      case "meetings-quiz": return window.MEETINGS.flatMap(d => d.quiz.map((_, i) => ({ q: qDialogue(d, i), cat: "meetings" })));
+      case "listening": return window.LISTENING.map(p => ({ q: qListening(p), cat: "listening", ce: p.ce }));
+      case "idioms": return window.IDIOMS.map(it => ({ q: qIdiomMeaning(it), cat: "idioms", ce: it.ce }));
+      case "collocations": return window.COLLOCATIONS.map(it => ({ q: qCollocation(it), cat: "collocations", ce: it.ce }));
+      case "business-email": return window.BUSINESS_EMAIL.map(it => ({ q: qEmailPhrase(it), cat: "business-email", ce: it.ce }));
+      case "meetings-quiz": return window.MEETINGS.flatMap(d => d.quiz.map((_, i) => ({ q: qDialogue(d, i), cat: "meetings", ce: d.ce })));
       default: return [];
     }
+  }
+
+  // All taggable pools, for level exams
+  const LEVEL_SOURCES = ["grammar", "false-friends", "phrasal", "connectors", "tech",
+                         "listening", "idioms", "collocations", "business-email"];
+  const CE_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  const ceDistance = (a, b) => Math.abs(CE_ORDER.indexOf(a) - CE_ORDER.indexOf(b));
+
+  // Level practice exam: questions really tagged with that CEFR level first,
+  // then topped up from the nearest level (A1 has only ~24 tagged items, so
+  // 15 questions may need a few A2 neighbours — never C1/C2 filler).
+  function buildLevelExam(exam) {
+    const want = exam.level;
+    const total = exam.count;
+    const all = LEVEL_SOURCES.flatMap(poolItemsForExam).filter(p => p.ce && CE_ORDER.includes(p.ce));
+    const exact = shuffle(all.filter(p => p.ce === want));
+    let picked = pick(exact, total);
+    if (picked.length < total) {
+      const near = shuffle(all.filter(p => p.ce !== want)
+        .sort((a, b) => ceDistance(a.ce, want) - ceDistance(b.ce, want)));
+      picked = picked.concat(pick(near, total - picked.length));
+    }
+    picked.forEach(p => { p.q._examCat = p.cat; });
+    return picked.map(p => p.q);
   }
 
   function buildExam(examId) {
     const exam = (window.EXAMS || []).find(e => e.id === examId);
     if (!exam) return [];
+    if (exam.level) return buildLevelExam(exam);
     const total = exam.count;
     const perSource = Math.max(1, Math.floor(total / exam.sources.length));
     let picked = [];

@@ -59,5 +59,54 @@ window.EXAMS = [
     count: 40,
     sources: ["grammar", "false-friends", "phrasal", "connectors", "tech", "listening", "idioms", "collocations", "business-email"],
     pass: 24
+  },
+
+  // ---- Level practice (NOT official exams) ----
+  // Difficulty comes from items in this app tagged with that CEFR level
+  // (`ce` field), so the questions really are of similar difficulty.
+  // The descriptions say so explicitly: this is practice, not an official test.
+  {
+    id: "lvl-a1",
+    level: "A1",
+    title: "Level A1 practice",
+    icon: "🌱",
+    desc: "Similar a este nivel A1 — no es un examen oficial. Questions tagged A1.",
+    minutes: 12,
+    count: 15,
+    sources: [],
+    pass: 9
+  },
+  {
+    id: "lvl-a2",
+    level: "A2",
+    title: "Level A2 practice",
+    icon: "🌿",
+    desc: "Similar a este nivel A2 — no es un examen oficial. Questions tagged A2.",
+    minutes: 15,
+    count: 20,
+    sources: [],
+    pass: 12
+  },
+  {
+    id: "lvl-b1",
+    level: "B1",
+    title: "Level B1 practice",
+    icon: "🌳",
+    desc: "Similar a este nivel B1 — no es un examen oficial. Questions tagged B1.",
+    minutes: 18,
+    count: 25,
+    sources: [],
+    pass: 15
+  },
+  {
+    id: "lvl-b2",
+    level: "B2",
+    title: "Level B2 practice",
+    icon: "🏔️",
+    desc: "Similar a este nivel B2 — no es un examen oficial. Questions tagged B2.",
+    minutes: 15,
+    count: 20,
+    sources: [],
+    pass: 12
   }
 ];

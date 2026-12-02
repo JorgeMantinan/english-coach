@@ -132,16 +132,22 @@ html, body {
 .module-progress-fill { height: 100%; background: var(--green); border-radius: 4px; transition: width .3s; }
 
 /* ===== Practice options ===== */
-.practice-grid { display: grid; gap: 12px; }
+/* Same layout as Lessons: as many cards per row as fit (3 on PC), content centered */
+.practice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
 .practice-option {
-  display: flex; align-items: center; gap: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; text-align: center;
   background: var(--card-bg);
   border: 2px solid var(--gray-border);
-  border-radius: 16px; padding: 18px 20px;
-  cursor: pointer; transition: border-color .15s;
+  border-radius: 16px; padding: 18px 16px;
+  cursor: pointer; transition: border-color .15s, transform .1s;
   font-family: inherit;
 }
-.practice-option:hover { border-color: var(--blue); }
+.practice-option:hover { border-color: var(--blue); transform: translateY(-2px); }
 .practice-option .p-icon { font-size: 32px; }
 .practice-option .p-title { display: block; font-weight: 800; font-size: 16px; }
 .practice-option .p-desc { display: block; font-size: 13px; color: var(--gray-text); margin-top: 3px; line-height: 1.35; }
@@ -531,6 +537,18 @@ body.dark .dw-audio .btn-listen:hover { background: #0a3a52; }
   font-size: 14px;
 }
 .weak-list .weak-count { color: var(--red); font-weight: 800; }
+
+/* Long lists: "Ver más" pages 60 rows at a time — rows are appended, never
+   re-rendered, so scroll position and the already-bound 🔊 stay put */
+.dw-pager { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.btn-more {
+  border: 2px solid var(--gray-border); background: var(--card-bg);
+  border-bottom-width: 4px; border-radius: 12px; padding: 9px 18px;
+  font-family: inherit; font-weight: 800; font-size: 13.5px;
+  color: var(--blue-dark); cursor: pointer;
+}
+.btn-more:hover { border-color: var(--blue); }
+.btn-more:active { transform: translateY(2px); border-bottom-width: 2px; }
 
 /* Result screen */
 .result-screen { text-align: center; padding: 40px 20px; }

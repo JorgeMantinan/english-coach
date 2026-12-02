@@ -92,6 +92,19 @@ for (const ex of window.EXAMS) {
   assert(qs.length === ex.count, `exam ${ex.id} builds ${qs.length}/${ex.count} questions`);
   assert(qs.every(q => q.type), `exam ${ex.id} all questions have type`);
 }
+
+// level practice: A1–B2 only, labelled as "similar to", never official
+const levelExams = window.EXAMS.filter(ex => ex.level);
+assert(levelExams.length === 4, `level exams defined: ${levelExams.length}`);
+assert(levelExams.map(ex => ex.level).join(",") === "A1,A2,B1,B2", `levels: ${levelExams.map(ex => ex.level).join(",")}`);
+assert(!window.EXAMS.some(ex => ex.level === "C1" || ex.level === "C2"), "no C1/C2 exams (no tagged items to back them)");
+for (const ex of levelExams) {
+  assert(/Similar a este nivel/.test(ex.desc) && /no es un examen oficial/.test(ex.desc),
+         `${ex.level} desc says "similar to", not official`);
+  const qs = Games.buildExam(ex.id);
+  assert(qs.length === ex.count, `level ${ex.level} builds ${qs.length}/${ex.count} questions`);
+}
+assert(Games.buildExam("lvl-a1").length === 15, "lvl-a1 builds 15 questions");
 assert(Games.examResult(20, 25, 15).passed === true, "exam result pass at 20/25");
 assert(Games.examResult(10, 25, 15).passed === false, "exam result fail at 10/25");
 assert(Games.examResult(24, 25, 15).grade === "A", "exam grade A at 96%");
