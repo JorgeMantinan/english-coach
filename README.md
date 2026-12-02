@@ -7,7 +7,7 @@ Interactive English learning app for Spanish-speaking programmers preparing for 
 ## Features
 
 - **845+ exercises** across 14 modules: grammar, phrasal verbs, tech vocabulary, false friends, idioms, collocations, business email, listening, meeting dialogues, interview prep, and pronunciation
-- **Duolingo-style daily lessons** with XP, streaks, and adaptive scheduling (spaced repetition)
+- **Gamified daily lessons** with XP, streaks, and adaptive scheduling (spaced repetition)
 - **Every answer explains itself** — correct answer, why it's right (EN) and the Spanish version, for right *and* wrong answers
 - **Translate anything with 🌐** — prompts, sentences, options, explanations, reading passages and the phrase of the day, EN ⇄ ES, on demand (cached locally)
 - **Listen to every option** — each answer choice has its own 🔊 button (Spanish text is read with a Spanish voice)

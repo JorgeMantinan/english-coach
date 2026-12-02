@@ -844,8 +844,8 @@
         <div style="font-weight:800;margin-bottom:8px">🧭 What these levels mean</div>
         <p style="font-size:13.5px;color:var(--gray-text);line-height:1.5;margin-bottom:8px">
           These are <b>practice tests, not official exams</b>. The level tags (A1–B2) follow the
-          <b>CEFR</b> — the same scale used by the official tests that report US-English scores,
-          like <b>TOEFL iBT</b> and the <b>Duolingo English Test</b>. Questions are drawn from
+          <b>CEFR</b>, the European scale for language levels, which is also the scale many
+          international English tests report on. Questions are drawn from
           items in this app tagged with that level, so the difficulty is similar to it,
           but no certificate here is officially recognised.
         </p>

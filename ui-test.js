@@ -119,7 +119,8 @@ async function main() {
   ok(topicCards.length >= 6, "topic tests are still there: " + topicCards.length);
   const exTxt = $("#app-main").textContent;
   ok(/not official exams/.test(exTxt) && /CEFR/.test(exTxt), "the section explains CEFR honestly");
-  ok(/TOEFL/.test(exTxt), "…and ties it to the US-facing official tests (TOEFL)");
+  ok(/CEFR/.test(exTxt) && /not official exams/.test(exTxt), "the section explains CEFR honestly");
+  ok(!/TOEFL|Duolingo/.test(exTxt), "no third-party test brands are named");
   ok(!/Similar a este nivel/.test($("#exams-topics").textContent), "topic cards don't borrow the level wording");
   // clicking a level exam asks for confirmation and starts it
   let confirmSeen = null;
