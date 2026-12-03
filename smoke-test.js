@@ -565,20 +565,39 @@ const dwFromIds = Games.buildDailyWordsFromIds([d3.dailyIds[0], d3.dailyIds[1]])
 assert(dwFromIds.length === 2 && dwFromIds.every(q => q.type === "fill"),
        "the endless practice builds typed questions from ids");
 
-// --- the endless practice queue: deck order, known words gone, no repeats ---
+// two more misses from yesterday → three failed words in total must come
+// back MIXED with new ones, never dumped one after another
+Storage.dwAnswer(d3.dailyIds[1], false, "2026-03-04");
+Storage.dwAnswer(d3.dailyIds[2], false, "2026-03-04");
+
+// --- the endless practice queue: failed words come back MIXED, known words gone ---
 const idxOf = id => dwDeck.findIndex(x => x.id === id);
+const dwWords = () => JSON.parse(localStorage.getItem("englishCoach.dw.v1") || '{"words":{}}').words;
 const q0 = Storage.dwNextBatch(5, "2026-03-05");
-assert(q0.length === 5, "the endless practice fills a batch of 5: " + q0.length);
-assert(q0.every((id, i) => i === 0 || idxOf(id) > idxOf(q0[i - 1])),
-       "the batch walks the deck from the most used word to the least");
+assert(q0.length === 5 && new Set(q0).size === 5,
+       "the endless practice fills a batch of 5: " + q0.length);
+// a word counts as "already failed" only with real history — dwPlan also
+// writes placeholder entries for scheduled words, and those are still new
+const wasFailed = id => { const st = dwWords()[id]; return !!st && ((st.f || 0) > 0 || !!st.last); };
+const back0 = q0.filter(wasFailed);
+assert(back0.length >= 1 && back0.length <= 2,
+       "yesterday's failures come back, at most half the batch: " + back0.length + "/5");
+const fresh0 = q0.filter(id => !wasFailed(id));
+assert(fresh0.length >= 3,
+       "…interleaved with new words instead of dumped in a row: " + fresh0.length + "/5");
+assert(fresh0.every((id, i) => i === 0 || idxOf(id) > idxOf(fresh0[i - 1])),
+       "the new words keep the deck order (most used first)");
 assert(!q0.some(id => knownIds.includes(id) || id === gradId),
        "known words are never in the batch");
 q0.forEach(id => Storage.dwAnswer(id, true, "2026-03-05"));
 const q1 = Storage.dwNextBatch(5, "2026-03-05");
-assert(q1.length === 5 && q1.every(id => !q0.includes(id)),
+assert(q1.length === 5 && new Set(q1).size === 5 && q1.every(id => !q0.includes(id)),
        "the next batch continues with fresh words");
-assert(q1.every((id, i) => i === 0 || idxOf(id) > idxOf(q1[i - 1])), "…still in deck order");
-assert(q1.every(id => !knownIds.includes(id) && id !== gradId && id !== failId),
+const fresh1 = q1.filter(id => !wasFailed(id));
+assert(fresh1.length >= 4,
+       "the last failed word comes back alone, not as a block: " + (5 - fresh1.length) + "/5");
+assert(fresh1.every((id, i) => i === 0 || idxOf(id) > idxOf(fresh1[i - 1])), "…still in deck order");
+assert(q1.every(id => !knownIds.includes(id) && id !== gradId),
        "and never a word answered correctly today");
 
 // typed answers: accents optional, every alternative accepted
@@ -591,7 +610,7 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
 // ---------- every meaning a learner reported is accepted (informes (2)) ----------
 {
   const byEn = en => window.DAILY_WORDS.find(w => w.en === en);
-  // exactly what was typed in reports [4]…[27]
+  // exactly what was typed in reports [4]…[39]
   const reported = [
     ["so", "Entonces"], ["so", "entonces"], ["their", "sus"], ["her", "su"],
     ["her", "Suya"], ["report", "Reporte"], ["report", "reporte"],
@@ -599,7 +618,11 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
     ["hold", "Mantener"], ["early", "Pronto"], ["help", "Ayuda"],
     ["change", "Cambio"], ["most", "Mas"], ["after", "Despues"],
     ["resume", "Continuar"], ["good", "Bien"], ["your", "Tuyo/vuestro"],
-    ["take", "Coger"], ["me", "Mi"], ["me", "yo"]
+    ["take", "Coger"], ["me", "Mi"], ["me", "yo"],
+    // reports [28]…[39]
+    ["some", "algun"], ["any", "algun"], ["training", "entrenamiento"],
+    ["branch", "rama"], ["issue", "incidencia"], ["left", "izquierda"],
+    ["next", "siguiente"], ["company", "compañia"], ["status", "estado"]
   ];
   const rejected = [];
   reported.forEach(([en, typed]) => {
@@ -616,6 +639,10 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
          "the Spanish test does not take the English word");
   assert(!Games.fillAccepts(Games.dwAccepts(byEn("him")), "su"),
          "him has no possessive — \"su\" belongs to his / her / its");
+  assert(!Games.fillAccepts(Games.dwAccepts(byEn("seem")), "similar"),
+         "report [34]: similar is an adjective, seem is a verb (parecer)");
+  assert(!Games.fillAccepts(Games.dwAccepts(byEn("issue")), "implementacion"),
+         "report [32]: implementación is not what issue means (incidencia is)");
 
   // the matcher's own tolerances
   assert(Games.fillAccepts(["la mayoría"], "mayoria"), "a missing article is not the word");

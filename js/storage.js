@@ -329,21 +329,51 @@ window.Storage = (function () {
     };
   }
 
-  // The next words for the endless practice: deck order (most used first),
-  // skipping everything already known, already answered today, or already
-  // queued in the session that is asking for them (no word twice in a row).
+  // Fisher–Yates: the endless practice must not show yesterday's failures
+  // as a single block, so the order inside a batch is random.
+  function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  // The next words for the endless practice. The words you already failed
+  // sit at the HEAD of the deck (you work through it from the most used
+  // word, and every known word is dropped), so asking in deck order used to
+  // dump all of them in a row — a new day opened with 16 failures before a
+  // single new word. Now a batch mixes them: at most half of it is a word
+  // you already failed, picked at random and dropped at a random slot,
+  // while the fresh words keep the deck order (most used first).
   function dwNextBatch(n, dateStr, exclude) {
+    const size = n || 5;
     const now = dateStr || today();
     const d = dwLoad();
     const skip = exclude instanceof Set ? exclude : new Set(exclude || []);
-    const out = [];
+    const back = [];  // already failed, still not known — the ones you reviewed
+    const fresh = []; // never failed → deck order, most used first
     for (const w of (window.DAILY_WORDS || [])) {
       if (skip.has(w.id)) continue;               // already on screen
       const st = d.words[w.id];
       if (st && st.s >= 1) continue;      // known → dropped for good
       if (st && st.last === now) continue; // already answered today
-      out.push(w.id);
-      if (out.length >= (n || 5)) break;
+      // failed at least once and still not known — dwPlan also writes a
+      // placeholder {s:0,f:0,last:null} for scheduled words, and those are
+      // still new to the learner (they keep the deck order)
+      const failedBefore = st && ((st.f || 0) > 0 || st.last);
+      (failedBefore ? back : fresh).push(w.id);
+    }
+    // at most half of the batch may be a word you already failed…
+    let takeBack = Math.min(back.length, Math.max(1, Math.floor(size / 2)));
+    // …unless there are not enough fresh words to fill the batch
+    if (fresh.length < size - takeBack) {
+      takeBack = Math.min(back.length, size - fresh.length);
+    }
+    const out = fresh.slice(0, size - takeBack);
+    shuffleInPlace(back);
+    for (let i = 0; i < takeBack; i++) {
+      out.splice(Math.floor(Math.random() * (out.length + 1)), 0, back[i]);
     }
     return out;
   }

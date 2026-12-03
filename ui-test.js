@@ -609,6 +609,16 @@ async function main() {
   ok(!!fl, "the failed list is rendered after seeding " + seedIds.length + " failures");
   const seedTotal = window.Storage.dwPlan().failedIds.length;
   ok(seedTotal >= 65, "failed deck has " + seedTotal + " words (>=65)");
+  // the endless batch mixes those failures with new words — never a block of them
+  const infBatch = window.Storage.dwNextBatch(5);
+  const infWords = JSON.parse(window.localStorage.getItem("englishCoach.dw.v1")).words;
+  // real failures only — dwPlan leaves placeholder entries for scheduled words
+  const infWasFailed = id => { const st = infWords[id]; return !!st && ((st.f || 0) > 0 || !!st.last); };
+  const infBack = infBatch.filter(infWasFailed);
+  const infFresh = infBatch.filter(id => !infWasFailed(id));
+  ok(infBack.length >= 1 && infBack.length <= 2,
+     `endless batch mixes ${infBack.length}/5 already-failed words with new ones`);
+  ok(infFresh.length >= 3, `…and ${infFresh.length}/5 words are brand-new`);
   ok(fl.children.length === 60, "first page shows 60 rows (" + fl.children.length + ")");
   ok(!$("#dw-failed-pager").hidden, "…and the pager is visible");
   ok(/60 of \d+ shown/.test($("#dw-failed-shown").textContent),
