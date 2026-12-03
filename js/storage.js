@@ -24,7 +24,9 @@ window.Storage = (function () {
     // on the PC while the phone had 30 min. *Base holds whatever was earned
     // before this scheme existed and is merged with max as well.
     xpBase: 0, lessonsBase: 0, practicedBase: 0, studyBase: 0, infBase: 0,
-    gc: null // { [deviceId]: { xp, lessons, practiced, study, inf } }
+    // { [deviceId]: { xp, lessons, practiced, study, inf,
+    //                 days: { "YYYY-MM-DD": seconds studied that day } } }
+    gc: null
   };
 
   const DEV_KEY = "englishCoach.deviceId";
@@ -72,6 +74,12 @@ window.Storage = (function () {
     out.inf = out.infBase + gcSum(out.gc, "inf");
     if (!out.itemStats || typeof out.itemStats !== "object") out.itemStats = {};
     if (!Array.isArray(out.studyDates)) out.studyDates = [];
+    // every device entry carries its own per-day study buckets (older
+    // payloads have none — start them empty)
+    for (const k in out.gc) {
+      if (!out.gc[k] || typeof out.gc[k] !== "object") out.gc[k] = {};
+      if (!out.gc[k].days || typeof out.gc[k].days !== "object") out.gc[k].days = {};
+    }
     return out;
   }
 
@@ -82,6 +90,7 @@ window.Storage = (function () {
       data.gc[dev] = {};
       GC_FIELDS.forEach(f => { data.gc[dev][f] = 0; });
     }
+    if (!data.gc[dev].days || typeof data.gc[dev].days !== "object") data.gc[dev].days = {};
     data.gc[dev][field] = num(data.gc[dev][field]) + num(n);
   }
 
@@ -190,10 +199,29 @@ window.Storage = (function () {
     if (!isFinite(s) || s <= 0) return;
     const data = load();
     gcBump(data, "study", s);
+    // per-day bucket for the calendar: same per-device scheme as the total,
+    // so two devices studying the same day both count and a re-sync never
+    // double counts (merge keeps the max per device and day)
+    const days = data.gc[deviceId()].days;
+    const d = today();
+    days[d] = num(days[d]) + s;
     save(data);
   }
 
   function studySeconds() { return Number(load().studySeconds) || 0; }
+
+  // Seconds studied per day across every device: { "YYYY-MM-DD": seconds }.
+  function studySecondsByDay() {
+    const data = load();
+    const out = {};
+    if (data.gc) {
+      for (const k in data.gc) {
+        const days = (data.gc[k] && data.gc[k].days) || {};
+        for (const d in days) out[d] = (out[d] || 0) + num(days[d]);
+      }
+    }
+    return out;
+  }
 
   // ---------- endless practice counter ----------
   // Lifetime total: leaving the session (or the phone going to sleep) must not
@@ -406,6 +434,12 @@ window.Storage = (function () {
       const y = (b && b[k]) || {};
       out[k] = {};
       GC_FIELDS.forEach(f => { out[k][f] = Math.max(num(x[f]), num(y[f])); });
+      // per-day study buckets: max per device and day — a sum would count
+      // this device's own time again on every sync
+      const days = {};
+      const ds = new Set([...Object.keys(x.days || {}), ...Object.keys(y.days || {})]);
+      ds.forEach(d => { days[d] = Math.max(num((x.days || {})[d]), num((y.days || {})[d])); });
+      out[k].days = days;
     });
     return out;
   }
@@ -500,7 +534,7 @@ window.Storage = (function () {
   return {
     load, save, recordAnswer, addXP, completeSession, dailyLessonDone, weakItems,
     getStudyDates, reset, today, deviceId,
-    addStudyTime, studySeconds, formatStudyTime, startStudyTimer, stopStudyTimer,
+    addStudyTime, studySeconds, studySecondsByDay, formatStudyTime, startStudyTimer, stopStudyTimer,
     addInfinite, infiniteCount,
     dwPlan, dwAnswer, dwNextBatch, mergeDw, mergeProgress
   };

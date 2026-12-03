@@ -889,6 +889,7 @@
   // GitHub-style contribution heatmap (last 20 weeks)
   function heatmapHTML() {
     const studied = new Set(Storage.getStudyDates());
+    const secs = Storage.studySecondsByDay(); // { "YYYY-MM-DD": seconds }
     const today = new Date();
     // end on the upcoming Saturday so columns are full weeks
     const end = new Date(today);
@@ -905,7 +906,9 @@
       d.setDate(d.getDate() + i);
       const iso = d.toISOString().slice(0, 10);
       const isFuture = d > today;
-      const active = studied.has(iso) && !isFuture;
+      // a day counts as studied if a session was completed OR time accrued
+      const daySecs = secs[iso] || 0;
+      const active = !isFuture && (studied.has(iso) || daySecs > 0);
       const isToday = iso === today.toISOString().slice(0, 10);
       const week = Math.floor(i / 7);
       // month label at top of each column when month changes
@@ -918,9 +921,12 @@
         }
       }
       const cls = isFuture ? "hm-cell hm-future" : active ? "hm-cell hm-on" : isToday ? "hm-cell hm-today" : "hm-cell hm-off";
-      cells += `<div class="${cls}" title="${iso}${active ? " — studied" : ""}"></div>`;
+      const mins = daySecs > 0 ? Storage.formatStudyTime(daySecs) : "";
+      cells += `<div class="${cls}" title="${iso}${active ? " — studied" : ""}${mins ? " · " + mins : ""}"></div>`;
     }
     const monthRow = Array.from({ length: weeks }, (_, w) => `<div class="hm-month">${monthLabels[w] || ""}</div>`).join("");
+    const todayIso = today.toISOString().slice(0, 10);
+    const todaySecs = secs[todayIso] || 0;
     return `
       <div class="heatmap">
         <div class="hm-months">${monthRow}</div>
@@ -931,6 +937,7 @@
           <span class="hm-cell hm-on"></span>
           <span>More</span>
         </div>
+        ${todaySecs > 0 ? `<div class="hm-today-time">⏱ Today: ${Storage.formatStudyTime(todaySecs)}</div>` : ""}
       </div>`;
   }
 

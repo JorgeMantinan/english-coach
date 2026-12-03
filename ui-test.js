@@ -693,6 +693,17 @@ async function main() {
   ok(/merges, never replaces/.test(statsText),
      "the sync card says the devices merge instead of overwriting");
 
+  // ---- the calendar shows the time dedicated to each day ----
+  const hmCells = $$(".hm-grid .hm-cell");
+  ok(hmCells.length === 140 && hmCells.every(c => /^\d{4}-\d{2}-\d{2}/.test(c.title)),
+     "every calendar day carries its date on hover (" + hmCells.length + " cells)");
+  const todayCell = hmCells.find(c => c.title.indexOf(dom.window.Storage.today()) === 0);
+  ok(!!todayCell && /— studied · \d+ min/.test(todayCell.title),
+     "hovering a day shows the minutes dedicated: " + (todayCell ? todayCell.title : "no cell"));
+  const todayLine = $(".hm-today-time");
+  ok(!!todayLine && /Today: \d+ min/.test(todayLine.textContent),
+     "today's time is visible without hovering: " + (todayLine ? todayLine.textContent : "missing"));
+
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));
 

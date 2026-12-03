@@ -734,6 +734,7 @@ body.dark .sound-more:hover { background: #0a3a52; }
 .hm-today { outline: 2px solid var(--blue); outline-offset: 1px; }
 .hm-future { background: transparent; }
 .hm-legend { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--gray-text); justify-content: flex-end; }
+.hm-today-time { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--gray-text); }
 body.dark .hm-off { background: #2a2a3a; }
 
 /* Reading passage */

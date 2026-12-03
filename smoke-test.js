@@ -167,6 +167,8 @@ assert(Storage.formatStudyTime(2700) === "45 min", "study time under an hour: " 
 assert(Storage.formatStudyTime(3725, { short: true }) === "1h 2m", "short study time format: " + Storage.formatStudyTime(3725, { short: true }));
 Storage.addStudyTime(-50); // negative time must be ignored
 assert(Math.abs(Storage.studySeconds() - 90) < 0.01, "negative study time is ignored");
+assert(Storage.studySecondsByDay()[Storage.today()] === 90,
+       "study time is recorded per day: " + Storage.studySecondsByDay()[Storage.today()] + "s");
 
 // ---------- translation helper ----------
 // A machine-translation result saved in the cache before the glossary knew a
@@ -712,6 +714,9 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(Storage.load().xp === 150, "XP of both devices adds up: " + Storage.load().xp);
   assert(Storage.studySeconds() === 900,
          "study time is 10 min + 5 min, never 0: " + Storage.studySeconds() + "s");
+  assert(Storage.studySecondsByDay()[Storage.today()] === 900,
+         "both devices' minutes land on the same calendar day: " +
+         Storage.studySecondsByDay()[Storage.today()] + "s");
   assert(Storage.infiniteCount() === 250,
          "the endless counter travels with the sync: " + Storage.infiniteCount());
   assert(Reports.count() === 2, "reports of both devices are kept: " + Reports.count());
@@ -735,6 +740,11 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(Storage.studySeconds() === 2100,
          "legacy study time (1200s) + both devices' new time (900s): " +
          Storage.studySeconds() + "s");
+  // syncing the very same payload again must not double any day's minutes
+  const dayMapBefore = JSON.stringify(Storage.studySecondsByDay());
+  CloudSync.applyPayload({ app: "english-coach", progress: Storage.load() });
+  assert(JSON.stringify(Storage.studySecondsByDay()) === dayMapBefore,
+         "a re-sync never doubles a day's study time");
 
   // daily words: "known" wins, both devices' noted words survive
   fresh("devPhone2");
