@@ -46,11 +46,26 @@ window.Speech = (function () {
     if (keepAlive) { clearInterval(keepAlive); keepAlive = null; }
   }
 
+  // Chrome can drop a rate change made right after cancel(): the engine still
+  // holds the previous utterance's parameters, so the Slow button played at
+  // normal speed (report [46]). Queue the utterance once the queue has had
+  // time to reset, and let a newer click invalidate anything still waiting.
+  let speakToken = 0;
+
+  function queueSpeak(u, delayMs) {
+    const token = speakToken;
+    setTimeout(() => {
+      if (token !== speakToken) return; // a newer click won
+      speechSynthesis.speak(u);
+    }, delayMs || 0);
+  }
+
   function speak(text, opts) {
     opts = opts || {};
     if (typeof speechSynthesis === "undefined") return;
     speechSynthesis.cancel();
     stopKeepAlive();
+    speakToken++;
     const u = new SpeechSynthesisUtterance(text);
     const lang = opts.lang || detectLang(text);
     u.lang = langTag(lang);
@@ -72,7 +87,7 @@ window.Speech = (function () {
     };
     u.onend = stopKeepAlive;
     u.onerror = stopKeepAlive;
-    speechSynthesis.speak(u);
+    queueSpeak(u, 80); // let cancel() reset the engine first
     return u;
   }
 
@@ -117,9 +132,12 @@ window.Speech = (function () {
     if (typeof speechSynthesis === "undefined") return;
     speechSynthesis.cancel();
     stopKeepAlive();
+    speakToken++; // same reset as speak(): the first word must not inherit
+    const token = speakToken; // the previous utterance's rate (report [46])
     const gap = opts.gap != null ? opts.gap : 280; // ms
     words.forEach((w, i) => {
       setTimeout(() => {
+        if (token !== speakToken) return; // a newer click won
         const u = new SpeechSynthesisUtterance(w);
         const lang = detectLang(w);
         u.lang = langTag(lang);
@@ -145,7 +163,7 @@ window.Speech = (function () {
           u.onerror = stopKeepAlive;
         }
         speechSynthesis.speak(u);
-      }, i * (gap + 400)); // estimate utterance duration + gap
+      }, 80 + i * (gap + 400)); // 80ms for the queue reset, then the gap
     });
   }
 

@@ -1,8 +1,382 @@
 ﻿# Informes — English Coach
 
-Exportados: 3/12/2026, 19:55:28 · total **39**
+Exportados: 3/12/2026, 22:42:53 · total **61**
 
 > Cada bloque lleva el enunciado, las opciones, **lo escrito y lo que suena** para comparar audio y texto, más la traducción mostrada.
+
+## [61] 2026-12-03 21:42 — ⚠️ Otro
+
+**Nota:** free es gratis o libre tambien
+
+- **Pantalla:** words · progreso 99.2453%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 263 de 265 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** free
+**Subtítulo:** Hint: adjetivo · 4 letras · empieza por “f”
+
+**Resultado:** Not quite Your answergratisCorrect answerlibreadjetivo Return to question 264 →
+
+**Audios disponibles:** “free”
+
+## [60] 2026-12-03 21:40 — ⚠️ Otro
+
+**Nota:** luchar y pelear es lo mismo
+
+- **Pantalla:** words · progreso 99.2%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 248 de 250 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** fight
+**Subtítulo:** Hint: verbo · 5 letras · empieza por “f”
+
+**Resultado:** Not quite Your answerlucharCorrect answerpelearverbo Return to question 249 →
+
+**Audios disponibles:** “fight”
+
+## [59] 2026-12-03 21:40 — ⚠️ Otro
+
+**Nota:** devolucion y reembolso no es lo mismo?
+
+- **Pantalla:** words · progreso 98%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 246 de 250 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** refund
+**Subtítulo:** Hint: sustantivo · 6 letras · empieza por “r”
+
+**Resultado:** Not quite Your answerdevolucionCorrect answerreembolsosustantivo · palabra de trabajo Continue
+
+**Audios disponibles:** “refund”
+
+## [58] 2026-12-03 21:40 — ⚠️ Otro
+
+**Nota:** prendas no estaria tambien aceptado? como prendas de ropa
+
+- **Pantalla:** words · progreso 99.5918%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 245 de 245 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** clothes
+**Subtítulo:** Hint: sustantivo · 7 letras · empieza por “c”
+
+**Resultado:** Not quite Your answerprendasCorrect answerropasustantivo Continue
+
+**Audios disponibles:** “clothes”
+
+## [57] 2026-12-03 21:33 — ⚠️ Otro
+
+**Nota:** perdon y lo siento es lo mismo en español
+
+- **Pantalla:** words · progreso 99.1304%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 229 de 230 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** sorry
+**Subtítulo:** Hint: adjetivo · 5 letras · empieza por “s”
+
+**Resultado:** Not quite Your answerperdonCorrect answerlo sientoadjetivo Continue
+
+**Audios disponibles:** “sorry”
+
+## [56] 2026-12-03 21:32 — ⚠️ Otro
+
+**Nota:** un juego retro no es de retrospectiva, esta palabra no tiene varios significados?
+
+- **Pantalla:** words · progreso 97.7273%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 216 de 220 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** retro
+**Subtítulo:** Hint: sustantivo · 5 letras · empieza por “r”
+
+**Resultado:** Not quite Your answerantiguoCorrect answerretrospectivasustantivo · palabra de trabajo Continue
+
+**Audios disponibles:** “retro”
+
+## [55] 2026-12-03 21:31 — ⚠️ Otro
+
+**Nota:** esto tambien significa vaso
+
+- **Pantalla:** words · progreso 99.0476%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 209 de 210 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** glass
+**Subtítulo:** Hint: sustantivo · 5 letras · empieza por “g”
+
+**Resultado:** Not quite Your answervasoCorrect answervidriosustantivo Continue
+
+**Audios disponibles:** “glass”
+
+## [54] 2026-12-03 21:30 — ⚠️ Otro
+
+**Nota:** la rama de git Develop no es la rama de desarrollo como sustantivo? deberian de valer ambas si es asi
+
+- **Pantalla:** words · progreso 98.0488%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 201 de 205 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** develop
+**Subtítulo:** Hint: verbo · 7 letras · empieza por “d”
+
+**Resultado:** Not quite Your answerdesarrolloCorrect answerdesarrollarverbo Return to question 202 →
+
+**Audios disponibles:** “develop”
+
+## [53] 2026-12-03 21:29 — ⚠️ Otro
+
+**Nota:** apariencia no valdria?
+
+- **Pantalla:** words · progreso 98.5%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 197 de 200 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** skin
+**Subtítulo:** Hint: sustantivo · 4 letras · empieza por “s”
+
+**Resultado:** Not quite Your answeraparienciaCorrect answerpielsustantivo Return to question 198 →
+
+**Audios disponibles:** “skin”
+
+## [52] 2026-12-03 21:28 — 🔊 Audio ≠ texto
+
+**Nota:** cuando le doy a escuchar normal escucho chu y cuando le doy a lento escucho shu
+
+- **Pantalla:** words · progreso 98.3333%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 178 de 180 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** choose
+**Subtítulo:** Hint: verbo · 6 letras · empieza por “c”
+
+**Resultado:** Correct! verbo Continue
+
+**Audios disponibles:** “choose”
+
+## [51] 2026-12-03 21:26 — ⚠️ Otro
+
+**Nota:** incrementar y aumentar es lo mismo
+
+- **Pantalla:** words · progreso 99.3548%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 155 de 155 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** increase
+**Subtítulo:** Hint: verbo · 8 letras · empieza por “i”
+
+**Resultado:** Not quite Your answerincrementarCorrect answeraumentarverbo Continue
+
+**Audios disponibles:** “increase”
+
+## [50] 2026-12-03 21:22 — ⚠️ Otro
+
+**Nota:** en castellano no serian cascos de musica? o se refiere unicamente a los auriculares de oido?
+
+- **Pantalla:** words · progreso 98.6207%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 144 de 145 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** headset
+**Subtítulo:** Hint: sustantivo · 7 letras · empieza por “h”
+
+**Resultado:** Not quite Your answercascosCorrect answerauricularessustantivo · palabra de trabajo Continue
+
+**Audios disponibles:** “headset”
+
+## [49] 2026-12-03 21:21 — ⚠️ Otro
+
+**Nota:** un drop no es un lanzamiento? como cuando haces un lanzamiento de prendas en una tienda online, haces un drop de ropa, no?
+
+- **Pantalla:** words · progreso 96.4286%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 136 de 140 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** drop
+**Subtítulo:** Hint: verbo · 4 letras · empieza por “d”
+
+**Resultado:** Not quite Your answerlanzamientoCorrect answerdejar caerverbo Continue
+
+**Audios disponibles:** “drop”
+
+## [48] 2026-12-03 21:20 — ⚠️ Otro
+
+**Nota:** como se dice golpe entonces?
+
+- **Pantalla:** words · progreso 97.6923%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 127 de 130 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** hit
+**Subtítulo:** Hint: verbo · 3 letras · empieza por “h”
+
+**Resultado:** Not quite Your answergolpeCorrect answergolpearverbo Return to question 128 →
+
+**Audios disponibles:** “hit”
+
+## [47] 2026-12-03 21:19 — 🌐 Traducción
+
+**Nota:** doctor es diferente que medico?
+
+- **Pantalla:** words · progreso 97.5%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 117 de 120 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** doctor
+**Subtítulo:** Hint: sustantivo · 6 letras · empieza por “d”
+
+**Resultado:** Not quite Your answerdoctorCorrect answermédicosustantivo Return to question 118 →
+
+**Audios disponibles:** “doctor”
+
+## [46] 2026-12-03 21:17 — 🔊 Audio ≠ texto
+
+**Nota:** Esta voz en ingles, no cambia de velocidad si le doy a velocidad normal o lenta
+
+- **Pantalla:** words · progreso 95.6522%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 111 de 115 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** appear
+**Subtítulo:** Hint: verbo · 6 letras · empieza por “a”
+
+**Resultado:** Correct! verbo Continue
+
+**Audios disponibles:** “appear”
+
+## [45] 2026-12-03 21:15 — ⚠️ Otro
+
+**Nota:** Esto no seria el elemento hijo de un elemento en lenguaje de programacion?
+
+- **Pantalla:** words · progreso 96.3636%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 107 de 110 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** child
+**Subtítulo:** Hint: sustantivo · 5 letras · empieza por “c”
+
+**Resultado:** Not quite Your answerhijoCorrect answerniñosustantivo Continue
+
+**Audios disponibles:** “child”
+
+## [44] 2026-12-03 21:14 — 🌐 Traducción
+
+**Nota:** encriptacion tambien valdria no?
+
+- **Pantalla:** words · progreso 96.1905%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 102 de 105 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** encryption
+**Subtítulo:** Hint: sustantivo · 10 letras · empieza por “e”
+
+**Resultado:** Not quite Your answerencriptacionCorrect answercifradosustantivo · palabra de trabajo Continue
+
+**Audios disponibles:** “encryption”
+
+## [43] 2026-12-03 21:13 — ⚠️ Otro
+
+**Nota:** cual es la diferencia entre ley y norma?
+
+- **Pantalla:** words · progreso 96.8421%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 93 de 95 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** law
+**Subtítulo:** Hint: sustantivo · 3 letras · empieza por “l”
+
+**Resultado:** Not quite Your answernormaCorrect answerleysustantivo Continue
+
+**Audios disponibles:** “law”
+
+## [42] 2026-12-03 21:12 — 🌐 Traducción
+
+**Nota:** No seria vaciar o limpiar en sentido a la programacion?
+
+- **Pantalla:** words · progreso 96.4706%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 82 de 85 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** clear
+**Subtítulo:** Hint: adjetivo · 5 letras · empieza por “c”
+
+**Resultado:** Not quite Your answerlimpiarCorrect answerclaroadjetivo Return to question 83 →
+
+**Audios disponibles:** “clear”
+
+## [41] 2026-12-03 21:08 — ⚠️ Otro
+
+**Nota:** por que no vale "Sentar"?
+
+- **Pantalla:** words · progreso 91.1111%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 41 de 45 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** sit
+**Subtítulo:** Hint: verbo · 3 letras · empieza por “s”
+
+**Resultado:** Not quite Your answersentarCorrect answersentarseverbo Return to question 42 →
+
+**Audios disponibles:** “sit”
+
+## [40] 2026-12-03 21:05 — 🌐 Traducción
+
+**Nota:** "Mal" porque estaria mal?
+
+- **Pantalla:** words · progreso 66.6667%
+- **URL:** https://mantienglish.vercel.app/
+- **Tema:** dark · **Navegador:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+- **Sesión:** pregunta 10 de 15 · tipo `fill`
+
+**Enunciado:** Type the meaning in Spanish
+**Frase:** bad
+**Subtítulo:** Hint: adjetivo · 3 letras · empieza por “b”
+
+**Resultado:** Not quite Your answermalCorrect answermaloadjetivo Return to question 11 →
+
+**Audios disponibles:** “bad”
 
 ## [39] 2026-12-03 18:51 — ⚠️ Otro
 

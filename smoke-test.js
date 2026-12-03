@@ -624,7 +624,15 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
     // reports [28]…[39]
     ["some", "algun"], ["any", "algun"], ["training", "entrenamiento"],
     ["branch", "rama"], ["issue", "incidencia"], ["left", "izquierda"],
-    ["next", "siguiente"], ["company", "compañia"], ["status", "estado"]
+    ["next", "siguiente"], ["company", "compañia"], ["status", "estado"],
+    // reports [40]…[61] — the double-meaning audit (informes (1), 61 total)
+    ["bad", "mal"], ["sit", "sentar"], ["clear", "limpiar"], ["clear", "vaciar"],
+    ["law", "norma"], ["encryption", "encriptacion"], ["child", "hijo"],
+    ["doctor", "doctor"], ["hit", "golpe"], ["drop", "lanzamiento"],
+    ["headset", "cascos"], ["increase", "incrementar"], ["skin", "apariencia"],
+    ["develop", "desarrollo"], ["glass", "vaso"], ["retro", "antiguo"],
+    ["sorry", "perdon"], ["clothes", "prendas"], ["refund", "devolucion"],
+    ["fight", "luchar"], ["free", "gratis"]
   ];
   const rejected = [];
   reported.forEach(([en, typed]) => {
@@ -652,6 +660,57 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(Games.fillAccepts(["cerca de"], "cerca"), "…for \"cerca de\" too");
   assert(!Games.fillAccepts(["bueno"], ""), "an empty answer is never right");
   assert(!Games.fillAccepts(["bueno"], "mal"), "a wrong answer stays wrong");
+}
+
+// ---------- the deck gloss audit: every double meaning we added is accepted ----------
+{
+  const byEn = en => window.DAILY_WORDS.find(w => w.en === en);
+  // reports [40]…[61] are asserted above; these are the deck-audit additions
+  // (original gloss kept as the first segment, new meanings appended)
+  const audit = [
+    ["back", "espalda"], ["well", "pozo"], ["right", "derecha"], ["book", "reservar"],
+    ["power", "energia"], ["job", "empleo"], ["head", "jefe"], ["talk", "charla"],
+    ["offer", "oferta"], ["break", "descanso"], ["program", "programar"], ["hope", "esperanza"],
+    ["letter", "letra"], ["plant", "plantar"], ["care", "cuidar"], ["bank", "orilla"],
+    ["table", "tabla"], ["wall", "pared"], ["store", "almacenar"], ["train", "entrenar"],
+    ["cross", "cruzar"], ["text", "mensaje"], ["bill", "ley"], ["bear", "soportar"],
+    ["fair", "feria"], ["save", "ahorrar"], ["save", "salvar"], ["let", "permitir"],
+    ["park", "estacionar"], ["love", "querer"], ["short", "bajo"], ["pretty", "bastante"],
+    ["wonder", "preguntarse"], ["dream", "sonar"], ["safe", "caja fuerte"], ["sentence", "oracion"],
+    ["measure", "medida"], ["control", "controlar"], ["bit", "poco"], ["raise", "aumentar"],
+    ["forward", "reenviar"], ["choose", "escoger"],
+    ["salary", "sueldo"], ["colleague", "companero"], ["goal", "gol"], ["update", "actualizar"],
+    ["bug", "fallo"], ["code", "codificar"], ["log", "registrar"], ["process", "procesar"],
+    ["file", "archivar"], ["monitor", "supervisar"], ["promotion", "promocion"], ["profit", "ganancia"],
+    ["quarter", "cuarto"], ["review", "resena"], ["contact", "contactar"], ["owner", "dueno"],
+    ["design", "diseno"],
+    ["juice", "zumo"], ["computer", "ordenador"], ["cake", "tarta"], ["angry", "enfadado"],
+    ["flat", "piso"]
+  ];
+  const rejected = [];
+  audit.forEach(([en, typed]) => {
+    const w = byEn(en);
+    if (!w || !Games.fillAccepts(Games.dwAccepts(w), typed)) rejected.push(en + " <- " + typed);
+  });
+  assert(rejected.length === 0,
+         "the deck's double meanings are all accepted (" + rejected.join(", ") + ")");
+  // the original gloss must stay FIRST: the UI answers with es.split("/")[0]
+  const firstSeg = { free: "libre", clear: "claro", bad: "malo", sorry: "lo siento",
+                     encryption: "cifrado", headset: "auriculares", refund: "reembolso" };
+  const firstBad = Object.keys(firstSeg).filter(en => {
+    const w = byEn(en);
+    return !w || w.es.split("/")[0] !== firstSeg[en];
+  });
+  assert(firstBad.length === 0, "the original gloss still leads every entry (" + firstBad.join(", ") + ")");
+}
+
+// ---------- the Slow button really asks for a slower voice (reports [46]/[52]) ----------
+{
+  const uNorm = Speech.speak("appear");
+  const uSlow = Speech.speakSlow("appear");
+  assert(!!uNorm && uNorm.rate === 1.0, "normal playback asks for rate 1.0: " + (uNorm && uNorm.rate));
+  assert(!!uSlow && uSlow.rate === 0.7, "the Slow button asks for rate 0.7: " + (uSlow && uSlow.rate));
+  assert(uSlow.rate < uNorm.rate, "slow is slower than normal");
 }
 
 // ---------- Notas: the learner's own notepad, merged like the reports ----------
