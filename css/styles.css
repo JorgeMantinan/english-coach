@@ -537,6 +537,10 @@ body.dark .dw-audio .btn-listen:hover { background: #0a3a52; }
   font-size: 14px;
 }
 .weak-list .weak-count { color: var(--red); font-weight: 800; }
+/* A word assigned for today, still unanswered: the row exists (so the list
+   reads complete) but the word, its meaning and its 🔊 stay locked */
+.weak-list li.dw-hidden { color: var(--gray-text); }
+.weak-list li.dw-hidden span { color: var(--gray-text); font-weight: 700; }
 
 /* Long lists: "Ver más" pages 60 rows at a time — rows are appended, never
    re-rendered, so scroll position and the already-bound 🔊 stay put */
@@ -810,6 +814,29 @@ body.dark .hm-off { background: #2a2a3a; }
 }
 .report-btn.primary:active { transform: translateY(2px); box-shadow: none; }
 .report-btn.ghost { color: var(--gray-text); }
+
+/* In-app confirm/alert (js/dialog.js): no native browser popups */
+.dlg-overlay {
+  position: fixed; inset: 0; z-index: 650;
+  background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.dlg-modal {
+  background: var(--card-bg); color: var(--text);
+  border: 2px solid var(--gray-border); border-radius: 18px;
+  width: 100%; max-width: 440px;
+  padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.3);
+}
+.dlg-title { font-weight: 800; font-size: 17px; margin-bottom: 8px; }
+.dlg-msg {
+  color: var(--gray-text); font-size: 14px; line-height: 1.55;
+  white-space: pre-line; margin-bottom: 16px;
+}
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dlg-actions .report-btn { flex: 0 1 auto; }
+@media (max-width: 430px) { .dlg-overlay .dlg-actions .report-btn { flex: 1 1 100%; } }
+body.dark .dlg-modal { background: #1b1b28; }
 .report-toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px);
   background: #2b2b2b; color: #fff; padding: 12px 18px; border-radius: 12px;

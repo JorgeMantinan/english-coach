@@ -590,7 +590,11 @@
     if (btnM) btnM.addEventListener("click", () => {
       // re-test mastered: build questions from mastered item ids
       const qs = buildPracticeFromIds(mastered.map(x => x.id));
-      if (qs.length) startSession(qs, false); else alert("Not enough mastered items yet.");
+      if (qs.length) startSession(qs, false);
+      else Dialog.alert({
+        title: "Not enough mastered items yet",
+        message: "Answer a few more questions — mastered items show up here once you have them."
+      });
     });
     const btnAll = document.getElementById("btn-practice-all");
     if (btnAll) btnAll.addEventListener("click", () => {
@@ -876,12 +880,16 @@
       </div>` : ""}
     `;
     main.querySelectorAll("[data-exam]").forEach(b => {
-      b.addEventListener("click", () => {
+      b.addEventListener("click", async () => {
         const exam = (window.EXAMS || []).find(e => e.id === b.dataset.exam);
         if (!exam) return;
-        if (confirm(`Start "${exam.title}"?\n\n${exam.count} questions · ${exam.minutes} minutes\nPass score: ${exam.pass}/${exam.count}\n\nTimer starts immediately. No feedback until the end.`)) {
-          startSession(Games.buildExam(exam.id), false, { isExam: true, exam });
-        }
+        const go = await Dialog.confirm({
+          title: exam.title,
+          message: `${exam.count} questions · ${exam.minutes} minutes\nPass score: ${exam.pass}/${exam.count}\n\nTimer starts immediately. No feedback until the end.`,
+          okLabel: "Start",
+          cancelLabel: "Cancel"
+        });
+        if (go) startSession(Games.buildExam(exam.id), false, { isExam: true, exam });
       });
     });
   }
@@ -954,10 +962,17 @@
     const todayWords = plan.dailyIds.map(byId).filter(Boolean);
     const failedWords = plan.failedIds.map(byId).filter(Boolean);
 
-    // BEFORE the test nothing is on screen: no words, no meanings — seeing
-    // them first would turn the test into copy-paste. The lists only appear
-    // once today's five are done (by then the answers are already known).
-    const wordRow = (w, showFails) => `
+    // BEFORE the test today's five are on screen but LOCKED: the row shows
+    // neither the word nor its meaning, so the test cannot turn into
+    // copy-paste. Words noted on earlier days are already known territory
+    // and stay fully visible — only a still-pending word of today hides.
+    const pendingToday = id => plan.pendingDaily.indexOf(id) !== -1;
+    const lockedRow = `
+      <li class="dw-hidden">
+        <span>🔒 Palabra de hoy · oculta hasta responderla</span>
+        <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:var(--gray-text)">⏳</span>
+      </li>`;
+    const wordRow = (w, showFails) => pendingToday(w.id) ? lockedRow : `
       <li>
         <span>
           <b>${w.en}</b><button type="button" class="btn-opt-audio dw-say" data-say="${esc(w.en)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
@@ -989,18 +1004,22 @@
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">🎯</div>
         <div style="font-weight:800;font-size:17px;margin-bottom:6px">${pending} ${pending === 1 ? "palabra" : "palabras"} ${pending === 1 ? "te espera" : "te esperan"}</div>
-        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Sin trampas: no verás ninguna palabra ni significado hasta responder. Teclea el significado en español.</p>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Sin trampas: las de hoy salen aquí abajo cerradas —sin palabra ni significado— hasta que respondas cada una en el test. Teclea el significado en español.</p>
         <button class="btn-start" id="btn-dw-start" style="margin:0 auto">Empezar</button>
       </div>` : `
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">✅</div>
         <div style="font-weight:800;font-size:17px;margin-bottom:6px">Las de hoy completadas</div>
         <p style="color:var(--gray-text);font-size:14px">Mañana tocan ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas. ¡Buen trabajo!</p>
-      </div>
+      </div>`}
+
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">🎯 Las de hoy</div>
-        <ul class="weak-list cols-3">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
-      </div>`}
+        ${done
+          ? `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Las de hoy ya respondidas: aquí puedes repasarlas con su significado.</p>`
+          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${pending} sin responder de ${todayWords.length}. Cada una aparece oculta y se descubre al responderla en el test.</p>`}
+        <ul class="weak-list cols-3" id="dw-today-list">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
+      </div>
 
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">♾️</div>
@@ -1012,24 +1031,24 @@
 
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">🔁 Palabras de días anteriores</div>
-        ${!done
-          ? `<p style="color:var(--gray-text);font-size:13.5px">${plan.failedIds.length} anotadas. Sus significados aparecerán aquí cuando termines las de hoy — verlos antes sería trampa.</p>`
-          : failedWords.length === 0
-            ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
-            : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas.</p>
-               <ul class="weak-list cols-3" id="dw-failed-list"></ul>
-               <div class="dw-pager" id="dw-failed-pager" hidden>
-                 <button class="btn-more" id="dw-failed-more">⬇️ See more</button>
-                 <span id="dw-failed-shown" style="font-size:12.5px;color:var(--gray-text)"></span>
-                 <span id="dw-failed-done" style="display:none;font-size:12.5px;color:var(--gray-text)">✅ No more words</span>
-               </div>`}
+        ${failedWords.length === 0
+          ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
+          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${done
+              ? "Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas."
+              : `${plan.failedIds.length} anotadas. Las de días anteriores ya se ven; las de hoy siguen ocultas hasta el test.`}</p>
+             <ul class="weak-list cols-3" id="dw-failed-list"></ul>
+             <div class="dw-pager" id="dw-failed-pager" hidden>
+               <button class="btn-more" id="dw-failed-more">⬇️ See more</button>
+               <span id="dw-failed-shown" style="font-size:12.5px;color:var(--gray-text)"></span>
+               <span id="dw-failed-done" style="display:none;font-size:12.5px;color:var(--gray-text)">✅ No more words</span>
+             </div>`}
       </div>
     `;
 
     // Page the failed list: 60 rows, then "See more" appends the rest —
     // never a flat cut hiding the tail of a 1200-word deck, and never a
     // re-render that would drag the reader back to the top.
-    if (done && failedWords.length > 0) {
+    if (failedWords.length > 0) {
       const list = document.getElementById("dw-failed-list");
       list.innerHTML = failedWords.slice(0, LIST_PAGE).map(w => wordRow(w, true)).join("");
       bindPager({
@@ -1057,7 +1076,13 @@
     const btnInf = document.getElementById("btn-dw-infinite");
     if (btnInf) btnInf.addEventListener("click", () => {
       const qs = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5));
-      if (!qs.length) { alert("No quedan palabras por preguntar hoy: vuelve mañana."); return; }
+      if (!qs.length) {
+        Dialog.alert({
+          title: "Nothing to practice today",
+          message: "No quedan palabras por preguntar hoy: vuelve mañana."
+        });
+        return;
+      }
       startSession(qs, false, { infinite: true });
     });
   }
@@ -1151,12 +1176,24 @@
       else Reports.toast("Todavía no hay informes");
     });
     const repClear = document.getElementById("rep-clear");
-    if (repClear) repClear.addEventListener("click", () => {
+    if (repClear) repClear.addEventListener("click", async () => {
       if (!Reports.count()) { Reports.toast("No hay informes"); return; }
-      if (confirm("Delete all saved reports?")) { Reports.clear(); viewStats(); }
+      const go = await Dialog.confirm({
+        title: "Delete all saved reports",
+        message: "Delete all saved reports? They are removed from this device and from the cloud on the next sync.",
+        okLabel: "Delete",
+        cancelLabel: "Cancel"
+      });
+      if (go) { Reports.clear(); viewStats(); }
     });
-    document.getElementById("btn-reset").addEventListener("click", () => {
-      if (confirm("Reset all XP, streak and stats?")) {
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      const go = await Dialog.confirm({
+        title: "Reset progress",
+        message: "Reset all XP, streak and stats?",
+        okLabel: "Reset",
+        cancelLabel: "Cancel"
+      });
+      if (go) {
         Storage.reset();
         refreshHeader();
         viewStats();
@@ -1198,24 +1235,36 @@
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const payload = JSON.parse(reader.result);
           if (payload.app !== "english-coach" || !payload.progress) {
-            alert("This doesn't look like a valid English Coach progress file.");
+            await Dialog.alert({
+              title: "Not a progress file",
+              message: "This doesn't look like a valid English Coach progress file."
+            });
             return;
           }
-          if (!confirm("Import progress? This will REPLACE your current progress on this device.")) return;
+          const go = await Dialog.confirm({
+            title: "Import progress",
+            message: "Import progress? This will REPLACE your current progress on this device.",
+            okLabel: "Import",
+            cancelLabel: "Cancel"
+          });
+          if (!go) return;
           localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
           // placement / exams / daily words / reports merge, never clobber
           CloudSync.applyPayload(payload);
           if (payload.theme) localStorage.setItem("englishCoach.theme", payload.theme);
           applyTheme();
           refreshHeader();
-          alert("Progress imported! XP: " + (payload.progress.xp || 0) + " · Streak: " + (payload.progress.streak || 0));
+          await Dialog.alert({
+            title: "Progress imported",
+            message: "Progress imported! XP: " + (payload.progress.xp || 0) + " · Streak: " + (payload.progress.streak || 0)
+          });
           viewStats();
         } catch (err) {
-          alert("Could not read the file: " + err.message);
+          await Dialog.alert({ title: "Could not read the file", message: "Could not read the file: " + err.message });
         }
       };
       reader.readAsText(file);
@@ -1742,14 +1791,26 @@
     if (e.target.id === "btn-continue") doContinue();
   });
 
-  document.getElementById("btn-close-session").addEventListener("click", () => {
+  document.getElementById("btn-close-session").addEventListener("click", async () => {
     // the endless practice pays out for everything already answered
     if (session && session.infinite) {
       if (session.answeredCount === 0) { closeSession(); return; }
-      if (confirm("End practice and see your score?")) finishSession();
+      const go = await Dialog.confirm({
+        title: "End practice",
+        message: "End practice and see your score?",
+        okLabel: "End and see score",
+        cancelLabel: "Keep practicing"
+      });
+      if (go) finishSession();
       return;
     }
-    if (confirm("Quit this session?")) closeSession();
+    const go = await Dialog.confirm({
+      title: "Quit this session",
+      message: "Quit this session?",
+      okLabel: "Quit",
+      cancelLabel: "Keep going"
+    });
+    if (go) closeSession();
   });
 
   // previous question (review what you just answered)

@@ -2,6 +2,9 @@
 // (no backend — the file is downloaded and handed over for review).
 window.Reports = (function () {
   const KEY = "englishCoach.reports";
+  // Moment of the last "borrar todo": the cloud would otherwise merge every
+  // old report straight back on the next sync.
+  const CLEARED_KEY = "englishCoach.reportsClearedAt";
   const FILENAME = "informes-english-coach.md";
 
   const CATEGORIES = [
@@ -30,8 +33,35 @@ window.Reports = (function () {
 
   function count() { return load().length; }
 
+  // ISO moment of the last clear ("" when never cleared).
+  function clearedAt() {
+    try { return localStorage.getItem(CLEARED_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  // The tombstone is shared between devices: the newest one wins, so a clear
+  // done on the phone also stops the PC from sending the old reports back.
+  function absorbClearedAt(ts) {
+    if (!ts) return clearedAt();
+    const cur = clearedAt();
+    if (String(ts) > cur) {
+      try { localStorage.setItem(CLEARED_KEY, String(ts)); } catch (e) { /* quota */ }
+    }
+    return clearedAt();
+  }
+
+  // Is this report older than the last "borrar todo"? Strict "<" so a report
+  // written in the very same millisecond as the clear survives it.
+  function beforeClear(r) {
+    const cut = clearedAt();
+    if (!cut) return false; // never cleared → nothing is old enough to drop
+    return String((r && r.ts) || "") < cut;
+  }
+
   function clear() {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try {
+      localStorage.setItem(CLEARED_KEY, new Date().toISOString());
+      localStorage.removeItem(KEY);
+    } catch (e) { /* quota */ }
   }
 
   function add(report) {
@@ -43,12 +73,13 @@ window.Reports = (function () {
   }
 
   // Union with another device's list (cloud sync): reports are append-only, so
-  // every id is kept once and the newest 200 survive.
+  // every id is kept once and the newest 200 survive. Anything older than the
+  // last "borrar todo" is dropped, otherwise the cloud would undo the clear.
   function merge(list) {
-    const cur = load();
+    const cur = load().filter(r => !beforeClear(r));
     const seen = new Set(cur.map(r => r && r.id));
     (Array.isArray(list) ? list : []).forEach(r => {
-      if (!r || !r.id || seen.has(r.id)) return;
+      if (!r || !r.id || seen.has(r.id) || beforeClear(r)) return;
       seen.add(r.id);
       cur.push(r);
     });
@@ -266,5 +297,5 @@ window.Reports = (function () {
 
   function isOpen() { return !!openDialog; }
 
-  return { CATEGORIES, capture, load, add, merge, count, clear, toMarkdown, download, downloadAll, open, close, isOpen, toast, FILENAME };
+  return { CATEGORIES, capture, load, add, merge, count, clear, clearedAt, absorbClearedAt, toMarkdown, download, downloadAll, open, close, isOpen, toast, FILENAME };
 })();

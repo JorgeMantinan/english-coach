@@ -46,6 +46,7 @@ window.CloudSync = (function () {
       examHistory: examHistory ? JSON.parse(examHistory) : [],
       dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
       reports: window.Reports ? Reports.load() : [],
+      reportsClearedAt: window.Reports ? Reports.clearedAt() : "",
       notes: window.Notes ? Notes.load() : []
     };
   }
@@ -67,7 +68,12 @@ window.CloudSync = (function () {
     if (!payload || payload.app !== "english-coach" || !payload.progress) return false;
     Storage.mergeProgress(payload.progress);
     if (payload.dailyWords) Storage.mergeDw(payload.dailyWords);
-    if (window.Reports && payload.reports) Reports.merge(payload.reports);
+    if (window.Reports && payload.reports) {
+      // the clear moment travels too, so an old cloud list cannot undo a
+      // "borrar todo" done on either device
+      if (payload.reportsClearedAt) Reports.absorbClearedAt(payload.reportsClearedAt);
+      Reports.merge(payload.reports);
+    }
     if (window.Notes && payload.notes) Notes.merge(payload.notes);
 
     if (payload.placement) {
@@ -216,9 +222,13 @@ window.CloudSync = (function () {
         </p>
         ${hasToken ? `
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync now</button>
+            <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync with cloud</button>
             <button class="btn-check" id="btn-cloud-pull" style="background:var(--green);flex:1;min-width:140px">⬇️ Merge from cloud</button>
             <button class="btn-check" id="btn-cloud-disconnect" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">Disconnect</button>
+          </div>
+          <div style="margin-top:8px;font-size:12.5px;color:var(--gray-text);line-height:1.6">
+            🔄 <b>Sync with cloud</b>: downloads the cloud, merges it with this device and uploads the result.<br>
+            ⬇️ <b>Merge from cloud</b>: downloads and merges only — nothing here is uploaded.
           </div>
           <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
         ` : `
@@ -273,7 +283,13 @@ window.CloudSync = (function () {
     });
     const pullBtn = document.getElementById("btn-cloud-pull");
     if (pullBtn) pullBtn.addEventListener("click", async () => {
-      if (!confirm("Merge the cloud's progress into this device? Nothing you have here is lost.")) return;
+      const go = await Dialog.confirm({
+        title: "Merge from cloud",
+        message: "Merge the cloud's progress into this device? Nothing you have here is lost.",
+        okLabel: "Merge",
+        cancelLabel: "Cancel"
+      });
+      if (!go) return;
       if (status) status.textContent = "Pulling…";
       try {
         await pull();
@@ -284,8 +300,14 @@ window.CloudSync = (function () {
       }
     });
     const disc = document.getElementById("btn-cloud-disconnect");
-    if (disc) disc.addEventListener("click", () => {
-      if (!confirm("Disconnect cloud sync? Your token will be removed from this device.")) return;
+    if (disc) disc.addEventListener("click", async () => {
+      const go = await Dialog.confirm({
+        title: "Disconnect cloud sync",
+        message: "Disconnect cloud sync? Your token will be removed from this device.",
+        okLabel: "Disconnect",
+        cancelLabel: "Cancel"
+      });
+      if (!go) return;
       setToken(""); setGistId("");
       location.reload();
     });

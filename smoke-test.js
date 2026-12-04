@@ -828,6 +828,54 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   localStorage._d = snapshot;
 }
 
+// ---------- "borrar informes" sticks: the cloud cannot bring them back ----------
+{
+  const snapshot = { ...localStorage._d };
+  const fresh = dev => { localStorage._d = {}; localStorage.setItem("englishCoach.deviceId", dev); };
+
+  // the phone still holds the old reports and pushes them to the cloud
+  fresh("devPhoneOld");
+  Reports.add({ id: "r-old", ts: "2020-06-01T00:00:00.000Z", category: "ui", note: "viejo" });
+  const cloudPayload = CloudSync.buildPayload();
+  assert(cloudPayload.reports.length === 1, "the cloud payload carries the old report");
+  assert(cloudPayload.reportsClearedAt === "",
+         "a device that never cleared sends no tombstone: '" + cloudPayload.reportsClearedAt + "'");
+
+  // the PC clears its list…
+  fresh("devPcClear");
+  Reports.add({ id: "r-pc-old", ts: "2020-07-01T00:00:00.000Z", category: "ui", note: "también viejo" });
+  Reports.clear();
+  assert(Reports.count() === 0, "clear empties the list: " + Reports.count());
+  const clearedCut = Reports.clearedAt();
+  assert(!!clearedCut, "clear remembers when it happened: " + clearedCut);
+
+  // …and anything written after it survives
+  Reports.add({ id: "r-new", category: "audio", note: "después de borrar" });
+  assert(Reports.count() === 1, "a report written after the clear is kept: " + Reports.count());
+
+  // the phone's OLD payload arrives, exactly like the auto-sync on load does
+  assert(CloudSync.applyPayload(cloudPayload) === true, "the old cloud payload applies");
+  assert(!Reports.load().some(r => r.id === "r-old"),
+         "the cloud's old report does NOT come back after the clear");
+  assert(Reports.load().some(r => r.id === "r-new"),
+         "the report made after the clear survives the merge");
+  assert(Reports.count() === 1, "still exactly one report: " + Reports.count());
+
+  // the tombstone travels too: the other device learns about the clear
+  const clearedPayload = CloudSync.buildPayload();
+  assert(clearedPayload.reportsClearedAt === clearedCut,
+         "the payload carries the clear moment: " + clearedPayload.reportsClearedAt);
+  fresh("devPhoneClear");
+  Reports.add({ id: "r-phone-old", ts: "2020-08-01T00:00:00.000Z", category: "ui", note: "del móvil, viejo" });
+  CloudSync.applyPayload(clearedPayload);
+  assert(!Reports.load().some(r => r.id === "r-phone-old"),
+         "the other device's clear also drops its own old reports");
+  assert(Reports.load().some(r => r.id === "r-new"),
+         "…while the report written after the clear reaches it");
+
+  localStorage._d = snapshot;
+}
+
 // ---------- prompts must keep their quoted term verbatim ----------
 (async () => {
   const calls = [];

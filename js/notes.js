@@ -194,9 +194,19 @@ window.Notes = (function () {
       }
       if (act === "cancel") { renderList(overlay); return; }
       if (act === "del") {
-        if (!confirm("¿Borrar esta nota?")) return;
-        remove(id);
-        afterChange("✓ Nota borrada");
+        // asked through the app's own dialog (the native confirm() cannot be
+        // styled) — everything else in this handler stays synchronous
+        Dialog.confirm({
+          title: "¿Borrar esta nota?",
+          message: "¿Borrar esta nota? No se puede deshacer.",
+          okLabel: "Borrar",
+          cancelLabel: "Cancelar"
+        }).then(go => {
+          if (!go) return;
+          remove(id);
+          afterChange("✓ Nota borrada");
+        });
+        return;
       }
     });
 

@@ -44,9 +44,18 @@ const { window } = dom;
 const { document } = window;
 window.confirm = () => true; // jsdom has no dialogs
 window.alert = () => {};
+// the app renders its own dialogs (js/dialog.js) — auto-accept them the same
+// way, so no assertion ever blocks on a popup
+if (window.Dialog) {
+  window.Dialog.confirm = async () => true;
+  window.Dialog.alert = async () => {};
+}
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 const click = el => { if (!el) throw new Error("click on null"); el.dispatchEvent(new window.MouseEvent("click", { bubbles: true })); };
+// the app's own dialogs (js/dialog.js) answer on a microtask — after a click
+// that can ask "are you sure?" the test has to let them run first
+const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL:", msg); } else console.log("ok:", msg); };
@@ -124,10 +133,13 @@ async function main() {
   ok(!/Similar a este nivel/.test($("#exams-topics").textContent), "topic cards don't borrow the level wording");
   // clicking a level exam asks for confirmation and starts it
   let confirmSeen = null;
-  const realConfirm = window.confirm;
-  window.confirm = msg => { confirmSeen = msg; return false; };
+  const realDlgConfirm = window.Dialog.confirm;
+  window.Dialog.confirm = async opts => {
+    confirmSeen = ((opts && opts.title) || "") + " " + ((opts && opts.message) || "");
+    return false;
+  };
   click(lvlCards[0]);
-  window.confirm = realConfirm;
+  window.Dialog.confirm = realDlgConfirm;
   ok(!!confirmSeen && /Level A1 practice/.test(confirmSeen), "starting a level exam confirms first: " + (confirmSeen || "").slice(0, 40));
   ok(!$("#session-overlay") || $("#session-overlay").classList.contains("hidden"), "…and does not start while cancelled");
 
@@ -361,6 +373,7 @@ async function main() {
   ok(($(".note-text") || {}).textContent.indexOf("/ðoʊ/") !== -1, "the edited text replaces the old one");
   // delete it
   click($('.note-item [data-act="del"]'));
+  await tick(); // the delete confirmation is the app's own dialog
   ok($$(".note-item").length === 0, "delete removes the note");
   ok(!!$(".notes-empty"), "…and the empty state shows up");
   click($('.notes-modal [data-act="close"]'));
@@ -386,7 +399,10 @@ async function main() {
     }
   }
   ok(checkedAudio > 0, "found questions with a prompt speaker to verify: " + checkedAudio);
-  if (!$("#session-overlay").classList.contains("hidden")) click($("#btn-close-session"));
+  if (!$("#session-overlay").classList.contains("hidden")) {
+    click($("#btn-close-session"));
+    await tick();
+  }
 
   // ---- Sounds: options are audible ----
   click($('.nav-btn[data-view="sounds"]'));
@@ -402,6 +418,7 @@ async function main() {
     ok(!!$("#session-body #btn-slow"), "sounds listening question offers replay + slow");
   }
   click($("#btn-close-session"));
+  await tick();
   ok($("#session-overlay").classList.contains("hidden"), "sounds session closed");
 
   // ---- meeting dialogues: every line can be translated ----
@@ -418,6 +435,7 @@ async function main() {
     click(dlgTr[0]);
   }
   click($("#btn-close-session"));
+  await tick();
   ok($("#session-overlay").classList.contains("hidden"), "dialogue session closed");
 
   // ---- fill-in-the-blank question ----
@@ -489,8 +507,13 @@ async function main() {
   ok(!!$("#btn-dw-infinite"), "words view offers the endless practice");
   const dwState0 = window.localStorage.getItem("englishCoach.dw.v1");
   ok(!!dwState0, "the daily words state is persisted");
-  // anti-cheat: before the test there are no word lists and no meanings
-  ok($("#app-main").querySelectorAll(".weak-list li").length === 0, "no word list before the test");
+  // anti-cheat: before the test today's words are on screen but LOCKED —
+  // no word, no meaning, no 🔊. Lists from earlier days may show.
+  ok($("#app-main").querySelectorAll(".weak-list li:not(.dw-hidden)").length === 0, "no word list before the test");
+  const lockedBefore = $$("#app-main .weak-list li.dw-hidden");
+  ok(lockedBefore.length >= 5, "today's words are listed but hidden (" + lockedBefore.length + ")");
+  ok(lockedBefore.every(li => !li.querySelector("b") && !li.querySelector("[data-say]")),
+     "a hidden row shows neither the word nor a 🔊");
   ok(dwText.indexOf("ser/estar") === -1, "no meaning before the test");
   ok(!/el\/la|un\/una/.test(dwText), "not even the easy meanings are on screen");
 
@@ -502,7 +525,17 @@ async function main() {
   Object.values(dwState.words).forEach(w => { w.last = null; w.s = 0; w.f = 1; });
   window.localStorage.setItem(dwKey, JSON.stringify(dwState));
   click($('.nav-btn[data-view="words"]')); // re-render: today's five = the noted ones
-  ok($("#app-main").querySelectorAll(".weak-list li").length === 0, "still no lists after the queue refills");
+  const planRefill = window.Storage.dwPlan();
+  const visRefill = $$("#app-main .weak-list li:not(.dw-hidden)");
+  const hidRefill = $$("#app-main .weak-list li.dw-hidden");
+  ok(visRefill.length === 0,
+     "still no visible word list after the queue refills (" + visRefill.length + ")");
+  ok(hidRefill.length >= planRefill.pendingDaily.length && hidRefill.length > 0,
+     "the refilled words are on screen but hidden (" + hidRefill.length + " locked rows)");
+  ok(hidRefill.every(li => !li.querySelector("b") && !li.querySelector("[data-say]")),
+     "a locked row keeps the word and its meaning back");
+  ok($("#app-main").textContent.indexOf("ser/estar") === -1,
+     "no meaning leaks while the test is still pending");
   click($("#btn-dw-start"));
   ok(!$("#session-overlay").classList.contains("hidden"), "daily words session opens");
   ok(document.body.classList.contains("no-scroll"), "background locked during the daily words session");
@@ -668,6 +701,7 @@ async function main() {
   ok(dwInfOk > 0, "some meanings were right in endless mode (" + dwInfOk + ")");
   // press ✕ → the practice pays out with a score
   click($("#btn-close-session"));
+  await tick();
   ok(!!$(".result-screen"), "✕ ends the endless practice with a score");
   const dwScore = ($(".result-sub") || {}).textContent || "";
   ok(/out of (\d+)/.test(dwScore) && Number(dwScore.match(/out of (\d+)/)[1]) >= 8,
