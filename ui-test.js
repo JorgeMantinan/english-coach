@@ -239,6 +239,46 @@ async function main() {
   await tick();
   ok(!$(".report-overlay"), "the Speak report dialog closes");
 
+  // ---- Verb tenses lesson: when-to-use + programming/meeting examples ----
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  ok(!!$('.module-card[data-mod="tenses"]'), "Lessons has the Verb tenses card");
+  const tensesMeta = $('.module-card[data-mod="tenses"] .module-meta');
+  ok(!!tensesMeta && /tenses$/.test(tensesMeta.textContent.trim()),
+     "…counted in tenses, not in items (" + (tensesMeta ? tensesMeta.textContent : "none") + ")");
+  click($('.module-card[data-mod="tenses"]'));
+  await tick();
+  const vtText = $("#app-main").textContent;
+  ok(/Verb tenses/.test(vtText), "the tenses view renders");
+  const tenseCards = $$(".tense-card");
+  ok(tenseCards.length >= 10, tenseCards.length + " tenses listed");
+  ok($$(".tense-ex").length >= 40, $$(".tense-ex").length + " examples to study");
+  ok(/Cuándo se usa/.test(vtText), "each tense says when to use it");
+  ok(/programación y reuniones/.test(vtText), "…with programming and meeting examples");
+  ok($$(".tense-ex [data-say]").length >= 40, "every example has a 🔊");
+  ok($$(".tense-ex .btn-slow").length >= 40, "…and a 🐢 slow version");
+  ok($$(".tense-ex .btn-tr").length >= 40, "…and a 🌐");
+  {
+    const realSpeak = window.Speech.speak, realSlow = window.Speech.speakSlow;
+    const said = [], slow = [];
+    window.Speech.speak = t => said.push(t);
+    window.Speech.speakSlow = t => slow.push(t);
+    click($(".tense-ex [data-say]"));
+    click($(".tense-ex .btn-slow"));
+    window.Speech.speak = realSpeak;
+    window.Speech.speakSlow = realSlow;
+    ok(said.length === 1 && / /.test(said[0]), "🔊 plays the whole example (" + said[0].slice(0, 32) + "…)");
+    ok(slow.length === 1 && slow[0] === said[0], "🐢 plays the same sentence, slower");
+  }
+  click($(".tense-ex .btn-tr")); // 🌐 on the first example
+  await new Promise(r => setTimeout(r, 20));
+  const vtPanel = $(".tr-out");
+  ok(!!vtPanel && /^TRAD\[en>es\]/.test(vtPanel.textContent),
+     "the example translates EN→ES (" + (vtPanel ? vtPanel.textContent.slice(0, 24) : "sin panel") + ")");
+  click($(".tense-ex .btn-tr")); // toggle off
+  await tick();
+  ok(!$(".tr-out"), "the translation panel toggles off");
+
   // ---- grammar session: feedback, explanations, back button ----
   click($('.nav-btn[data-view="practice"]'));
   click($('.practice-option[data-mod="grammar"]'));

@@ -223,6 +223,7 @@
   function viewLessons() {
     const modules = [
       { id: "grammar", icon: "📐", name: "Grammar", count: window.GRAMMAR.length, color: "#58cc02" },
+      { id: "tenses", icon: "⏰", name: "Verb tenses", count: (window.VERB_TENSES || []).length + " tenses", color: "#58cc02" },
       { id: "pronunciation", icon: "🔊", name: "Sounds", count: "20+ sounds", color: "#1cb0f6" },
       { id: "false-friends", icon: "⚠️", name: "False Friends", count: window.FALSE_FRIENDS.length, color: "#ff4b4b" },
       { id: "reductions", icon: "🗣️", name: "Fast speech", count: window.REDUCTIONS.length, color: "#ce82ff" },
@@ -263,7 +264,7 @@
         <div class="module-card" data-mod="${m.id}">
           <span class="module-icon">${m.icon}</span>
           <div class="module-name">${m.name}</div>
-          <div class="module-meta">${m.count ? m.count + " items" : "Adaptive"}</div>
+          <div class="module-meta">${m.count ? (typeof m.count === "string" ? m.count : m.count + " items") : "Adaptive"}</div>
           <div class="module-progress-bar"><div class="module-progress-fill" style="width:${pct}%;background:${m.color}"></div></div>
         </div>`;
       }).join("")}
@@ -272,11 +273,59 @@
       c.addEventListener("click", () => {
         const mod = c.dataset.mod;
         if (mod === "speak") viewSpeak(); // not a question bank: its own screen
+        else if (mod === "tenses") viewTenses(); // reference view: when to use each tense
         else if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
         else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(mod, mod === "meetings" ? 5 : 12), false);
       });
     });
+  }
+
+  // ---------- Verb tenses: WHEN to use each one (programming + meetings) ----------
+  // A reference view, not a question bank: every example is playable (🔊/🐢)
+  // and translatable (🌐), same tools as the dictionary.
+  function viewTenses() {
+    const list = window.VERB_TENSES || [];
+    const globe = window.Translate ? window.Translate.GLOBE_SVG : "";
+    main.innerHTML = `
+      <div class="section-title">⏰ Verb tenses</div>
+      <div class="card" style="padding:14px">
+        <div style="font-weight:800;margin-bottom:6px">When do I use each one?</div>
+        <p style="color:var(--gray-text);font-size:14px;line-height:1.6;margin:0">
+          ${list.length} tiempos, cada uno con su forma, <b>cuándo se usa</b>, la trampa
+          típica y 4 ejemplos de <b>programación y reuniones</b>.
+          Toca 🔊 para escuchar, 🐢 más despacio y 🌐 para traducir.
+        </p>
+      </div>
+      ${list.map(t => `
+        <div class="card tense-card" data-tense="${esc(t.id)}">
+          <div class="tense-head">
+            <span class="tense-name">${esc(t.name)}</span>
+            <span class="tense-form">${esc(t.form)}</span>
+          </div>
+          <div class="tense-when"><b>Cuándo se usa:</b> ${esc(t.whenEs)}</div>
+          <div class="tense-trap">⚠️ ${esc(t.trapEs)}</div>
+          <div class="tense-exs">
+            ${(t.examples || []).map(ex => `
+              <div class="tense-ex">
+                <div class="tense-ex-en">${esc(ex.en)}</div>
+                <div class="tense-ex-es">${esc(ex.es)}</div>
+                <div class="tense-ex-tools">
+                  <button type="button" class="btn-opt-audio" data-say="${esc(ex.en)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+                  <button type="button" class="btn-slow" data-slow="${esc(ex.en)}" title="Slow">🐢 Slow</button>
+                  <button type="button" class="btn-tr" data-tr-text="${esc(ex.en)}" data-tr-anchor-sel=".tense-ex" title="Traducir / Translate">${globe}</button>
+                </div>
+              </div>`).join("")}
+          </div>
+        </div>`).join("")}
+    `;
+    main.querySelectorAll("[data-say]").forEach(b => {
+      b.addEventListener("click", () => Speech.speak(b.dataset.say));
+    });
+    main.querySelectorAll("[data-slow]").forEach(b => {
+      b.addEventListener("click", () => Speech.speakSlow(b.dataset.slow));
+    });
+    bindTranslateButtons(main, { from: "en", to: "es" });
   }
 
   // ---------- Dictionary (browse everything, like a real dictionary) ----------

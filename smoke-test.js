@@ -34,6 +34,7 @@ load("data/tech-stack.js");
 load("data/daily-life.js");
 load("data/reductions.js");
 load("data/daily-words.js");
+load("data/verb-tenses.js");
 load("data/pronunciation.js");
 load("exams.js");
 load("speech.js");
@@ -77,6 +78,36 @@ assert(window.IDIOMS.length >= 45, `idioms: ${window.IDIOMS.length}`);
 assert(window.COLLOCATIONS.length >= 45, `collocations: ${window.COLLOCATIONS.length}`);
 assert(window.BUSINESS_EMAIL.length >= 35, `business email: ${window.BUSINESS_EMAIL.length}`);
 assert(window.EXAMS.length >= 5, `exams defined: ${window.EXAMS.length}`);
+
+// ---- verb tenses lesson: when-to-use + programming/meeting examples ----
+{
+  const vt = window.VERB_TENSES || [];
+  assert(vt.length >= 10, "verb tenses: " + vt.length);
+  const bad = [];
+  const ids = new Set();
+  vt.forEach(t => {
+    if (!t.id || !t.name || !t.form) bad.push("missing header: " + (t.id || "?"));
+    if (ids.has(t.id)) bad.push("duplicate id: " + t.id);
+    ids.add(t.id);
+    if (!t.whenEs || t.whenEs.length < 30) bad.push("no when-to-use: " + t.id);
+    if (!t.trapEs) bad.push("no trap note: " + t.id);
+    if (!Array.isArray(t.examples) || t.examples.length < 4) bad.push("needs 4 examples: " + t.id);
+    (Array.isArray(t.examples) ? t.examples : []).forEach(ex => {
+      if (!ex.en || !ex.en.trim()) bad.push("example without English: " + t.id);
+      if (!ex.es || !ex.es.trim()) bad.push("example without Spanish: " + t.id);
+    });
+  });
+  assert(bad.length === 0, "every tense has when-to-use + 4 playable examples (" + bad.join(" | ") + ")");
+  const total = vt.reduce((n, t) => n + (t.examples ? t.examples.length : 0), 0);
+  assert(total >= 40, "examples to read and listen to: " + total);
+  // the examples must live in programming and meetings, not textbook English
+  const CTX = /(build|deploy|API|code|test|bug|sprint|meeting|standup|client|server|release|ticket|pull request|database|pipeline|deadline|retro)/i;
+  const noCtx = vt.filter(t => !t.examples.some(ex => CTX.test(ex.en))).map(t => t.id);
+  assert(noCtx.length === 0, "every tense has a programming/meeting example (" + noCtx.join(", ") + ")");
+  // US spelling in the examples (the app teaches American English)
+  const brit = vt.flatMap(t => t.examples.map(ex => ex.en)).filter(s => /\b(colour|behaviour|centre|organise|realise|analyse|licence)\b/i.test(s));
+  assert(brit.length === 0, "US spelling in the examples (" + brit.join(" | ") + ")");
+}
 
 const daily = Games.buildDaily();
 assert(daily.length >= 10, `daily lesson has ${daily.length} questions`);
