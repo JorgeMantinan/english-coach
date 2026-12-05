@@ -61,24 +61,24 @@ window.DAILY_WORDS_COMMON = [
   // ——— 451–500 ———
   "sport|deporte|n","entire|entero|adj","dark|oscuro|adj","dog|perro|n","clothes|ropa/prendas|n","front|frente|n","fight|pelear/luchar|v","deliver|entregar|v","bottom|fondo|n","double|doble|adj",
   "prepare|preparar|v","ourselves|nosotros mismos|pron","ahead|adelante|adv","green|verde|adj","memory|memoria|n","onto|sobre/encima|prep","level|nivel|n","usually|normalmente|adv","surface|superficie|n","free|libre/gratis|adj",
-  "avoid|evitar|v","accept|aceptar|v","bird|pájaro|n","wide|ancho|adj","simple|simple|adj","weight|peso|n","wonder|maravilla/preguntarse|v","middle|medio|n","fill|llenar|v","ready|listo|adj",
+  "avoid|evitar|v","accept|aceptar|v","bird|pájaro|n","wide|ancho|adj","simple|simple|adj","weight|peso|n","wonder|maravilla/preguntarse|v","middle|medio|n","fill|llenar|v","ready|listo/preparado|adj",
   "sudden|repentino|adj","block|bloque/bloquear|n","rock|roca|n","pain|dolor|n","inch|pulgada|n","song|canción|n","beautiful|hermoso|adj","trouble|problema|n","boat|barco|n","knowledge|conocimiento|n",
-  "stop|parar|v","apply|aplicar|v","exist|existir|v","hospital|hospital|n","difference|diferencia|n","dream|sueño/soñar|n","cup|taza|n","wood|madera|n","worry|preocupar|v","rule|regla|n",
+  "stop|parar|v","apply|aplicar|v","exist|existir|v","hospital|hospital|n","difference|diferencia|n","dream|sueño/soñar|n","cup|taza/copa|n","wood|madera|n","worry|preocupar|v","rule|regla|n",
   // ——— 501–550 ———
   "safe|seguro/caja fuerte|adj","view|vista|n","farm|granja|n","rather|preferir/más bien|adv","suddenly|repentinamente|adv","sentence|frase/oración|n","leg|pierna|n","soon|pronto|adv","poor|pobre|adj","dance|bailar/danza|v",
-  "heavy|pesado|adj","material|material|n","science|ciencia|n","measure|medir/medida|v","half|mitad|n","noise|ruido|n","beyond|más allá|prep","top|parte superior|n","clearly|claramente|adv","bring|traer|v",
+  "heavy|pesado/fuerte|adj","material|material|n","science|ciencia|n","measure|medir/medida|v","half|mitad|n","noise|ruido|n","beyond|más allá|prep","top|parte superior|n","clearly|claramente|adv","bring|traer|v",
   "father|padre|n","image|imagen|n","edge|borde|n","test|prueba|n","opinion|opinión|n","evidence|evidencia|n","enjoy|disfrutar|v","character|carácter|n","fly|volar|v","fish|pescado/pez|n",
   "print|imprimir|v","decision|decisión|n","metal|metal|n","surprise|sorpresa|n","bone|hueso|n","control|control/controlar|n","bit|pedacito/poco|n","hang|colgar|v","ship|barco|n","disease|enfermedad|n",
   "excellent|excelente|adj","read|leer|v","secret|secreto|n","seat|asiento|n","purpose|propósito|n","strange|extraño|adj","jump|saltar|v","baby|bebé|n","egg|huevo|n","determine|determinar|v",
   // ——— 551–600 ———
-  "love|amar/querer|v","fresh|fresco|adj","black|negro|adj","limit|límite|n","raise|levantar/aumentar|v","short|corto/bajo|adj","key|llave/clave|n","heat|calor|n","summer|verano|n","notice|aviso/notar|n",
-  "promise|promesa/prometer|n","recently|recientamente|adv","myself|yo mismo|pron","pretty|bonito/bastante|adj","film|película|n","corner|esquina|n","citizen|ciudadano|n","slow|lento|adj","army|ejército|n","visitor|visitante|n",
+  "love|amar/querer|v","fresh|fresco|adj","black|negro|adj","limit|límite|n","raise|levantar/aumentar|v","short|corto/bajo|adj","key|llave/clave/tecla|n","heat|calor|n","summer|verano|n","notice|aviso/notar|n",
+  "promise|promesa/prometer|n","recently|recientemente|adv","myself|yo mismo|pron","pretty|bonito/bastante|adj","film|película|n","corner|esquina|n","citizen|ciudadano|n","slow|lento|adj","army|ejército|n","visitor|visitante|n",
   "slowly|lentamente|adv","court|tribunal/cancha|n","eat|comer|v","price|precio|n","deep|profundo|adj","mile|milla|n","hurt|doler|v","shake|sacudir|v","stick|palo|n","victory|victoria|n",
   "writer|escritor|n","tall|alto|adj","island|isla|n","settle|resolver|v","wet|mojado|adj","loud|ruidoso|adj","born|nacido|adj","agree|estar de acuerdo|v","forward|hacia delante/reenviar|adv","clean|limpiar|v",
   "everybody|todos|pron","ocean|océano|n","save|guardar/ahorrar/salvar|v","terrible|terrible|adj","safety|seguridad|n","respect|respeto|n","directly|directamente|adv","let|dejar/permitir|v","pair|par|n","shape|forma|n",
   // ——— 601–650 ———
   "describe|describir|v","thin|delgado|adj","sweet|dulce|adj","strength|fuerza|n","yellow|amarillo|adj","orange|naranja|n","thousand|mil|num","twenty|veinte|num","mother|madre|n","brother|hermano|n",
-  "sister|hermana|n","son|hijo|n","daughter|hija|n","husband|esposo|n","wife|esposa|n","park|parque/estacionar|n","street|calle|n","room|habitación|n","floor|piso/suelo|n","store|tienda/almacenar|n",
+  "sister|hermana|n","son|hijo|n","daughter|hija|n","husband|esposo|n","wife|esposa/mujer|n","park|parque/estacionar|n","street|calle|n","room|habitación|n","floor|piso/suelo/planta|n","store|tienda/almacenar|n",
   "market|mercado|n","restaurant|restaurante|n","church|iglesia|n","minute|minuto|n","morning|mañana|n","afternoon|tarde|n","evening|tarde/noche|n","tomorrow|mañana|adv","yesterday|ayer|adv","weekend|fin de semana|n",
   "arm|brazo|n","foot|pie|n","finger|dedo|n","hair|pelo|n","mouth|boca|n","nose|nariz|n","heart|corazón|n","kid|niño|n","cousin|primo|n","lunch|almuerzo|n",
   "breakfast|desayuno|n","dinner|cena|n","coffee|café|n","tea|té|n","sugar|azúcar|n","salt|sal|n","meat|carne|n","bread|pan|n","cheese|queso|n","juice|jugo/zumo|n",
@@ -131,7 +131,7 @@ window.DAILY_WORDS_WORK = [
   // ——— meetings & projects ———
   "meeting|reunión|n","agenda|agenda|n","deadline|fecha límite|n","report|informe/reporte|n","budget|presupuesto|n","invoice|factura|n","client|cliente|n","customer|cliente|n","project|proyecto|n","team|equipo|n",
   "manager|gerente|n","employee|empleado|n","interview|entrevista|n","hire|contratar|v","salary|salario/sueldo|n","resume|currículum/curriculum/reanudar/continuar|n","contract|contrato|n","proposal|propuesta|n","stakeholder|parte interesada|n","priority|prioridad|n",
-  "milestone|hito|n","feedback|retroalimentación|n","schedule|horario/calendario|n","appointment|cita|n","presentation|presentación|n","workshop|taller|n","training|capacitación/entrenamiento|n","seminar|seminario|n","remote|remoto|adj","hybrid|híbrido|adj",
+  "milestone|hito/meta|n","feedback|retroalimentación|n","schedule|horario/calendario|n","appointment|cita|n","presentation|presentación|n","workshop|taller|n","training|capacitación/entrenamiento|n","seminar|seminario|n","remote|remoto|adj","hybrid|híbrido|adj",
   "overtime|horas extras|n","vacation|vacaciones|n","colleague|colega/compañero|n","supervisor|supervisor|n","department|departamento|n","branch|sucursal/rama|n","headquarters|sede central|n","shift|turno|n","payroll|nómina|n","task|tarea|n",
   "goal|meta/gol|n","target|objetivo|n","scope|alcance|n","status|situación/estado|n","blocker|obstáculo|n","update|actualización/actualizar|n","upgrade|mejora|n","release|lanzamiento|n","launch|lanzar|v","deploy|desplegar|v",
   // ——— tech ———
@@ -143,7 +143,7 @@ window.DAILY_WORDS_WORK = [
   "refund|reembolso/devolución|n","purchase|compra|n","shipping|envío|n","stock|existencias|n","supply|suministro|n","warehouse|almacén|n","delivery|entrega|n","supplier|proveedor|n","quality|calidad|n","inspection|inspección|n",
   "process|proceso/procesar|n","workflow|flujo de trabajo|n","template|plantilla|n","document|documento|n","file|archivo/archivar|n","folder|carpeta|n","keyboard|teclado|n","screen|pantalla|n","monitor|monitor/supervisar|n","printer|impresora|n",
   "scanner|escáner|n","whiteboard|pizarra|n","desk|escritorio|n","chair|silla|n","badge|credencial|n","elevator|ascensor|n","cafeteria|cafetería|n","corridor|pasillo|n","industry|industria|n","startup|empresa emergente|n",
-  "corporation|corporación|n","executive|ejecutivo|n","director|director|n","leader|líder|n","intern|becario|n","recruit|reclutar|v","promotion|ascenso/promoción|n","bonus|bono|n","pension|pensión|n","insurance|seguro|n",
+  "corporation|corporación|n","executive|ejecutivo|n","director|director|n","leader|líder|n","intern|becario|n","recruit|reclutar|v","promotion|ascenso/promoción|n","bonus|bono/premio|n","pension|pensión|n","insurance|seguro|n",
   "loan|préstamo|n","mortgage|hipoteca|n","tax|impuesto|n","debt|deuda|n","savings|ahorros|n","cash|efectivo|n","transaction|transacción|n","payment|pago|n","revenue|ingresos|n","expense|gasto|n",
   "profit|beneficio/ganancia|n","quarter|trimestre/cuarto|n","annual|anual|adj","monthly|mensual|adj","weekly|semanal|adj","daily|diario|adj","summary|resumen|n","outline|esquema|n","draft|borrador|n","revision|revisión|n",
   // ——— office & HR ———

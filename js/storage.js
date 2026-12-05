@@ -407,13 +407,17 @@ window.Storage = (function () {
   }
 
   // Record one answer of a daily word (called from the session runner).
+  // `prevLast` remembers the previous day the word was asked, so the words
+  // list can flag a repeat with ❗ (report [9]).
   function dwAnswer(id, correct, dateStr) {
     if (!id) return;
     const d = dwLoad();
     const st = d.words[id] || (d.words[id] = { s: 0, f: 0, last: null });
+    const now = dateStr || today();
+    if (st.last && st.last !== now) st.prevLast = st.last;
     if (correct) st.s = Math.min(3, (st.s || 0) + 1);
     else { st.s = 0; st.f = (st.f || 0) + 1; }
-    st.last = dateStr || today();
+    st.last = now;
     dwSave(d);
   }
 
@@ -510,7 +514,11 @@ window.Storage = (function () {
       words[id] = {
         s: Math.max(num(x.s), num(y.s)),
         f: Math.max(num(x.f), num(y.f)),
-        last: x.last && y.last ? strMax(x.last, y.last) : (x.last || y.last || null)
+        last: x.last && y.last ? strMax(x.last, y.last) : (x.last || y.last || null),
+        // the repeat marker (❗) survives the merge too
+        prevLast: x.prevLast && y.prevLast
+          ? strMax(x.prevLast, y.prevLast)
+          : (x.prevLast || y.prevLast || null)
       };
     });
     const log = {};

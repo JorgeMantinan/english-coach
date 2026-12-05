@@ -105,6 +105,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class="btn-slow" id="potd-listen" style="margin:0">🔊 Listen</button>
           <span id="potd-tr-slot"></span>
+          <button class="report-btn ghost" id="potd-report" style="margin-left:auto" title="Reportar un error en la frase del día">⚠️ Report</button>
         </div>
       </div>
       <div class="section-title">Quick practice</div>
@@ -199,6 +200,16 @@
       tr.classList.add("btn-tr-lg");
       document.getElementById("potd-tr-slot").appendChild(tr);
     }
+    // ⚠️ the daily phrase itself can be wrong: one tap to report it with the text
+    const potdReport = document.getElementById("potd-report");
+    if (potdReport) potdReport.addEventListener("click", () => {
+      const ctx = Reports.capture();
+      ctx.prompt = "Phrase of the day: " + potd.en;
+      ctx.sentence = potd.es;
+      ctx.feedback = "";
+      ctx.options = [];
+      Reports.open({ ctx });
+    });
     main.querySelectorAll(".practice-option").forEach(b => {
       b.addEventListener("click", () => {
         const mod = b.dataset.mod;
@@ -227,6 +238,7 @@
       { id: "numbers-dates", icon: "🔢", name: "Numbers & Dates", count: window.NUMBERS_DATES.length, color: "#ff9600" },
       { id: "hr-vocab", icon: "💼", name: "HR Vocabulary", count: window.HR_VOCAB.length, color: "#ce82ff" },
       { id: "listening", icon: "🎧", name: "Listening", count: window.LISTENING.length, color: "#ff9600" },
+      { id: "speak", icon: "🎙️", name: "Speak", count: SpeechPractice.PROMPTS.length + " sentences", color: "#ce82ff" },
       { id: "meetings", icon: "🗣️", name: "Meeting Dialogues", count: window.MEETINGS.length, color: "#ff4b4b" },
       { id: "interview", icon: "🎤", name: "Interview Prep", count: window.INTERVIEW.length, color: "#ffc800" },
       { id: "flashcards", icon: "🃏", name: "Flashcards", count: "∞", color: "#1cb0f6" },
@@ -259,7 +271,8 @@
     main.querySelectorAll(".module-card").forEach(c => {
       c.addEventListener("click", () => {
         const mod = c.dataset.mod;
-        if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
+        if (mod === "speak") viewSpeak(); // not a question bank: its own screen
+        else if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
         else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(mod, mod === "meetings" ? 5 : 12), false);
       });
@@ -724,10 +737,20 @@
     main.innerHTML = `
       <div class="section-title">🎙️ Speak & be understood</div>
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px">How it works</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="font-weight:800">How it works</div>
+          <button class="report-btn ghost" id="btn-speak-report" title="Reportar un fallo de Speak">⚠️ Report</button>
+        </div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
-          You'll see a sentence. Press <b>Record</b>, say it out loud, and the app compares what it heard
-          to the target. A score out of 100 shows how close you were.
+          You'll see one of ${SpeechPractice.PROMPTS.length} sentences. <b>Tap any word</b> to hear it on its own,
+          press <b>Record</b>, say it out loud, and the app compares what it heard with the target:
+          a score out of 100 plus <b>the exact words it missed</b>.
+        </p>
+        <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
+          The recognizer is the free engine of your browser: it writes numbers as digits
+          ("7" for <i>seven</i>) and drops <i>a</i>/<i>an</i> — those never cost points.
+          If it keeps hearing other words, tap <b>⚠️ Report</b>: it attaches the target,
+          what it heard and the alternative transcripts.
         </p>
         <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
           ${supported
@@ -738,9 +761,12 @@
       ${supported ? `
       <div class="card" id="speak-card" style="text-align:center;padding:28px 20px">
         <div style="font-size:13px;color:var(--gray-text);margin-bottom:8px" id="speak-focus">Loading…</div>
-        <div style="font-size:22px;font-weight:800;line-height:1.4;margin-bottom:6px" id="speak-target"></div>
-        <div style="font-size:14px;color:var(--gray-text);margin-bottom:16px" id="speak-es"></div>
-        <button class="btn-listen" id="btn-hear-model" style="width:56px;height:56px;font-size:22px;margin-bottom:16px" title="Hear the model">🔊</button>
+        <div style="font-size:22px;font-weight:800;line-height:1.6;margin-bottom:6px" id="speak-target"></div>
+        <div style="font-size:14px;color:var(--gray-text);margin-bottom:10px" id="speak-es"></div>
+        <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn-listen" id="btn-hear-model" style="width:56px;height:56px;font-size:22px;margin:0" title="Hear the whole sentence">🔊</button>
+          <span id="speak-tr-slot"></span>
+        </div>
         <div style="margin-bottom:16px">
           <button class="btn-check" id="btn-record" style="background:var(--red);max-width:220px;margin:0 auto">🎙️ Record</button>
         </div>
@@ -765,13 +791,51 @@
 
     let prompts = SpeechPractice.pickPrompts(8);
     let idx = 0;
+    let lastHeard = "";      // last transcript, so ⚠️ Report carries it
+    let lastAlts = [];
+    let lastScore = null;
+
+    // ⚠️ Report with the exact pair being graded (target vs what was heard)
+    document.getElementById("btn-speak-report").addEventListener("click", () => {
+      const target = prompts[idx].text;
+      const ctx = Reports.capture();
+      ctx.prompt = "Speak — Target: " + target;
+      ctx.sentence = lastHeard ? "Heard: “" + lastHeard + "”" : "Todavía no se ha grabado nada";
+      ctx.feedback = lastScore == null ? ""
+        : lastScore + "/100" + (lastAlts.length > 1
+          ? " · alternativas: " + lastAlts.map(a => "“" + a + "”").join(" / ")
+          : "");
+      ctx.session = { idx: idx + 1, total: prompts.length, type: "speak", itemId: "" };
+      ctx.options = [];
+      Reports.open({ ctx });
+    });
+
+    // every word of the target is tappable: that is how "chose" gets learned
+    function renderTargetWords(text) {
+      const el = document.getElementById("speak-target");
+      el.innerHTML = text.split(/\s+/).filter(Boolean).map(w =>
+        `<button type="button" class="speak-word" data-word="${esc(w)}" title="Escuchar / Listen">${esc(w)}</button>`
+      ).join(" ");
+      el.querySelectorAll(".speak-word").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.word, { rate: 0.85 }));
+      });
+    }
 
     function renderPrompt() {
       const p = prompts[idx];
       document.getElementById("speak-focus").textContent = p.focus;
-      document.getElementById("speak-target").textContent = p.text;
+      renderTargetWords(p.text);
       document.getElementById("speak-es").textContent = p.es;
       document.getElementById("speak-result").innerHTML = "";
+      // 🌐 for the sentence being asked
+      const slot = document.getElementById("speak-tr-slot");
+      slot.innerHTML = "";
+      if (window.Translate && typeof window.Translate.button === "function") {
+        const tr = window.Translate.button(p.text, { from: "en", to: "es" });
+        tr._trAnchor = document.getElementById("speak-target");
+        tr.classList.add("btn-tr-lg");
+        slot.appendChild(tr);
+      }
       const rec = document.getElementById("btn-record");
       rec.disabled = false;
       rec.textContent = "🎙️ Record";
@@ -792,6 +856,49 @@
       renderPrompt();
     });
 
+    // Result: score, then Target and Heard side by side — each with its own
+    // 🔊 and 🌐 — plus the words the engine did not catch (it mishears me and
+    // I can't tell whether it is calibrated right).
+    function renderResult(target, res, score) {
+      const result = document.getElementById("speak-result");
+      const diff = SpeechPractice.wordDiff(target, res.text);
+      const color = score >= 85 ? "var(--green)" : score >= 60 ? "var(--orange)" : "var(--red)";
+      const verdict = score >= 85 ? "Excellent!" : score >= 60 ? "Good — keep going" : "Needs work — listen and repeat";
+      const line = (label, text) => `
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
+          <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>${label}:</b> ${esc(text)}</span>
+          <button type="button" class="btn-opt-audio" data-say-line="${esc(text)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+          ${trPlaceholder(text, "en")}
+        </div>`;
+      const alt = (res.alternatives || []).find(a => a && a.trim() && a.trim() !== String(res.text || "").trim());
+      result.innerHTML = `
+        <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${score}/100</div>
+        <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
+        ${line("Target", target)}
+        ${line("Heard", res.text)}
+        <div style="font-size:13.5px;margin-top:6px">
+          ${diff.missing.length ? `<b style="color:var(--red)">Not heard:</b> ${esc(diff.missing.join(", "))} ` : ""}
+          ${diff.extra.length ? `<b style="color:var(--orange)">Extra:</b> ${esc(diff.extra.join(", "))} ` : ""}
+          <span style="color:var(--gray-text)">${diff.matched}/${diff.total} words matched</span>
+          ${!diff.missing.length && !diff.extra.length
+            ? `<div style="color:var(--green-dark);font-weight:700">✓ Every word matched</div>` : ""}
+        </div>
+        ${alt ? `<div style="font-size:12.5px;color:var(--gray-text);margin-top:6px">The engine also heard: “${esc(alt)}”</div>` : ""}
+        <div style="margin-top:10px">
+          <button class="report-btn ghost" id="btn-result-report" title="Reportar un fallo de esta frase">⚠️ Report</button>
+        </div>`;
+      result.querySelectorAll("[data-say-line]").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
+      });
+      bindTranslateButtons(result, { from: "en", to: "es" });
+      const rep = document.getElementById("btn-result-report");
+      if (rep) rep.addEventListener("click", () => {
+        const top = document.getElementById("btn-speak-report");
+        if (top) top.click();
+      });
+      if (score >= 60) Sfx.correct(); else Sfx.wrong();
+    }
+
     document.getElementById("btn-record").addEventListener("click", async () => {
       const rec = document.getElementById("btn-record");
       const result = document.getElementById("speak-result");
@@ -800,18 +907,15 @@
       rec.style.background = "var(--orange)";
       result.innerHTML = '<div style="color:var(--gray-text)">Say it now…</div>';
       try {
-        const heard = await SpeechPractice.recognizeOnce("en-US");
+        const res = await SpeechPractice.recognizeOnce("en-US");
+        const heard = (res && res.text) || "";
         const target = prompts[idx].text;
         const score = Math.round(SpeechPractice.similarity(target, heard) * 100);
-        const color = score >= 85 ? "var(--green)" : score >= 60 ? "var(--orange)" : "var(--red)";
-        const verdict = score >= 85 ? "Excellent!" : score >= 60 ? "Good — keep going" : "Needs work — listen and repeat";
+        lastHeard = heard;
+        lastAlts = (res && res.alternatives) || [];
+        lastScore = score;
         Storage.recordAnswer("speak-" + idx, score >= 60);
-        result.innerHTML = `
-          <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${score}/100</div>
-          <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
-          <div style="font-size:14px;color:var(--gray-text);margin-bottom:4px"><b>Target:</b> ${target}</div>
-          <div style="font-size:14px;color:var(--gray-text)"><b>Heard:</b> “${heard}”</div>`;
-        if (score >= 60) Sfx.correct(); else Sfx.wrong();
+        renderResult(target, res, score);
       } catch (e) {
         result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${e.message}</div>
           <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
@@ -967,6 +1071,11 @@
     // copy-paste. Words noted on earlier days are already known territory
     // and stay fully visible — only a still-pending word of today hides.
     const pendingToday = id => plan.pendingDaily.indexOf(id) !== -1;
+    // Asked on an earlier day too → ❗ so the learner can see why the app is
+    // repeating a word (report [9]: "esta palabra te la pregunté ya ayer").
+    const repeatMark = id => st[id] && st[id].prevLast
+      ? ` <span title="Ya te la preguntaron el ${st[id].prevLast} — no la tenías sabida">❗</span>`
+      : "";
     const lockedRow = `
       <li class="dw-hidden">
         <span>🔒 Palabra de hoy · oculta hasta responderla</span>
@@ -979,8 +1088,13 @@
           <span style="font-size:12px;color:var(--gray-text)"> · ${w.posEs}</span>
           <br><span style="color:var(--green-dark);font-weight:700">${w.es}</span>
         </span>
-        <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:${answeredToday(w.id) ? "var(--green-dark)" : "var(--gray-text)"}">
-          ${showFails ? `${st[w.id] ? st[w.id].f : 0} ✗` : answeredToday(w.id) ? "✅" : "⏳"}
+        <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:${
+          showFails ? "var(--gray-text)"
+          : answeredToday(w.id) ? (st[w.id] && st[w.id].s >= 1 ? "var(--green-dark)" : "var(--red)")
+          : "var(--gray-text)"}">${
+          showFails ? `${st[w.id] ? st[w.id].f : 0} ✗`
+          : answeredToday(w.id) ? (st[w.id] && st[w.id].s >= 1 ? "✅" : "❌")
+          : "⏳"}${showFails ? "" : repeatMark(w.id)}
         </span>
       </li>`;
 

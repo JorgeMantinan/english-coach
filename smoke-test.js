@@ -567,6 +567,39 @@ const dwFromIds = Games.buildDailyWordsFromIds([d3.dailyIds[0], d3.dailyIds[1]])
 assert(dwFromIds.length === 2 && dwFromIds.every(q => q.type === "fill"),
        "the endless practice builds typed questions from ids");
 
+// --- ❗ repeat marker: the previous day a word was asked is remembered ---
+{
+  const snap = localStorage.getItem("englishCoach.dw.v1");
+  const id = "dw-repeat-test"; // a word with no history of its own
+  const raw = () => JSON.parse(localStorage.getItem("englishCoach.dw.v1")).words;
+  Storage.dwAnswer(id, false, "2026-04-01");
+  assert(!raw()[id].prevLast, "the first time a word is asked there is no earlier day");
+  Storage.dwAnswer(id, true, "2026-04-02");
+  assert(raw()[id].prevLast === "2026-04-01",
+         "the next day remembers the earlier one: " + raw()[id].prevLast);
+  Storage.dwAnswer(id, false, "2026-04-02"); // same day again must not move it
+  assert(raw()[id].prevLast === "2026-04-01",
+         "answering twice the same day keeps the marker");
+  const merged = Storage.mergeDw({ log: {}, words: { [id]: { s: 0, f: 0, last: "2026-04-03", prevLast: "2026-04-02" } } });
+  assert(merged.words[id].prevLast === "2026-04-02",
+         "the merge keeps the later earlier-day: " + merged.words[id].prevLast);
+  assert(merged.words[id].last === "2026-04-03", "…and the newer last day");
+  localStorage.setItem("englishCoach.dw.v1", snap);
+}
+
+// --- the gloss the learner reported as a typo, plus the century note ---
+{
+  const recent = dwDeck.find(w => w.en === "recently");
+  assert(!!recent && recent.es === "recientemente",
+         "recently is spelled right in Spanish: " + (recent ? recent.es : "missing"));
+  const cen = dwDeck.find(w => w.en === "century");
+  const qCen = Games.qDailyWordReview(cen);
+  assert(/centenario/i.test(qCen.explanationEs),
+         "century explains «siglo» vs «centenario» in the feedback");
+  assert(!qCen.accept.includes("centenario"),
+         "…but «centenario» is still not accepted as the meaning");
+}
+
 // two more misses from yesterday → three failed words in total must come
 // back MIXED with new ones, never dumped one after another
 Storage.dwAnswer(d3.dailyIds[1], false, "2026-03-04");
@@ -711,6 +744,24 @@ assert(dwAcc.includes("ser") && dwAcc.includes("estar") && dwAcc.includes("ser o
   assert(!!uNorm && uNorm.rate === 1.0, "normal playback asks for rate 1.0: " + (uNorm && uNorm.rate));
   assert(!!uSlow && uSlow.rate === 0.7, "the Slow button asks for rate 0.7: " + (uSlow && uSlow.rate));
   assert(uSlow.rate < uNorm.rate, "slow is slower than normal");
+}
+
+// ---------- Speak: digits, a/an and hesitations are not pronunciation errors ----------
+load("speechpractice.js");
+{
+  assert(SpeechPractice.PROMPTS.length >= 100,
+         "Speak has plenty of sentences to practice: " + SpeechPractice.PROMPTS.length);
+  assert(SpeechPractice.similarity("Seven red pens are on the desk.", "7 red pens are on the desk") === 1,
+         "the recognizer writing a digit instead of the word costs nothing");
+  assert(SpeechPractice.similarity("I have a hour before the meeting.", "I have an hour before the meeting.") === 1,
+         "a vs an is not a mistake");
+  assert(SpeechPractice.similarity("I think, um, this is right", "I think this is right") === 1,
+         "a hesitation (um) costs nothing");
+  assert(SpeechPractice.similarity("chose", "choose") < 1, "chose and choose stay different words");
+  const d = SpeechPractice.wordDiff("Seven red pens are on the desk.", "seven red bands are on the desk");
+  assert(d.missing.join() === "pens" && d.extra.join() === "bands",
+         "the word diff names the missed and the invented word: " + JSON.stringify(d));
+  assert(d.matched === 6 && d.total === 7, "…and counts the matched words: " + d.matched + "/" + d.total);
 }
 
 // ---------- Notas: the learner's own notepad, merged like the reports ----------

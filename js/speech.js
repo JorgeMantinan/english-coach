@@ -48,15 +48,32 @@ window.Speech = (function () {
 
   // Chrome can drop a rate change made right after cancel(): the engine still
   // holds the previous utterance's parameters, so the Slow button played at
-  // normal speed (report [46]). Queue the utterance once the queue has had
-  // time to reset, and let a newer click invalidate anything still waiting.
+  // normal speed (report [46]). Two more guards from report [6] — "slow and
+  // normal sound the same" —: give a rate change longer to settle, and if the
+  // engine is still draining the cancelled utterance, wait until it is idle
+  // (capped) instead of speaking into a busy queue. A newer click still
+  // invalidates anything still waiting.
   let speakToken = 0;
 
   function queueSpeak(u, delayMs) {
     const token = speakToken;
-    setTimeout(() => {
+    const fire = () => {
       if (token !== speakToken) return; // a newer click won
       speechSynthesis.speak(u);
+    };
+    setTimeout(() => {
+      if (token !== speakToken) return;
+      let waits = 0;
+      const tryFire = () => {
+        if (token !== speakToken) return;
+        if (speechSynthesis.speaking && waits < 20) {
+          waits++; // still busy: check again in 50ms (max 1s)
+          setTimeout(tryFire, 50);
+          return;
+        }
+        fire();
+      };
+      tryFire();
     }, delayMs || 0);
   }
 
@@ -87,7 +104,8 @@ window.Speech = (function () {
     };
     u.onend = stopKeepAlive;
     u.onerror = stopKeepAlive;
-    queueSpeak(u, 80); // let cancel() reset the engine first
+    // a rate change takes longer to settle than plain playback
+    queueSpeak(u, u.rate === 1.0 ? 80 : 160);
     return u;
   }
 

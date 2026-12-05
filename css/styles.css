@@ -308,6 +308,15 @@ body.dark .btn-tr.tr-on { background: #8b46e0; border-color: #6d2fd0; color: #ff
 body.dark .tr-out { background: #241a35; border-color: #403060; color: #d8c6ff; }
 @keyframes trIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+/* Speak: every word of the target sentence is tappable (hear it alone) */
+.speak-word {
+  background: none; border: none; padding: 1px 3px; margin: 0;
+  font: inherit; color: inherit; cursor: pointer; border-radius: 7px;
+  transition: background .1s;
+}
+.speak-word:hover, .speak-word:focus-visible { background: #ddf4ff; color: var(--blue-dark); outline: none; }
+body.dark .speak-word:hover, body.dark .speak-word:focus-visible { background: #12314a; color: #8fd7ff; }
+
 /* ===== End-of-lesson "Review these" ===== */
 .weak-list li.rv-item { display: block; }
 .rv-prompt { display: block; font-weight: 800; font-size: 14px; }

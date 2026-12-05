@@ -18,6 +18,27 @@ const path = require("path");
 const root = __dirname;
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
+// Fake voice recognition, installed before any app script runs, so the whole
+// Speak flow (record → score → word diff → report) can be driven in jsdom.
+// The stub hands back window.__heardText plus a second candidate.
+html = html.replace("<body>", `<body>
+<script>
+window.__heardText = "seven red pens are on the desk";
+window.SpeechRecognition = function () {
+  var rec = { lang: "", interimResults: false, maxAlternatives: 1,
+              onresult: null, onerror: null, onend: null };
+  rec.start = function () {
+    setTimeout(function () {
+      var texts = [window.__heardText, "seven red pens on the desk"];
+      var list = texts.map(function (t) { return { transcript: t, confidence: 0.9 }; });
+      if (rec.onresult) rec.onresult({ results: [list] });
+    }, 0);
+  };
+  rec.stop = function () {};
+  return rec;
+};
+</script>`);
+
 // inline every script so jsdom does not have to fetch resources
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   const code = fs.readFileSync(path.join(root, src), "utf8");
@@ -92,7 +113,7 @@ window.fetch = (url) => {
 
 async function main() {
   // ---- navigation across every view ----
-  ok($$(".nav-btn").length === 12, "nav has 12 buttons (incl. Dict, Words, Notas): " + $$(".nav-btn").length);
+  ok($$(".nav-btn").length === 11, "nav has 11 buttons (Speak lives in Lessons): " + $$(".nav-btn").length);
   for (const b of $$(".nav-btn")) {
     click(b);
     if (b.dataset.view === "notes") {
@@ -154,6 +175,69 @@ async function main() {
   ok(out.textContent.includes(potdBefore.slice(0, 20)), "it translates the whole phrase");
   click($("#potd-tr-slot .btn-tr")); // toggle off
   ok(!$(".tr-out"), "translate panel toggles off");
+  // the daily phrase itself can be wrong → one tap to report it
+  ok(!!$("#potd-report"), "phrase of the day has a ⚠️ Report button");
+  click($("#potd-report"));
+  await tick();
+  const potdCtx = $(".report-ctx");
+  ok(!!potdCtx && /Phrase of the day:/.test(potdCtx.textContent),
+     "the PoD report opens with the phrase attached");
+  click($('.report-overlay [data-act="cancel"]'));
+  await tick();
+  ok(!$(".report-overlay"), "the PoD report dialog closes");
+
+  // ---- Speak lives inside Lessons (no button in the top nav) ----
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  ok(!!$('.module-card[data-mod="speak"]'), "Lessons has the Speak card");
+  ok(!$('.nav-btn[data-view="speak"]'), "Speak has no top-nav button (it lives in Lessons)");
+  click($('.module-card[data-mod="speak"]'));
+  await tick();
+  ok(!!$("#speak-card"), "the Speak screen renders");
+  const targetWords = $$("#speak-target .speak-word");
+  ok(targetWords.length > 3, "every word of the target is tappable (" + targetWords.length + ")");
+  ok(!!$("#speak-tr-slot .btn-tr"), "the sentence being asked has a 🌐");
+  ok(!!$("#btn-speak-report"), "Speak offers a ⚠️ Report button");
+  // tapping a word says just that word (how "chose" is learned from the line)
+  {
+    const realSpeak = window.Speech.speak;
+    const said = [];
+    window.Speech.speak = t => { said.push(t); };
+    click(targetWords[0]);
+    window.Speech.speak = realSpeak;
+    ok(said.length === 1 && said[0] === targetWords[0].dataset.word,
+       "tapping a word hears that word alone (" + said.join(",") + ")");
+  }
+  // record → score, Target and Heard (each with 🔊 + 🌐) and the missed word
+  const targetText = $("#speak-target").textContent.trim();
+  // the first token of the target, cut exactly the way the comparator cuts it
+  const firstToken = targetText.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/)[0];
+  const targetList = targetText.split(/\s+/).filter(Boolean);
+  // say everything EXCEPT the first word of the target, plus an invented one
+  window.__heardText = ["zzz"].concat(targetList.slice(1)).join(" ");
+  click($("#btn-record"));
+  await tick(40);
+  const srTxt = $("#speak-result").textContent;
+  ok(/\/100/.test(srTxt), "a score out of 100 is shown");
+  ok(/Target:/.test(srTxt) && /Heard:/.test(srTxt), "both Target and Heard are shown");
+  ok($$("#speak-result [data-say-line]").length === 2, "Target and Heard each have a 🔊");
+  ok($$("#speak-result .btn-tr").length === 2, "Target and Heard each have a 🌐");
+  ok(srTxt.indexOf("Not heard: " + firstToken) !== -1,
+     "the word it failed to hear is named (" + firstToken + ")");
+  ok(/Extra: zzz/.test(srTxt), "…and the word it invented");
+  ok(/words matched/.test(srTxt), "…plus how many words matched");
+  ok(/also heard/.test(srTxt), "the alternative transcript is shown too");
+  ok(!!$("#btn-result-report"), "the result carries its own ⚠️ Report");
+  // the report dialog carries the exact pair being graded
+  click($("#btn-result-report"));
+  await tick();
+  const speakCtx = $(".report-ctx");
+  ok(!!speakCtx && /Speak — Target:/.test(speakCtx.textContent),
+     "the report opens with the Speak target");
+  ok(!!speakCtx && /Heard:/.test(speakCtx.textContent), "…and with what was heard");
+  click($('.report-overlay [data-act="cancel"]'));
+  await tick();
+  ok(!$(".report-overlay"), "the Speak report dialog closes");
 
   // ---- grammar session: feedback, explanations, back button ----
   click($('.nav-btn[data-view="practice"]'));
@@ -615,6 +699,37 @@ async function main() {
   const dwAfter = $("#app-main").textContent;
   ok(dwAfter.indexOf("ser/estar") !== -1, "meanings are shown once the test is over");
   ok(/Palabras de días anteriores/.test(dwAfter), "the noted list is there to study");
+
+  // ---- the row tells the truth: ✅ right today, ❌ wrong today, ❗ asked before ----
+  {
+    const stNow = JSON.parse(window.localStorage.getItem(dwKey));
+    const todayIds = stNow.log[window.Storage.today()] || [];
+    if (todayIds.length >= 3) {
+      const day = window.Storage.today();
+      stNow.words[todayIds[0]] = { s: 1, f: 0, last: day };
+      stNow.words[todayIds[1]] = { s: 0, f: 2, last: day };
+      stNow.words[todayIds[2]] = { s: 1, f: 1, last: day, prevLast: "2000-01-01" };
+      window.localStorage.setItem(dwKey, JSON.stringify(stNow));
+      click($('.nav-btn[data-view="words"]'));
+      const rows = $$("#dw-today-list li");
+      const enOf = id => { const w = window.DAILY_WORDS.find(x => x.id === id); return w ? w.en : ""; };
+      const rowFor = en => rows.find(r => r.querySelector("b") && r.querySelector("b").textContent === en);
+      const rOk = rowFor(enOf(todayIds[0]));
+      const rNo = rowFor(enOf(todayIds[1]));
+      const rRep = rowFor(enOf(todayIds[2]));
+      ok(!!rOk && /✅/.test(rOk.textContent), "a word answered right today shows ✅");
+      ok(!!rNo && /❌/.test(rNo.textContent), "a word answered WRONG today shows ❌, not ✅");
+      ok(!!rOk && !/❌/.test(rOk.textContent), "…and the right one shows no ❌");
+      ok(!!rRep && /❗/.test(rRep.textContent), "a word asked on an earlier day shows ❗");
+      const repTitles = rRep
+        ? Array.from(rRep.querySelectorAll("span[title]")).map(s => s.getAttribute("title") || "")
+        : [];
+      ok(repTitles.some(t => t.indexOf("2000-01-01") !== -1),
+         "the ❗ tooltip names the earlier day (" + (repTitles.join(" | ") || "none") + ")");
+    } else {
+      ok(false, "three of today's words to check the ✅/❌/❗ marks");
+    }
+  }
 
   // ---- PC layout: the long lists flow in columns (no endless scrolling) ----
   const cssTxt = fs.readFileSync(path.join(root, "css/styles.css"), "utf8");

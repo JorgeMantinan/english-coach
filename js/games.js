@@ -1247,8 +1247,17 @@ window.Games = (function () {
       v === a || (stripTail(v) && stripTail(v) === stripTail(a))));
   }
 
+  // Spanish notes the compact gloss cannot carry (report [11]: "un siglo y un
+  // centenario no es lo mismo"). Shown with the feedback only — never as an
+  // accepted answer, so "centenario" stays wrong for "century".
+  const DW_NOTES = {
+    century: "«century» es «siglo» (100 años). «Centenario» es el aniversario de 100 años, no el siglo.",
+    pension: "Se dice «PEN-shun» /ˈpenʃən/ (la «s» suena «sh»), no «pen-sión»."
+  };
+
   // A word of the day → type its Spanish meaning by hand.
   function qDailyWordReview(item) {
+    const note = DW_NOTES[item.en] || "";
     return {
       type: "fill",
       prompt: "Type the meaning in Spanish",
@@ -1260,7 +1269,7 @@ window.Games = (function () {
       placeholder: "Escribe el significado en español…",
       hint: `${item.posEs} · ${item.en.length} ${item.en.length === 1 ? "letra" : "letras"} · empieza por “${item.en.charAt(0)}”`,
       explanation: "",
-      explanationEs: item.posEs + (item.work ? " · palabra de trabajo" : ""),
+      explanationEs: item.posEs + (item.work ? " · palabra de trabajo" : "") + (note ? " — " + note : ""),
       itemId: item.id,
       dw: true
     };
