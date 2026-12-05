@@ -1504,6 +1504,10 @@
       }
     });
 
+    // "no la sé": skip the word instead of typing junk just to fail
+    const skipBtn = sessionBody.querySelector("#btn-dw-skip");
+    if (skipBtn) skipBtn.addEventListener("click", doSkip);
+
     if (stored) applyStoredResult(stored, q, readyRef);
     else if (reviewing()) setFooter("continue", { label: returnLabel() });
   }
@@ -1590,6 +1594,20 @@
       wrong: !result.correct,
       footerClass: result.correct ? "correct" : "wrong"
     });
+  }
+
+  // "No la sé": identical to pressing Check with an empty box — the word is
+  // noted as failed, the correct meaning is shown and no XP is earned. Saves
+  // the learner from typing any junk just to get the answer on screen.
+  function doSkip() {
+    if (!session || session.finished) return;
+    const q = session.questions[session.idx];
+    if (!q || !q.dw) return; // only the words of the day
+    if (session.results[session.idx]) return; // already answered (reviewing)
+    const ready = session.answerState;
+    if (!ready || !ready.input) return;
+    ready.input.value = ""; // no "Your answer" line for a skipped word
+    doCheck();
   }
 
   function doContinue() {

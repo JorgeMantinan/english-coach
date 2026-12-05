@@ -448,6 +448,8 @@ async function main() {
       typed = true;
       const fillSent = $("#session-body .q-sent");
       const fillHasTr = !!fillSent.querySelector(".btn-tr");
+      // the skip escape hatch belongs to the words of the day only
+      ok(!$("#session-body #btn-dw-skip"), "no skip button outside the words sessions");
       // English sentences must offer the 🌐; a pure-Spanish gloss deliberately
       // has none (there is nothing to translate — and no answer to give away)
       ok(fillHasTr || window.Translate.detect(fillSent.textContent) !== "en",
@@ -567,6 +569,12 @@ async function main() {
           window.Speech.speak = realSpeak;
           ok(heard === shown, "pressing 🔊 speaks the word (" + heard + ")");
         }
+        const skipBtn = $("#session-body #btn-dw-skip");
+        ok(!!skipBtn, "a skip button is offered when the word is not known");
+        ok(!!skipBtn && /Saltar/.test(skipBtn.textContent),
+           "…labelled as a skip (" + ((skipBtn || {}).textContent || "missing") + ")");
+        ok(!!skipBtn && /fallada/.test(skipBtn.title),
+           "…and its tooltip says the word gets noted as failed");
       }
       const glosses = w ? String(w.es).split("/") : ["x"];
       // the first word is answered with its LAST gloss: every listed
@@ -687,10 +695,22 @@ async function main() {
       dwInf++;
       const shown = $("#session-body .q-sent").textContent.trim();
       const w = window.DAILY_WORDS.find(x => x.en === shown);
-      fill.value = w ? String(w.es).split("/")[0] : "x";
-      fill.dispatchEvent(new window.Event("input", { bubbles: true }));
-      click($("#btn-check"));
-      if ($("#session-body .fill-input.correct")) dwInfOk++;
+      if (dwInf === 1 && $("#session-body #btn-dw-skip")) {
+        // "no la sé": skip instead of typing junk just to fail
+        click($("#session-body #btn-dw-skip"));
+        ok(!!$("#session-body .fill-input.wrong"),
+           "skip marks the word wrong without typing anything");
+        ok(/Correct answer/.test(($("#session-footer") || {}).textContent || ""),
+           "…and reveals the meaning straight away");
+        const skipState = w ? JSON.parse(window.localStorage.getItem("englishCoach.dw.v1")).words[w.id] : null;
+        ok(!!skipState && skipState.s === 0 && skipState.f >= 1,
+           "the skipped word is noted as failed: " + JSON.stringify(skipState));
+      } else {
+        fill.value = w ? String(w.es).split("/")[0] : "x";
+        fill.dispatchEvent(new window.Event("input", { bubbles: true }));
+        click($("#btn-check"));
+        if ($("#session-body .fill-input.correct")) dwInfOk++;
+      }
       const cc = $("#btn-continue"); if (cc) click(cc);
       if (dwInf >= 8) break; // way past the first batch of 5
     } else {

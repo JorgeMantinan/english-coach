@@ -403,6 +403,19 @@ body.dark .dict-ce { background: #12121c; border-color: #2a2a3a; }
 .fill-input.correct { border-color: var(--green); background: #d7ffb8; }
 .fill-input.wrong { border-color: var(--red); background: #ffdfe0; }
 
+/* Daily words: "no la sé" — a small escape hatch so the learner never has
+   to type junk just to fail the question */
+.dw-skip {
+  display: inline-block; margin-top: 14px;
+  border: 2px dashed var(--gray-border); background: none;
+  border-radius: 10px; padding: 5px 13px;
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  color: var(--gray-text); cursor: pointer;
+}
+.dw-skip:hover { border-color: var(--orange); color: var(--orange); }
+.dw-skip:disabled { opacity: .45; cursor: default; }
+.dw-skip:disabled:hover { border-color: var(--gray-border); color: var(--gray-text); }
+
 /* Listening */
 .listen-btn-wrap { text-align: center; margin: 20px 0; }
 .btn-listen {

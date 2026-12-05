@@ -1625,6 +1625,17 @@ window.Games = (function () {
         h.textContent = "Hint: " + question.hint;
         bodyEl.appendChild(h);
       }
+      // Daily words: "I don't know it" — skips without typing junk just to
+      // fail. app.js binds it (#btn-dw-skip) and treats it as a wrong answer.
+      if (question.dw) {
+        const skip = document.createElement("button");
+        skip.type = "button";
+        skip.id = "btn-dw-skip";
+        skip.className = "dw-skip";
+        skip.textContent = "⏭ Saltar palabra";
+        skip.title = "No la sé: se anota como fallada y te enseña el significado";
+        bodyEl.appendChild(skip);
+      }
       setTimeout(() => input.focus(), 100);
       // enable check on typing via callback pattern: app polls value on Check click
       onAnswerReady({
