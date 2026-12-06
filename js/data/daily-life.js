@@ -90,5 +90,15 @@ window.DAILY_LIFE = [
   { id:"dl77", topic:"Travel", phrase:"Where can I park the car?", es:"¿Dónde puedo aparcar el coche?", when:"Driving in a new city", ce:"A2" },
   { id:"dl78", topic:"Work", phrase:"I'm going to grab a coffee — want anything?", es:"Voy a tomar un café — ¿quieres algo?", when:"Stepping out", ce:"A2" },
   { id:"dl79", topic:"Home", phrase:"When is trash day?", es:"¿Cuándo es el día de la basura?", when:"Moving into a new place", ce:"A2" },
-  { id:"dl80", topic:"Phone", phrase:"Can I pay my bill online?", es:"¿Puedo pagar mi factura en línea?", when:"Managing my plan", ce:"A2" }
+  { id:"dl80", topic:"Phone", phrase:"Can I pay my bill online?", es:"¿Puedo pagar mi factura en línea?", when:"Managing my plan", ce:"A2" },
+  { id:"dl81", topic:"Health", phrase:"I'd like to refill my prescription.", es:"Quiero renovar mi receta médica.", when:"At the pharmacy", ce:"B1" },
+  { id:"dl82", topic:"Banking", phrase:"Is there a monthly maintenance fee?", es:"¿Hay una comisión de mantenimiento mensual?", when:"Opening an account", ce:"B1" },
+  { id:"dl83", topic:"Food", phrase:"Could I get this without onions, please?", es:"¿Podría traerme esto sin cebolla, por favor?", when:"Customizing an order", ce:"A2" },
+  { id:"dl84", topic:"Shopping", phrase:"Can I use a coupon with that?", es:"¿Puedo usar un cupón con eso?", when:"At the register", ce:"B1" },
+  { id:"dl85", topic:"Small talk", phrase:"How long have you lived here?", es:"¿Cuánto tiempo llevas viviendo aquí?", when:"Getting to know someone", ce:"A2" },
+  { id:"dl86", topic:"Travel", phrase:"Can I check one bag?", es:"¿Puedo facturar una maleta?", when:"At the airline counter", ce:"A2" },
+  { id:"dl87", topic:"Work", phrase:"Can we move the stand-up to 10?", es:"¿Podemos mover la reunión diaria a las 10?", when:"Rescheduling a meeting", ce:"A2" },
+  { id:"dl88", topic:"Home", phrase:"It's your turn to take out the trash.", es:"Te toca sacar la basura.", when:"Household chores", ce:"A2" },
+  { id:"dl89", topic:"Phone", phrase:"I'm not getting any signal here.", es:"No tengo cobertura aquí.", when:"Poor reception", ce:"A2" },
+  { id:"dl90", topic:"US culture", phrase:"Is there an ATM around here?", es:"¿Hay un cajero automático por aquí?", when:"Needing cash", ce:"A2" }
 ];

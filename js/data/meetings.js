@@ -824,5 +824,118 @@ window.MEETINGS = [
       {q:"What is changing in the API?", options:["The endpoint is being deleted","The id field is renamed and pagination is added","Nothing until next year"], answer:1},
       {q:"What do they agree to for the old field?", options:["Remove it immediately","Keep it one more month with usage logging","Keep it forever"], answer:1}
     ]
+  },
+  {
+    id:"mt45", title:"Spike Review: Evaluating a New Library", minutes:8,
+    context:"A one-week spike is finished. You and a teammate present the results to the tech lead and decide what to adopt.",
+    lines:[
+      {speaker:"Tech Lead", text:"You've had a week to evaluate the two PDF libraries. What did you find?"},
+      {speaker:"You", text:"Both generate PDFs correctly. The first one is faster, but its API is callback-based and awkward to wrap."},
+      {speaker:"Teammate", text:"The second one is slower on big documents, but it's promise-based and the output matches our template exactly."},
+      {speaker:"Tech Lead", text:"How big is the speed gap on real data?"},
+      {speaker:"You", text:"On a 40-page report it's 1.2 seconds versus 2 seconds. Users generate a report once, so I don't think speed is the deciding factor."},
+      {speaker:"Teammate", text:"Agreed. Maintenance matters more: the second library ships releases monthly and has a clear migration guide."},
+      {speaker:"Tech Lead", text:"And the license?"},
+      {speaker:"You", text:"Both are permissive. My recommendation is the second one — easier to test and simpler for the team to maintain."},
+      {speaker:"Tech Lead", text:"Sounds reasonable. Write a short decision doc and link it in the ticket."}
+    ],
+    keyPhrases:["What did you find?","What's the deciding factor?","My recommendation is...","Write a short decision doc.","Link it in the ticket."],
+    quiz:[
+      {q:"Why is the second library preferred?", options:["It generates PDFs much faster","It is easier to test and maintain","It has no documentation"], answer:1},
+      {q:"How big is the speed gap on a 40-page report?", options:["1.2 seconds versus 2 seconds","10 seconds versus 60 seconds","There is no difference"], answer:0}
+    ]
+  },
+  {
+    id:"mt46", title:"Demo Prep with Product", minutes:6,
+    context:"The day before the stakeholder demo, you and the product manager walk through the flow and decide what to show.",
+    lines:[
+      {speaker:"PM", text:"Walk me through what you'll show on Thursday. I want to make sure we hit the right highlights."},
+      {speaker:"You", text:"Sure. I'll start with the new onboarding flow, then show the reports dashboard and the CSV export."},
+      {speaker:"PM", text:"Can we show the real-time charts? The client asked about those."},
+      {speaker:"You", text:"We can, but the data in staging is a week old. I'll refresh the seed data the night before so it looks current."},
+      {speaker:"PM", text:"Good. What about the settings page? It's still half-finished."},
+      {speaker:"You", text:"I'd skip it. We'd be demoing incomplete screens and inviting questions we can't answer yet."},
+      {speaker:"PM", text:"Fair. Let's keep it to ten minutes and leave five for questions."},
+      {speaker:"You", text:"Works for me. I'll do a dry run on Wednesday afternoon and post the script in the channel."}
+    ],
+    keyPhrases:["Walk me through what you'll show.","Can we show...?","I'd skip it.","Let's keep it to ten minutes.","I'll do a dry run."],
+    quiz:[
+      {q:"Why will the speaker refresh the staging data?", options:["To speed up the demo","So the charts look current","To fix a broken chart"], answer:1},
+      {q:"What do they decide about the settings page?", options:["Show it first","Skip it","Finish it before Thursday"], answer:1}
+    ]
+  },
+  {
+    id:"mt47", title:"1:1: Feedback on Your Code Reviews", minutes:8,
+    context:"Your manager brings up feedback from teammates: your pull request comments sometimes sound too blunt. You discuss how to improve.",
+    lines:[
+      {speaker:"Manager", text:"How's everything going? One thing I wanted to mention: a couple of teammates said your PR comments can come across as blunt."},
+      {speaker:"You", text:"Oh, I didn't realize that. I try to be direct so nobody has to guess."},
+      {speaker:"Manager", text:"Direct is good; blunt is different. For example, 'this is wrong' lands harder than 'did you consider handling the empty case here?'"},
+      {speaker:"You", text:"That's fair. I'll reread my comments before posting and soften the ones that only point out problems."},
+      {speaker:"Manager", text:"Thanks. And pair the criticism with something that worked — people receive feedback much better that way."},
+      {speaker:"You", text:"Will do. Is there anything else I should know about how the team sees my reviews?"},
+      {speaker:"Manager", text:"Actually, everyone appreciates that you respond quickly. Keep that up."}
+    ],
+    keyPhrases:["One thing I wanted to mention:...","Direct is good; blunt is different.","Did you consider...?","I'll reread my comments before posting.","Keep that up."],
+    quiz:[
+      {q:"What feedback does the manager give?", options:["Your reviews are too slow","Your comments can sound too blunt","You approve PRs without reading them"], answer:1},
+      {q:"Which comment sounds softer?", options:["Did you consider handling the empty case here?","This is wrong.","Fix this now."], answer:0}
+    ]
+  },
+  {
+    id:"mt48", title:"Pair Programming on a Tricky Bug", minutes:7,
+    context:"You pair with a teammate to track down a bug that only shows up in production.",
+    lines:[
+      {speaker:"Teammate", text:"Okay, what do we know so far? Start from the beginning."},
+      {speaker:"You", text:"Users see an empty cart after they've been idle for a while. Fresh sessions work fine."},
+      {speaker:"Teammate", text:"Idle sessions only — so my guess is the session is expiring. Let's check the logs for one of those users."},
+      {speaker:"You", text:"Good idea. Here: the request comes back with a 401, and the client clears the cart on any error."},
+      {speaker:"Teammate", text:"Found it. The client treats an expired session like a real failure instead of refreshing the token."},
+      {speaker:"You", text:"So the fix is on the frontend: refresh the token first, and only clear the cart on a genuine 401."},
+      {speaker:"Teammate", text:"Right. You take the refresh logic, and I'll write the test for the expiry path."},
+      {speaker:"You", text:"Deal. Let's push it as one pull request so the changes stay together."}
+    ],
+    keyPhrases:["Start from the beginning.","Let's check the logs for...","Found it.","You take..., and I'll...","Deal."],
+    quiz:[
+      {q:"When does the bug happen?", options:["Only after the session has been idle","Every time the cart is opened","Only on mobile phones"], answer:0},
+      {q:"What is the fix?", options:["Clear the cart on every error","Refresh the token before clearing the cart","Disable the cart completely"], answer:1}
+    ]
+  },
+  {
+    id:"mt49", title:"Interview Debrief with the Panel", minutes:6,
+    context:"Right after a candidate interview, the panel compares notes and decides whether to move forward.",
+    lines:[
+      {speaker:"Interviewer 1", text:"Thanks for joining the debrief. Let's go around: how did the coding exercise go?"},
+      {speaker:"You", text:"Strong. She reached an optimal solution in about fifteen minutes and explained her tradeoffs clearly."},
+      {speaker:"Interviewer 2", text:"Agreed on the code. I was less sure about her answer on working with a difficult teammate — it stayed pretty vague."},
+      {speaker:"You", text:"Fair. I'd want one more example with specifics. What did you think of the system design round?"},
+      {speaker:"Interviewer 1", text:"Solid. She drew the data flow first and asked about consistency requirements before jumping to solutions."},
+      {speaker:"Interviewer 2", text:"Then my recommendation is a lean toward hire, with one more behavioral question in the next round."},
+      {speaker:"You", text:"Works for me. I'll write up my scorecard before the end of the day."}
+    ],
+    keyPhrases:["Let's go around:...","I'd want one more example with specifics.","My recommendation is a lean toward hire.","I'll write up my scorecard."],
+    quiz:[
+      {q:"What was weak in the candidate's performance?", options:["The coding exercise","The answer about a difficult teammate","The system design round"], answer:1},
+      {q:"What does the panel decide?", options:["A no-hire","A lean toward hire with another round","An immediate offer"], answer:1}
+    ]
+  },
+  {
+    id:"mt50", title:"Failed Deploy: Rollback or Roll Forward", minutes:7,
+    context:"A deploy introduced a bug in the export job. The team decides whether to roll back or fix forward.",
+    lines:[
+      {speaker:"Tech Lead", text:"The export job has been failing since the 10 AM deploy. Do we roll back or fix forward?"},
+      {speaker:"You", text:"Rolling back is safer. That change touched the job runner, so other scheduled jobs could be affected too."},
+      {speaker:"DevOps", text:"Rollback takes about five minutes, but we'd lose the two migrations that already ran."},
+      {speaker:"You", text:"Those migrations are additive, so the previous version still runs fine against the new schema."},
+      {speaker:"Tech Lead", text:"Then let's roll back first and debug afterward. How soon can we be back?"},
+      {speaker:"DevOps", text:"Five minutes. I'll start it now."},
+      {speaker:"You", text:"I'll watch the error rate and post in the incident channel until it's clean."},
+      {speaker:"Tech Lead", text:"Perfect. Once we're stable, we'll fix the job and ship it this afternoon."}
+    ],
+    keyPhrases:["Do we roll back or fix forward?","Rolling back is safer.","Those migrations are additive.","Let's roll back first and debug afterward.","I'll watch the error rate."],
+    quiz:[
+      {q:"What does the team decide to do first?", options:["Fix forward immediately","Roll back, then debug","Wait until tomorrow"], answer:1},
+      {q:"Why is the rollback safe for the migrations?", options:["They were never run","They are additive, so the old version still works","Migrations always roll back automatically"], answer:1}
+    ]
   }
 ];

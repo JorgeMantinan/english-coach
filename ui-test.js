@@ -419,7 +419,7 @@ async function main() {
   // ---- dictionary ----
   click($('.nav-btn[data-view="dict"]'));
   const entries = $$(".dict-entry");
-  ok(entries.length === 160, "dictionary lists all phrasal verbs: " + entries.length);
+  ok(entries.length === 170, "dictionary lists all phrasal verbs: " + entries.length);
   ok(!!entries[0].querySelector(".btn-opt-audio"), "dictionary entry has audio");
   ok(!!entries[0].querySelector(".btn-tr"), "dictionary entry has translate");
   ok(!!$(".dict-ex .btn-tr"), "example sentence can be translated");
@@ -440,7 +440,7 @@ async function main() {
   search.dispatchEvent(new window.Event("input", { bubbles: true }));
   const idiomsChip = $$('.dict-filters .sound-filter').find(b => b.dataset.cat === "idioms");
   click(idiomsChip);
-  ok($$(".dict-entry").length === 60, "category switch works: " + $$(".dict-entry").length);
+  ok($$(".dict-entry").length === 70, "category switch works: " + $$(".dict-entry").length);
 
   // ---- prompt speaker must never play the answer ----
   click($('.nav-btn[data-view="practice"]'));

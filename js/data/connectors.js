@@ -79,5 +79,15 @@ window.CONNECTORS = [
   { id:"cn77", connector:"on the whole", function:"generalize", es:"en líneas generales", example:"On the whole, the migration went better than expected.", ce:"B1" },
   { id:"cn78", connector:"with that in mind", function:"consideration", es:"teniendo eso en cuenta", example:"The team is short-handed. With that in mind, we cut the scope.", ce:"B2" },
   { id:"cn79", connector:"to be fair", function:"opinion", es:"para ser justos", example:"To be fair, we didn't give them enough time.", ce:"B1" },
-  { id:"cn80", connector:"needless to say", function:"emphasis", es:"no hace falta decir", example:"Needless to say, we fixed the security issue first.", ce:"B2" }
+  { id:"cn80", connector:"needless to say", function:"emphasis", es:"no hace falta decir", example:"Needless to say, we fixed the security issue first.", ce:"B2" },
+  { id:"cn81", connector:"to begin with", function:"first point", es:"para empezar", example:"To begin with, let's review the goals of the sprint.", ce:"B1" },
+  { id:"cn82", connector:"for the most part", function:"generalize — mostly", es:"en su mayor parte", example:"For the most part, the migration went smoothly.", ce:"B1" },
+  { id:"cn83", connector:"on top of that", function:"addition", es:"además de eso", example:"The server is overloaded. On top of that, the cache is cold.", ce:"B1" },
+  { id:"cn84", connector:"at first glance", function:"impression", es:"a primera vista", example:"At first glance, the code looks clean, but the tests are missing.", ce:"B2" },
+  { id:"cn85", connector:"in the event that", function:"condition", es:"en caso de que", example:"In the event that the deploy fails, we roll back immediately.", ce:"B2" },
+  { id:"cn86", connector:"so far", function:"time", es:"hasta ahora", example:"So far, the new version has no reported bugs.", ce:"A2" },
+  { id:"cn87", connector:"as opposed to", function:"contrast", es:"a diferencia de, en contraposición a", example:"We need a managed service as opposed to self-hosting everything.", ce:"B2" },
+  { id:"cn88", connector:"not to mention", function:"emphasis", es:"por no hablar de", example:"We're behind schedule, not to mention short on budget.", ce:"B1" },
+  { id:"cn89", connector:"all things considered", function:"evaluation", es:"considerando todo", example:"All things considered, the release went better than expected.", ce:"B2" },
+  { id:"cn90", connector:"be that as it may", function:"concession", es:"sea como sea", example:"The estimate is tight. Be that as it may, we committed to the date.", ce:"B2" }
 ];

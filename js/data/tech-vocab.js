@@ -169,5 +169,15 @@ window.TECH_VOCAB = [
   { id:"tv167", term:"flaky test", category:"dev", es:"test inestable, test intermitente", example:"The flaky test fails about one run in ten.", ce:"B1" },
   { id:"tv168", term:"environment variable", category:"dev", es:"variable de entorno", example:"Store the secret in an environment variable, not in code.", ce:"B1" },
   { id:"tv169", term:"linter", category:"dev", es:"linter, analizador de estilo", example:"Run the linter before you commit.", ce:"B1" },
-  { id:"tv170", term:"health check", category:"devops", es:"comprobación de estado", example:"Configure a health check for each server.", ce:"B1" }
+  { id:"tv170", term:"health check", category:"devops", es:"comprobación de estado", example:"Configure a health check for each server.", ce:"B1" },
+  { id:"tv171", term:"smoke test", category:"dev", es:"test de humo", example:"Run a smoke test after the deploy to catch obvious errors.", ce:"B1" },
+  { id:"tv172", term:"cherry-pick", category:"git", es:"cherry-pick, aplicar un commit concreto", example:"You can cherry-pick the fix into the release branch.", ce:"B2" },
+  { id:"tv173", term:"monorepo", category:"git", es:"monorepo, repositorio único", example:"We keep the web app and the API in a monorepo.", ce:"B1" },
+  { id:"tv174", term:"amend", category:"git", es:"enmendar, modificar un commit", example:"You can amend the last commit to fix the typo before you push.", ce:"B2" },
+  { id:"tv175", term:"upstream", category:"git", es:"upstream, proyecto original", example:"Fetch the latest changes from upstream before you start.", ce:"B2" },
+  { id:"tv176", term:"code smell", category:"dev", es:"code smell, señal de diseño deficiente", example:"A long function with many parameters is a code smell.", ce:"B1" },
+  { id:"tv177", term:"pair programming", category:"work", es:"programación en parejas", example:"We use pair programming for the tricky parts of the migration.", ce:"B1" },
+  { id:"tv178", term:"burndown chart", category:"agile", es:"gráfico de burndown", example:"The burndown chart shows how much work is left this sprint.", ce:"B1" },
+  { id:"tv179", term:"epic", category:"agile", es:"épica, objetivo grande", example:"Each epic breaks down into several user stories.", ce:"B1" },
+  { id:"tv180", term:"hot reload", category:"dev", es:"recarga en caliente", example:"Hot reload updates the page as soon as you save a file.", ce:"B1" }
 ];

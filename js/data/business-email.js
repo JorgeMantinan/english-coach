@@ -47,5 +47,13 @@ window.BUSINESS_EMAIL = [
   { id:"be45", category:"clarify", phrase:"To summarize what we agreed...", es:"Para resumir lo que acordamos...", when:"Recapping before you act", ce:"B1" },
   { id:"be46", category:"positive", phrase:"Thanks for the quick turnaround.", es:"Gracias por la rápida gestión.", when:"After fast delivery", ce:"B1" },
   { id:"be47", category:"schedule", phrase:"That time works on my end.", es:"Ese horario me viene bien.", when:"Confirming availability", ce:"A2" },
-  { id:"be48", category:"request", phrase:"Would you mind taking a look at this?", es:"¿Le importaría echarle un vistazo a esto?", when:"Softening a review request", ce:"B1" }
+  { id:"be48", category:"request", phrase:"Would you mind taking a look at this?", es:"¿Le importaría echarle un vistazo a esto?", when:"Softening a review request", ce:"B1" },
+  { id:"be49", category:"request", phrase:"Could you please confirm receipt of this email?", es:"¿Podría confirmar la recepción de este correo?", when:"Making sure it arrived", ce:"B1" },
+  { id:"be50", category:"deadline", phrase:"I'll send the final version by Thursday.", es:"Le enviaré la versión final el jueves.", when:"Committing to a date", ce:"A2" },
+  { id:"be51", category:"closing", phrase:"Have a great weekend!", es:"¡Que tengan un gran fin de semana!", when:"Friday sign-off", ce:"A2" },
+  { id:"be52", category:"apology", phrase:"I'm sorry about the mix-up on my end.", es:"Disculpe el lío de mi parte.", when:"Owning a small mistake", ce:"B1" },
+  { id:"be53", category:"clarify", phrase:"To be clear, this change affects only the mobile app.", es:"Para que quede claro, este cambio afecta solo a la aplicación móvil.", when:"Narrowing the scope", ce:"B1" },
+  { id:"be54", category:"positive", phrase:"Kudos to the team for shipping on time.", es:"Felicidades al equipo por lanzar a tiempo.", when:"Praising the team", ce:"B1" },
+  { id:"be55", category:"schedule", phrase:"Do you have 15 minutes to chat today?", es:"¿Tiene 15 minutos para hablar hoy?", when:"Ad-hoc meeting request", ce:"A2" },
+  { id:"be56", category:"greeting", phrase:"I hope your week is off to a good start.", es:"Espero que tu semana haya empezado bien.", when:"Friendly Monday opening", ce:"A2" }
 ];

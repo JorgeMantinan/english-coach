@@ -41,5 +41,13 @@ window.NUMBERS_DATES = [
   { id:"nd35", kind:"time", written:"2:45 PM", spoken:"two forty-five PM", es:"dos cuarenta y cinco de la tarde", trap:"En inglés la hora va en positivo: 'two forty-five'. En español decimos 'menos cuarto'", ce:"A2" },
   { id:"nd36", kind:"time", written:"9:05 AM", spoken:"nine oh five", es:"nueve cero cinco de la mañana", trap:"El cero de los minutos suena 'oh': 'nine oh five', no 'nine zero five'", ce:"A2" },
   { id:"nd37", kind:"date", written:"11/05/2025", spoken:"November fifth, twenty twenty-five", es:"5 de noviembre de 2025", trap:"Formato EE.UU.: mes/día/año — 11/05 es el 5 de noviembre, no el 11 de mayo", ce:"B1" },
-  { id:"nd38", kind:"other", written:"404", spoken:"four oh four", es:"error 404 (página no encontrada)", trap:"Se lee dígito a dígito con 'oh': 'four oh four', no 'four hundred four'", ce:"B1" }
+  { id:"nd38", kind:"other", written:"404", spoken:"four oh four", es:"error 404 (página no encontrada)", trap:"Se lee dígito a dígito con 'oh': 'four oh four', no 'four hundred four'", ce:"B1" },
+  { id:"nd39", kind:"time", written:"12:00 PM", spoken:"twelve noon", es:"las doce del mediodía", trap:"A las 12:00 del mediodía se dice 'noon' o 'twelve noon', no 'twelve PM'", ce:"A2" },
+  { id:"nd40", kind:"time", written:"12:00 AM", spoken:"midnight", es:"las doce de la medianoche", trap:"A las 12:00 AM se dice 'midnight', no 'twelve AM'", ce:"A2" },
+  { id:"nd41", kind:"date", written:"October 22nd", spoken:"October twenty-second", es:"22 de octubre", trap:"Se dice 'twenty-second' (el ordinal va al final), no 'October twenty-two'", ce:"A2" },
+  { id:"nd42", kind:"date", written:"2026", spoken:"twenty twenty-six", es:"dos mil veintiséis", trap:"En EE.UU. se dice 'twenty twenty-six', no 'two thousand twenty-six'", ce:"B1" },
+  { id:"nd43", kind:"other", written:"24/7", spoken:"twenty-four seven", es:"las 24 horas, los 7 días", trap:"Se dice 'twenty-four seven' sin 'to'; nunca 'twenty-four over seven'", ce:"B1" },
+  { id:"nd44", kind:"other", written:"94107", spoken:"nine four one zero seven", es:"código postal 94107", trap:"Los códigos postales se leen dígito a dígito con 'zero', no como un número normal", ce:"B1" },
+  { id:"nd45", kind:"other", written:"6 figures", spoken:"six figures", es:"salario de seis cifras", trap:"No es '6 figuras': es un salario de 6 cifras (de 100,000 a 999,999 al año)", ce:"B1" },
+  { id:"nd46", kind:"time", written:"1.5 hours", spoken:"an hour and a half", es:"hora y media", trap:"En conversación se dice 'an hour and a half', no 'one point five hours'", ce:"B1" }
 ];

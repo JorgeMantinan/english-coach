@@ -87,5 +87,13 @@ window.LISTENING = [
   { id:"ls85", text:"The build failed because a test broke.", topic:"devops", es:"La compilación falló porque un test se rompió.", ce:"B1" },
   { id:"ls86", text:"Let's estimate the tickets with story points.", topic:"agile", es:"Estimemos los tickets con puntos de historia.", ce:"B1" },
   { id:"ls87", text:"I'll be offline for lunch until one.", topic:"work", es:"Estaré desconectado para comer hasta la una.", ce:"A2" },
-  { id:"ls88", text:"Could you approve my pull request today?", topic:"git", es:"¿Podrías aprobar mi pull request hoy?", ce:"B1" }
+  { id:"ls88", text:"Could you approve my pull request today?", topic:"git", es:"¿Podrías aprobar mi pull request hoy?", ce:"B1" },
+  { id:"ls89", text:"Please merge the branch after CI passes.", topic:"git", es:"Fusiona la rama después de que pase CI.", ce:"B1" },
+  { id:"ls90", text:"Can we move the demo to Thursday?", topic:"meetings", es:"¿Podemos mover la demo al jueves?", ce:"A2" },
+  { id:"ls91", text:"The new version is live in production.", topic:"devops", es:"La nueva versión ya está en producción.", ce:"B1" },
+  { id:"ls92", text:"I'll update the ticket with the details.", topic:"agile", es:"Actualizaré el ticket con los detalles.", ce:"B1" },
+  { id:"ls93", text:"The database query is slow without an index.", topic:"dev", es:"La consulta a la base de datos es lenta sin índice.", ce:"B1" },
+  { id:"ls94", text:"I'll send you the meeting notes today.", topic:"work", es:"Te enviaré las notas de la reunión hoy.", ce:"A2" },
+  { id:"ls95", text:"The monitoring dashboard shows a traffic spike.", topic:"devops", es:"El panel de monitorización muestra un pico de tráfico.", ce:"B1" },
+  { id:"ls96", text:"Let's move the unfinished tickets to the next sprint.", topic:"agile", es:"Movamos los tickets sin terminar al próximo sprint.", ce:"B1" }
 ];

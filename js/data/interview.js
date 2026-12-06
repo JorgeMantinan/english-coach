@@ -612,5 +612,77 @@ window.INTERVIEW = [
     tips:"Mention the four golden signals and alerting on user-facing symptoms.",
     es:"¿Cómo monitorizas un servicio en producción?",
     keywords:["four golden signals","latency","errors","saturation","runbook","alert noise"]
+  },
+  {
+    id:"iv69",
+    category:"intro",
+    question:"What are your professional goals for the next few years?",
+    answer:"I want to grow into a role where I own systems end to end and help newer engineers level up. Along the way I want to keep deepening my skills in distributed systems and get better at mentoring. I'm looking for a team where that kind of growth is possible.",
+    tips:"Tie your goals to what this role can offer. Show direction without demanding a specific title.",
+    es:"¿Cuáles son tus objetivos profesionales para los próximos años?",
+    keywords:["own systems end to end","mentoring","distributed systems","growth","team"]
+  },
+  {
+    id:"iv70",
+    category:"technical",
+    question:"How do you decide when to refactor versus rewrite?",
+    answer:"I refactor by default. When the tests are solid and the architecture still fits the problem, I improve it in small steps. I only consider a rewrite when the core assumptions are wrong or the maintenance cost outweighs rebuilding — and even then I'd do it incrementally behind the same interfaces.",
+    tips:"Argue for incremental change. A full-rewrite answer usually signals inexperience.",
+    es:"¿Cómo decides cuándo refactorizar y cuándo reescribir?",
+    keywords:["refactor by default","small steps","maintenance cost","incrementally","interfaces"]
+  },
+  {
+    id:"iv71",
+    category:"behavioral",
+    question:"Tell me about a time you helped your team improve a process.",
+    answer:"Our deploys took over 40 minutes, so people only released on Tuesdays. I added caching to the pipeline, split the test suite, and moved the slow integration tests to a nightly run. Deploys dropped to 12 minutes, and we started shipping every day.",
+    tips:"Pick a process problem, describe your specific actions, and quantify the result.",
+    es:"Háblame de una vez que ayudaste a tu equipo a mejorar un proceso.",
+    keywords:["deploys","pipeline","nightly run","quantify","shipping"]
+  },
+  {
+    id:"iv72",
+    category:"situational",
+    question:"What would you do if you discovered a security vulnerability in production?",
+    answer:"I'd avoid exploiting it and report it privately to the security team the same day. Then I'd help assess the impact, patch it behind a feature flag if needed, and rotate any credentials that could have been exposed. Afterward I'd push for a review so similar issues get caught earlier.",
+    tips:"Emphasize responsible disclosure, fast communication, and prevention — never a public demo of the exploit.",
+    es:"¿Qué harías si descubrieras una vulnerabilidad de seguridad en producción?",
+    keywords:["report privately","assess","rotate credentials","feature flag","prevention"]
+  },
+  {
+    id:"iv73",
+    category:"technical",
+    question:"What is eventual consistency and when is it acceptable?",
+    answer:"Eventual consistency means copies of the data may briefly disagree, but they converge once the writes stop. It's acceptable where a short delay is tolerable, like view counts or notification badges. For payments or booking seats I'd choose strong consistency, because a stale read has a real cost.",
+    tips:"Give a definition plus a clear example of where each consistency model fits.",
+    es:"¿Qué es la consistencia eventual y cuándo es aceptable?",
+    keywords:["converge","short delay","strong consistency","stale read","tradeoff"]
+  },
+  {
+    id:"iv74",
+    category:"behavioral",
+    question:"Tell me about a time you had to say no to a request.",
+    answer:"A stakeholder asked for a custom report in the middle of a sprint. I explained that we were committed to the release, then offered an alternative: the standard export covered most of their needs, and I'd schedule the custom report for the next sprint. They agreed, and we still shipped on time.",
+    tips:"Saying no is a skill. Show that you offer alternatives instead of a flat refusal.",
+    es:"Háblame de una vez que tuviste que decir que no a una petición.",
+    keywords:["explained","offered an alternative","next sprint","shipped on time","push back"]
+  },
+  {
+    id:"iv75",
+    category:"closing",
+    question:"What would your first 90 days look like here?",
+    answer:"I'd spend the first two weeks onboarding: reading the docs, setting up my environment, and shipping a small fix. By 30 days I'd be picking up normal tickets without much hand-holding, and by 90 days I'd own a feature end to end and be reviewing other people's pull requests.",
+    tips:"Show a realistic ramp: learn first, contribute early, own real work by 90 days.",
+    es:"¿Cómo serían tus primeros 90 días en este puesto?",
+    keywords:["onboarding","small fix","normal tickets","own a feature","end to end"]
+  },
+  {
+    id:"iv76",
+    category:"technical",
+    question:"How do you keep a codebase easy for new developers to join?",
+    answer:"Good README files, a setup script that works on the first try, clear module boundaries, and tests that show how the code is used. I also value small pull requests and comments where the logic is subtle. Onboarding speed is a real metric of code health.",
+    tips:"Frame onboarding as an engineering metric, not just kindness to newcomers.",
+    es:"¿Cómo mantienes una base de código fácil de entender para nuevos desarrolladores?",
+    keywords:["README","setup script","small pull requests","onboarding speed","code health"]
   }
 ];

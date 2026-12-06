@@ -59,5 +59,15 @@ window.IDIOMS = [
   { id:"id57", idiom:"on the fly", es:"sobre la marcha, improvisadamente", example:"We fixed the bug on the fly during the call.", ce:"B1" },
   { id:"id58", idiom:"in the nick of time", es:"en el último momento, justo a tiempo", example:"The backup arrived in the nick of time.", ce:"B2" },
   { id:"id59", idiom:"bite off more than you can chew", es:"tragar más de lo que se puede morder, asumir demasiado", example:"Be careful not to bite off more than you can chew this sprint.", ce:"B2" },
-  { id:"id60", idiom:"a gray area", es:"zona gris, algo ambiguo", example:"Whether this needs approval is a gray area.", ce:"B1" }
+  { id:"id60", idiom:"a gray area", es:"zona gris, algo ambiguo", example:"Whether this needs approval is a gray area.", ce:"B1" },
+  { id:"id61", idiom:"get down to business", es:"centrarse en el asunto, pasar directamente a los temas", example:"We only have 30 minutes, so let's get down to business.", ce:"B1" },
+  { id:"id62", idiom:"keep your head above water", es:"salir a flote, no ahogarse (sobrevivir a la carga)", example:"These runbooks help you keep your head above water during an incident.", ce:"B2" },
+  { id:"id63", idiom:"the lion's share", es:"la parte del león, la mayor parte", example:"Most of our sprint goes to bug fixes — that's the lion's share.", ce:"B2" },
+  { id:"id64", idiom:"wear many hats", es:"llevar muchos sombreros, hacer un poco de todo", example:"At a small startup you wear many hats.", ce:"B1" },
+  { id:"id65", idiom:"on the back burner", es:"aparcado, en segundo plano", example:"The refactor is on the back burner until after the launch.", ce:"B1" },
+  { id:"id66", idiom:"circle back", es:"retomar el tema más adelante, volver sobre el asunto", example:"Let's circle back to this after the demo.", ce:"B1" },
+  { id:"id67", idiom:"get the green light", es:"recibir el visto bueno, la aprobación", example:"We can't start the migration until we get the green light from the client.", ce:"B1" },
+  { id:"id68", idiom:"think on your feet", es:"improvisar con rapidez, pensar rápido", example:"In a live demo you have to think on your feet when something breaks.", ce:"B1" },
+  { id:"id69", idiom:"a stepping stone", es:"un trampolín, un peldaño", example:"This support role was a stepping stone to my first developer job.", ce:"B1" },
+  { id:"id70", idiom:"pull the plug", es:"tirar de la clavija, cancelar algo de raíz", example:"We may have to pull the plug on the experiment if it keeps failing.", ce:"B1" }
 ];

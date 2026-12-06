@@ -47,5 +47,13 @@ window.HR_VOCAB = [
   { id:"hr45", term:"overtime", es:"horas extras", example:"I worked overtime to meet the release date.", when:"Extra hours", ce:"A2" },
   { id:"hr46", term:"requisition", es:"solicitud de contratación", example:"The requisition for the backend role was approved.", when:"Hiring process", ce:"B2" },
   { id:"hr47", term:"referral", es:"recomendación, referido", example:"I gave him a referral for the open role.", when:"Hiring through contacts", ce:"B1" },
-  { id:"hr48", term:"on-call", es:"guardia de turno", example:"The on-call engineer paged us at 2 a.m.", when:"Incident coverage", ce:"B2" }
+  { id:"hr48", term:"on-call", es:"guardia de turno", example:"The on-call engineer paged us at 2 a.m.", when:"Incident coverage", ce:"B2" },
+  { id:"hr49", term:"action item", es:"punto de acción, tarea pendiente", example:"I'll take the action item and update the docs.", when:"After meetings", ce:"B1" },
+  { id:"hr50", term:"blocker", es:"bloqueo", example:"The missing API key is a blocker for the QA team.", when:"Standup discussion", ce:"B1" },
+  { id:"hr51", term:"tech debt", es:"deuda técnica", example:"We set aside a sprint to pay down the tech debt.", when:"Code quality", ce:"B2" },
+  { id:"hr52", term:"scope creep", es:"deriva de alcance", example:"The launch slipped because of scope creep.", when:"Project management", ce:"B2" },
+  { id:"hr53", term:"code review", es:"revisión de código", example:"I left my comments on the code review this morning.", when:"Before merging", ce:"A2" },
+  { id:"hr54", term:"stakeholder", es:"parte interesada", example:"The stakeholder wants a status update every Friday.", when:"Project communication", ce:"B2" },
+  { id:"hr55", term:"relocation package", es:"paquete de reubicación", example:"The relocation package covered my moving expenses.", when:"Job offer extras", ce:"B2" },
+  { id:"hr56", term:"backfill", es:"cobertura de vacante", example:"We opened a backfill for the engineer who resigned.", when:"Replacing someone", ce:"B2" }
 ];

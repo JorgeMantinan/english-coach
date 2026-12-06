@@ -59,5 +59,15 @@ window.COLLOCATIONS = [
   { id:"cl57", first:"pay", second:"a bill", es:"pagar una factura", example:"Don't forget to pay the bill before the due date.", ce:"A2" },
   { id:"cl58", first:"set", second:"a deadline", es:"fijar una fecha límite", example:"We set a deadline for the refactor.", ce:"B1" },
   { id:"cl59", first:"build", second:"a prototype", es:"construir un prototipo", example:"We build a prototype before writing the full implementation.", ce:"B1" },
-  { id:"cl60", first:"raise", second:"an issue", es:"registrar una incidencia", example:"Raise an issue if you find a bug in the API.", ce:"B1" }
+  { id:"cl60", first:"raise", second:"an issue", es:"registrar una incidencia", example:"Raise an issue if you find a bug in the API.", ce:"B1" },
+  { id:"cl61", first:"take", second:"a day off", es:"tomarse un día libre", example:"I need to take a day off after this release.", ce:"A2" },
+  { id:"cl62", first:"meet", second:"expectations", es:"cumplir las expectativas", example:"The new version meets the expectations of our users.", ce:"B1" },
+  { id:"cl63", first:"miss", second:"a meeting", es:"faltar a una reunión", example:"I have to miss the meeting because of a dentist appointment.", ce:"A2" },
+  { id:"cl64", first:"reach", second:"an agreement", es:"llegar a un acuerdo", example:"After two calls, we reached an agreement on the scope.", ce:"B1" },
+  { id:"cl65", first:"follow", second:"best practices", es:"seguir las mejores prácticas", example:"Always follow best practices when you review unfamiliar code.", ce:"B1" },
+  { id:"cl66", first:"share", second:"your screen", es:"compartir la pantalla", example:"Can you share your screen so we can look at the bug together?", ce:"A2" },
+  { id:"cl67", first:"apply", second:"for a job", es:"solicitar un empleo", example:"I applied for a job at a small company downtown.", ce:"A2" },
+  { id:"cl68", first:"keep", second:"a backup", es:"tener una copia de seguridad", example:"Always keep a backup before you run the migration script.", ce:"B1" },
+  { id:"cl69", first:"break", second:"the build", es:"romper la compilación", example:"Run the tests before you commit so you don't break the build.", ce:"B1" },
+  { id:"cl70", first:"set", second:"a reminder", es:"poner un recordatorio", example:"I set a reminder for the weekly one-on-one.", ce:"A2" }
 ];

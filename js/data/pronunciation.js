@@ -330,7 +330,13 @@ window.PRON = {
     { id:"mp22", a:"how", b:"who", focus:"/aʊ/ vs /uː/", es:"how=cómo, who=quién.", tip:"'how' diptongo au, 'who' u larga." },
     { id:"mp23", a:"vet", b:"wet", focus:"/v/ vs /w/", es:"vet=veterinario, wet=mojado.", tip:"'vet' labios vibran, 'w' labios redondeados sin vibrar." },
     { id:"mp24", a:"fan", b:"van", focus:"/f/ vs /v/", es:"fan=ventilador/aficionado, van=furgoneta.", tip:"'fan' solo aire, 'van' aire + vibración de labios." },
-    { id:"mp25", a:"bat", b:"bad", focus:"/t/ vs /d/", es:"bat=murciélago, bad=malo.", tip:"'t' sin voz, 'd' con voz (garganta vibra)." }
+    { id:"mp25", a:"bat", b:"bad", focus:"/t/ vs /d/", es:"bat=murciélago, bad=malo.", tip:"'t' sin voz, 'd' con voz (garganta vibra)." },
+    { id:"mp26", a:"choke", b:"joke", focus:"/tʃ/ vs /dʒ/", es:"choke=ahogar, joke=broma.", tip:"La 'ch' suena /tʃ/; la 'j' americana es /dʒ/ sonora." },
+    { id:"mp27", a:"think", b:"fin", focus:"/θ/ vs /f/", es:"think=pensar, fin=final.", tip:"La 'th' pone la lengua entre los dientes; la 'f' muerde el labio inferior." },
+    { id:"mp28", a:"then", b:"den", focus:"/ð/ vs /d/", es:"then=luego, den=madriguera.", tip:"Then lleva la 'th' vibrada (con voz); den es una 'd' normal." },
+    { id:"mp29", a:"sip", b:"ship", focus:"/s/ vs /ʃ/", es:"sip=sorbo, ship=barco.", tip:"Ship lleva la 'sh' de 'show'; sip solo la 's' apretada." },
+    { id:"mp30", a:"sin", b:"sing", focus:"/n/ vs /ŋ/", es:"sin=pecado, sing=cantar.", tip:"Sing termina en /ŋ/, la 'ng' que suena en la garganta y sale por la nariz." },
+    { id:"mp31", a:"met", b:"net", focus:"/m/ vs /n/", es:"met=se encontró (meet), net=red.", tip:"Met cierra los labios (mmm); net suena por la nariz con la lengua arriba." }
   ],
   oddGroups: [
     { id:"og1", focus:"/ʌ/ (short U)", words:["but","cup","sun","book"], odd:3, explain:"book tiene /ʊ/, los otros tienen /ʌ/ (suena a 'a' de casa)." },
@@ -343,8 +349,12 @@ window.PRON = {
     { id:"og8", focus:"/oʊ/ vs /uː/", words:["go","home","blue","snow"], odd:2, explain:"blue tiene /uː/, los otros /oʊ/ (diptongo)." },
     { id:"og9", focus:"/æ/ vs /ɑːr/", words:["cat","car","bad","hand"], odd:1, explain:"car tiene /ɑːr/ (a larga con r), los otros /æ/." },
     { id:"og10", focus:"/aɪ/ vs /iː/", words:["sheep","time","tree","meet"], odd:1, explain:"time tiene /aɪ/ (diptongo), los otros /iː/." },
-    { id:"og11", focus:"/b/ vs /v/", words:["berry","very","bat","van"], odd:1, explain:"very tiene /v/ (labios vibran), los otros tienen /b/ o /f/... espera: very es la distinta." },
-    { id:"og12", focus:"/ɔɪ/ vs /oʊ/", words:["boy","go","oil","home"], odd:0, explain:"boy tiene /ɔɪ/, los otros /oʊ/." }
+    { id:"og11", focus:"/b/ vs /v/", words:["berry","bat","big","van"], odd:3, explain:"van tiene /v/ (labios vibran sin sonar); los otros tienen /b/." },
+    { id:"og12", focus:"/ɔɪ/ vs /oʊ/", words:["boy","go","oil","home"], odd:0, explain:"boy tiene /ɔɪ/, los otros /oʊ/." },
+    { id:"og13", focus:"/tʃ/ vs /dʒ/", words:["joke","chat","check","chip"], odd:0, explain:"joke tiene /dʒ/ sonora; los otros tres tienen /tʃ/ (ch)." },
+    { id:"og14", focus:"/θ/ vs /f/", words:["think","thank","thought","fin"], odd:3, explain:"fin tiene /f/ (muerde el labio); los otros tienen th entre dientes." },
+    { id:"og15", focus:"/n/ vs /ŋ/", words:["sin","sun","run","sing"], odd:3, explain:"sing termina en /ŋ/ (nariz y garganta); los otros tres terminan en /n/." },
+    { id:"og16", focus:"/s/ vs /ʃ/", words:["sip","soap","sink","ship"], odd:3, explain:"ship tiene /ʃ/ (como la 'sh' de 'show'); los otros llevan /s/." }
   ],
   vowelMap: [],
   letterRules: [

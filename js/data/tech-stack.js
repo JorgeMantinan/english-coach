@@ -122,5 +122,15 @@ window.TECH_STACK = [
   { id:"ts99", term:"flaky test", cat:"Testing", es:"test inestable (flaky)", example:"The flaky test fails once every ten runs, so we quarantined it.", why:"Intermittent test — fix it or quarantine it.", ce:"B1" },
   { id:"ts100", term:"blue-green deployment", cat:"DevOps", es:"despliegue azul-verde", example:"A blue-green deployment moves traffic all at once.", why:"Zero-downtime release strategy.", ce:"B2" },
   { id:"ts101", term:"development build", cat:"Expo", es:"build de desarrollo", example:"Run a development build so you can test native modules locally.", why:"Replaces Expo Go when you need native code.", ce:"B1" },
-  { id:"ts102", term:"auth token", cat:"Supabase", es:"token de autenticación", example:"The auth token expires in an hour, so refresh it in the background.", why:"Supabase Auth session credential.", ce:"B1" }
+  { id:"ts102", term:"auth token", cat:"Supabase", es:"token de autenticación", example:"The auth token expires in an hour, so refresh it in the background.", why:"Supabase Auth session credential.", ce:"B1" },
+  { id:"ts103", term:"route group", cat:"Next.js", es:"grupo de rutas", example:"Use parentheses around a folder name to create a route group without changing the URL.", why:"Folders in parentheses that don't affect the URL.", ce:"B1" },
+  { id:"ts104", term:"custom hook", cat:"React", es:"hook personalizado", example:"Extract the fetch logic into a custom hook so both pages can use it.", why:"Reusable stateful logic across components.", ce:"B1" },
+  { id:"ts105", term:"exception filter", cat:"NestJS", es:"filtro de excepciones", example:"The exception filter converts errors into a clean JSON response.", why:"NestJS layer that shapes error responses.", ce:"B2" },
+  { id:"ts106", term:"database index", cat:"Prisma", es:"índice de base de datos", example:"Add a database index on the email column to speed up lookups.", why:"Speeds up queries on large tables.", ce:"B1" },
+  { id:"ts107", term:"priority queue", cat:"Redis/BullMQ", es:"cola de prioridad", example:"Set priority 10 so urgent jobs jump ahead in the queue.", why:"BullMQ option to run urgent jobs first.", ce:"B2" },
+  { id:"ts108", term:"refund", cat:"Stripe", es:"reembolso", example:"Issue a full refund when the customer cancels within the first week.", why:"Giving money back through Stripe.", ce:"B1" },
+  { id:"ts109", term:"exhaustive check", cat:"TypeScript", es:"verificación exhaustiva", example:"An exhaustive check makes the compiler catch every missing case.", why:"never + switch for total type coverage.", ce:"B2" },
+  { id:"ts110", term:"test suite", cat:"Testing", es:"suite de pruebas", example:"The full test suite runs in under two minutes in CI.", why:"All tests together in one run.", ce:"B1" },
+  { id:"ts111", term:"continuous integration", cat:"DevOps", es:"integración continua", example:"Continuous integration runs the tests on every pull request.", why:"Automated build and tests on every push.", ce:"B1" },
+  { id:"ts112", term:"OAuth", cat:"Supabase", es:"inicio de sesión con OAuth", example:"Let users sign in with OAuth instead of creating a password.", why:"Social login through Supabase Auth.", ce:"B1" }
 ];

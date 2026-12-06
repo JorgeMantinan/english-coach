@@ -54,5 +54,13 @@ window.REDUCTIONS = [
   { id:"rd35", formal:"a bunch of", informal:"buncha", example:"We fixed a buncha edge cases in the parser.", es:"'A bunch of' suena 'buncha' (un montón de).", ce:"B1" },
   { id:"rd36", formal:"had to", informal:"hadda", example:"I hadda roll back the deploy twice yesterday.", es:"'Had to' suena 'hadda' (pasado de 'have to').", ce:"B1" },
   { id:"rd37", formal:"you all", informal:"y'all", example:"Y'all can approve the PR once the checks pass.", es:"'You all' suena 'y'all' (plural de 'you').", ce:"A2" },
-  { id:"rd38", formal:"would you", informal:"wouldja", example:"Wouldja take a look at this stack trace?", es:"'Would you' suena 'wouldja'.", ce:"B1" }
+  { id:"rd38", formal:"would you", informal:"wouldja", example:"Wouldja take a look at this stack trace?", es:"'Would you' suena 'wouldja'.", ce:"B1" },
+  { id:"rd39", formal:"could you", informal:"couldja", example:"Couldja rebase this branch before the review?", es:"'Could you' suena 'couldja'.", ce:"B1" },
+  { id:"rd40", formal:"need to", informal:"needa", example:"We needa fix the flaky test before Friday.", es:"'Need to' suena 'needa' (= necesito).", ce:"B1" },
+  { id:"rd41", formal:"them", informal:"'em", example:"I'll merge 'em after lunch.", es:"'Them' se reduce a ''em' al hablar (give 'em, tell 'em).", ce:"B1" },
+  { id:"rd42", formal:"you know", informal:"ya know", example:"Ya know, we should have caught this in code review.", es:"'You know' encadenado suena 'ya know'.", ce:"B1" },
+  { id:"rd43", formal:"come on", informal:"c'mon", example:"C'mon, the build takes two minutes.", es:"'Come on' suena 'c'mon'.", ce:"A2" },
+  { id:"rd44", formal:"everything", informal:"evrythin'", example:"Evrythin' is green on main after the fix.", es:"'Everything' suena 'evrythin''.", ce:"A2" },
+  { id:"rd45", formal:"of course", informal:"'course", example:"'Course I'll approve it once the checks pass.", es:"'Of course' suena ''course'.", ce:"A2" },
+  { id:"rd46", formal:"hold on", informal:"hol' on", example:"Hol' on, I'm checking the logs.", es:"'Hold on' suena 'hol' on'.", ce:"B1" }
 ];

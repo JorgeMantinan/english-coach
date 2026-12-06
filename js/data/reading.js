@@ -172,5 +172,41 @@ window.READING = [
       { q:"When do you start looking for the root cause?", options:["Immediately","After the service is stable","The following month","Only if the alert repeats"], answer:1 },
       { q:"How is the incident review described?", options:["Optional","Only for outages over an hour","Blameless","Handled by HR"], answer:2 }
     ]
+  },
+  {
+    id:"rd20", type:"slack", title:"#code-review channel",
+    text:"Maya: can someone review PR #231 when you get a chance? It's the fix for the empty cart bug\nYou: on it. Give me ten minutes\nYou: left two comments — the refresh logic looks right, but the error path still clears the cart\nJake: good catch. That was the original bug\nMaya: fixed and pushed. CI is green now\nYou: approving. Nice work, everyone",
+    questions:[
+      { q:"What is the pull request about?", options:["A new login page","The fix for the empty cart bug","A database migration","A design mockup"], answer:1 },
+      { q:"What did the speaker comment on?", options:["The error path still clears the cart","The pull request is too large","The design is wrong","The tests are failing"], answer:0 },
+      { q:"What is the final status of the pull request?", options:["CI is still failing","CI is green and it is approved","It was closed without merging","It is waiting for a design review"], answer:1 }
+    ]
+  },
+  {
+    id:"rd21", type:"email", title:"Re: Flaky test in the payments suite",
+    text:"Hi team,\n\nWe've had a flaky test in the payments suite for two weeks: test_refund_status fails roughly one run in ten. It only fails in CI, never locally, which points to a timing issue.\n\nPlease stop rerunning the pipeline to make it green. Add a note to the ticket instead so we can track how often it happens.\n\nJake will rewrite the test to wait for the actual state change instead of a fixed delay. It should land before Friday.\n\nThanks,\nAlex",
+    questions:[
+      { q:"How often does the test fail?", options:["Every run","Roughly one run in ten","Only on Mondays","Only in production"], answer:1 },
+      { q:"What should you do when it fails?", options:["Rerun the pipeline until it passes","Add a note to the ticket","Delete the test","Escalate to the manager"], answer:1 },
+      { q:"What is the likely cause of the failures?", options:["A timing issue","A broken database","A missing environment variable","An outdated browser"], answer:0 }
+    ]
+  },
+  {
+    id:"rd22", type:"ticket", title:"JIRA: ENG-523",
+    text:"Title: Session expires but the client clears the cart instead of refreshing\n\nPriority: High\nAssignee: Maya\n\nSteps to reproduce:\n1. Log in and add an item to the cart\n2. Leave the tab open until the access token expires\n3. Click Checkout\n4. The cart is emptied and the user is signed out\n\nExpected: The client refreshes the token and keeps the cart\nActual: The client treats the 401 as a failure and clears local state\n\nNote: The client should refresh the token before it expires.\n\nLabels: bug, frontend, auth",
+    questions:[
+      { q:"What is the actual behavior?", options:["The token is refreshed automatically","The cart is cleared and the user is signed out","Checkout succeeds but slowly","The page shows a 500 error"], answer:1 },
+      { q:"Who is assigned to the ticket?", options:["Maya","Alex","Jake","Priya"], answer:0 },
+      { q:"What is the expected behavior?", options:["The cart is emptied for security","The token refreshes and the cart is kept","The user must log in again every hour","The cart is sent to the server"], answer:1 }
+    ]
+  },
+  {
+    id:"rd23", type:"doc", title:"Team working agreement",
+    text:"Our team agreement for the next quarter:\n\n1. Core collaboration hours are 10 AM to 3 PM local time. Outside those hours, focus on deep work.\n2. Standup is fifteen minutes. Blockers go in the channel, not in a side meeting.\n3. Pull requests get a first response within one business day.\n4. No deploys after 3 PM on Friday. If we break something, we roll back instead of patching late.\n5. Meeting notes go in the shared doc before the end of the day, even when nothing was decided.\n\nReview this document at the end of the quarter and change what isn't working.",
+    questions:[
+      { q:"What are the core collaboration hours?", options:["8 AM to 4 PM","10 AM to 3 PM","All day","9 AM to 5 PM"], answer:1 },
+      { q:"How quickly should pull requests get a first response?", options:["Within one business day","Within one hour","Within one week","Only after a reminder"], answer:0 },
+      { q:"What should happen if a Friday deploy breaks something?", options:["Patch it immediately","Roll back instead of patching late","Wait until Monday morning","Ask the client first"], answer:1 }
+    ]
   }
 ];

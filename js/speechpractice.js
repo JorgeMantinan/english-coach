@@ -161,7 +161,18 @@ window.SpeechPractice = (function () {
     { text: "Whatcha thinking about for the retro?", focus: "fast speech", es:"whatcha = what are you" },
     { text: "Could you approve the change before five?", focus: "question intonation", es:"approve, change, before five" },
     { text: "The cache cleared itself after the restart.", focus: "technical vocabulary", es:"cache, cleared, restart" },
-    { text: "I'll be offline for lunch from noon to one.", focus: "daily life US", es:"offline, noon to one" }
+    { text: "I'll be offline for lunch from noon to one.", focus: "daily life US", es:"offline, noon to one" },
+    // more real-work sentences (round 3)
+    { text: "Sorry, I was on mute the whole time.", focus: "contractions", es:"on mute, whole time" },
+    { text: "Can you resend the invite with the new time?", focus: "question intonation", es:"resend, invite, new time" },
+    { text: "We're two story points short for this sprint.", focus: "connected speech", es:"story points, sprint" },
+    { text: "The nightly build passed, so we're good to merge.", focus: "technical vocabulary", es:"nightly build, merge" },
+    { text: "I'll ping you as soon as the server is back up.", focus: "meetings", es:"ping, back up" },
+    { text: "How does that sound to everyone else?", focus: "question intonation", es:"How does that sound?" },
+    { text: "Let me double-check the numbers before I send them.", focus: "connected speech", es:"double-check, send them" },
+    { text: "My internet keeps dropping every few minutes.", focus: "daily life US", es:"keeps dropping, minutes" },
+    { text: "He didn't even mention the outage in the retro.", focus: "fast speech", es:"didn't even, retro" },
+    { text: "Just so you know, the office is closed on Monday.", focus: "meetings", es:"just so you know, closed on Monday" }
   ];
 
   function pickPrompts(n) {

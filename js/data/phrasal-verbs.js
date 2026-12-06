@@ -159,5 +159,15 @@ window.PHRASAL_VERBS = [
   { id:"pv157", verb:"map out", meaning:"to plan the details of something", es:"planificar, detallar", example:"Let's map out the roadmap for next quarter.", ce:"B1" },
   { id:"pv158", verb:"roll back", meaning:"to return software to a previous version", es:"revertir, volver a la versión anterior", example:"If the update breaks, roll back immediately.", ce:"B1" },
   { id:"pv159", verb:"opt out", meaning:"to choose not to participate in something", es:"darse de baja, excluirse", example:"Users can opt out of the beta whenever they want.", ce:"B1" },
-  { id:"pv160", verb:"run through", meaning:"to rehearse or review quickly", es:"repasar rápidamente, ensayar", example:"Let's run through the demo before the client call.", ce:"B1" }
+  { id:"pv160", verb:"run through", meaning:"to rehearse or review quickly", es:"repasar rápidamente, ensayar", example:"Let's run through the demo before the client call.", ce:"B1" },
+  { id:"pv161", verb:"phase out", meaning:"to gradually stop using something", es:"retirar progresivamente, eliminar por fases", example:"Let's phase out the old endpoints next sprint.", ce:"B1" },
+  { id:"pv162", verb:"nail down", meaning:"to finalize or confirm the details", es:"concretar, cerrar los detalles", example:"Let's nail down the scope before sprint planning.", ce:"B1" },
+  { id:"pv163", verb:"hash out", meaning:"to discuss something thoroughly until it's resolved", es:"discutir a fondo, resolver hablando", example:"We'll hash out the design in the meeting.", ce:"B1" },
+  { id:"pv164", verb:"pivot to", meaning:"to change direction to a different approach", es:"cambiar de rumbo, virar hacia", example:"Let's pivot to a simpler architecture before we write more code.", ce:"B1" },
+  { id:"pv165", verb:"sift through", meaning:"to examine many items to find what matters", es:"examinar uno por uno, filtrar", example:"I have to sift through hundreds of log entries to find the error.", ce:"B1" },
+  { id:"pv166", verb:"zero in on", meaning:"to focus attention on a specific target", es:"enfocarse en un objetivo concreto", example:"Let's zero in on the failing test before we review the rest.", ce:"B1" },
+  { id:"pv167", verb:"bog down", meaning:"to become stuck and make slow progress", es:"estancarse, atascarse", example:"The migration can bog down if the tables are huge.", ce:"B2" },
+  { id:"pv168", verb:"buy into", meaning:"to accept or believe in an idea", es:"creer en, aceptar una idea", example:"Not everyone will buy into the new process right away.", ce:"B1" },
+  { id:"pv169", verb:"double down on", meaning:"to put more effort or resources into something", es:"reforzar, doblar la apuesta", example:"Let's double down on automated tests this sprint.", ce:"B1" },
+  { id:"pv170", verb:"step up", meaning:"to take responsibility or improve effort", es:"asumir, dar un paso adelante", example:"I need someone to step up and own this release.", ce:"B1" }
 ];
