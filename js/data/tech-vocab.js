@@ -159,5 +159,15 @@ window.TECH_VOCAB = [
   { id:"tv157", term:"runbook", category:"devops", es:"manual de operaciones, runbook", example:"Follow the runbook for the failover procedure.", ce:"B2" },
   { id:"tv158", term:"postmortem", category:"work", es:"postmortem, análisis post-mortem", example:"Write the postmortem within 48 hours.", ce:"B1" },
   { id:"tv159", term:"SLA", category:"work", es:"SLA, acuerdo de nivel de servicio", example:"Our SLA guarantees 99.9% uptime.", ce:"B1" },
-  { id:"tv160", term:"on-call", category:"work", es:"guardia, turno de permanencia", example:"I'm on-call this weekend.", ce:"B1" }
+  { id:"tv160", term:"on-call", category:"work", es:"guardia, turno de permanencia", example:"I'm on-call this weekend.", ce:"B1" },
+  { id:"tv161", term:"version control", category:"git", es:"control de versiones", example:"We keep every project in version control.", ce:"A2" },
+  { id:"tv162", term:"merge conflict", category:"git", es:"conflicto de fusión", example:"Resolve the merge conflict before you merge the branches.", ce:"B1" },
+  { id:"tv163", term:"rebase", category:"git", es:"rebase, reordenar commits", example:"Rebase your branch before opening the pull request.", ce:"B2" },
+  { id:"tv164", term:"sprint planning", category:"agile", es:"planificación del sprint", example:"Sprint planning starts at nine on Monday.", ce:"B1" },
+  { id:"tv165", term:"acceptance criteria", category:"agile", es:"criterios de aceptación", example:"Each ticket must have clear acceptance criteria.", ce:"B1" },
+  { id:"tv166", term:"story points", category:"agile", es:"puntos de historia", example:"We estimate the tickets in story points.", ce:"B1" },
+  { id:"tv167", term:"flaky test", category:"dev", es:"test inestable, test intermitente", example:"The flaky test fails about one run in ten.", ce:"B1" },
+  { id:"tv168", term:"environment variable", category:"dev", es:"variable de entorno", example:"Store the secret in an environment variable, not in code.", ce:"B1" },
+  { id:"tv169", term:"linter", category:"dev", es:"linter, analizador de estilo", example:"Run the linter before you commit.", ce:"B1" },
+  { id:"tv170", term:"health check", category:"devops", es:"comprobación de estado", example:"Configure a health check for each server.", ce:"B1" }
 ];

@@ -136,5 +136,41 @@ window.READING = [
       { q:"Is fully remote possible?", options:["No, never","Yes, with approval","Only for managers","Only on Fridays"], answer:1 },
       { q:"What is the home-office stipend?", options:["$200","$500","$1,000","None"], answer:1 }
     ]
+  },
+  {
+    id:"rd16", type:"email", title:"Re: On-call rotation update",
+    text:"Hi team,\n\nStarting next week, the on-call rotation expands from three to five people. Pages still come through the alert channel, but the primary responder now rotates weekly instead of daily.\n\nIf you're in the rotation, please read the runbook for the payments service before your first week. Maya has added a short checklist for the most common alerts.\n\nReply to this thread by Thursday if the new schedule conflicts with your time off.\n\nThanks,\nAlex",
+    questions:[
+      { q:"How often will the primary responder rotate?", options:["Weekly","Daily","Every two weeks","Monthly"], answer:0 },
+      { q:"What should rotation members read before their first week?", options:["The company handbook","The payments service runbook","The design system","The release notes"], answer:1 },
+      { q:"By when should you reply about conflicts?", options:["By Thursday","By Monday","By the end of the month","No reply is needed"], answer:0 }
+    ]
+  },
+  {
+    id:"rd17", type:"slack", title:"#design-system channel",
+    text:"Priya: heads up — I'm renaming the Button component variants in the design system today\nYou: will that break anything in the app?\nPriya: only if you import the old variant names directly. The codemod is in PR #204\nYou: got it. Should I run it on the web app too?\nPriya: yes, please. It touches about 40 files there\nYou: on it. I'll push the changes before standup tomorrow",
+    questions:[
+      { q:"What is Priya doing today?", options:["Fixing a bug in production","Renaming Button component variants","Deploying the web app","Writing documentation"], answer:1 },
+      { q:"How might the app be affected?", options:["Nothing will change","The app will break completely","Only direct imports of the old variant names will break","Every screen would need a redesign"], answer:2 },
+      { q:"What will the speaker do before standup tomorrow?", options:["Revert the rename","Push the codemod changes","Write the runbook","Ask Priya to revert it"], answer:1 }
+    ]
+  },
+  {
+    id:"rd18", type:"ticket", title:"JIRA: ENG-517",
+    text:"Title: Coupon total does not update when removed quickly\n\nPriority: Medium\nAssignee: Jorge\n\nSteps to reproduce:\n1. Add any item to the cart\n2. Apply a valid coupon\n3. Remove the coupon immediately\n4. The total still shows the discounted amount\n\nExpected: Total returns to the original price\nActual: Total keeps the discount\n\nNote: Likely a race condition — the update request is still in flight when the coupon is removed.",
+    questions:[
+      { q:"What happens when the coupon is removed quickly?", options:["The total keeps the discounted price","The cart is emptied","The coupon code cannot be entered","The page crashes on checkout"], answer:0 },
+      { q:"What is the suspected cause?", options:["An expired coupon","A race condition","A missing database index","A full browser cache"], answer:1 },
+      { q:"Who owns this ticket?", options:["Priya","Jorge","Maya","The design team"], answer:1 }
+    ]
+  },
+  {
+    id:"rd19", type:"doc", title:"Incident response playbook",
+    text:"When an alert fires:\n\n1. Acknowledge the alert within five minutes.\n2. Check the dashboard and identify the affected service.\n3. If users are impacted, post in #incidents and page the tech lead.\n4. Mitigate first: roll back, disable the feature flag, or fail over.\n5. Only after the service is stable, start looking for the root cause.\n6. Write a short summary in the incident channel when it is resolved.\n\nEvery incident gets a written review within two business days. The review is blameless: we fix processes, not people.",
+    questions:[
+      { q:"What is the first step after an alert fires?", options:["Acknowledge the alert within five minutes","Write the postmortem","Page the CEO","Restart the whole cluster"], answer:0 },
+      { q:"When do you start looking for the root cause?", options:["Immediately","After the service is stable","The following month","Only if the alert repeats"], answer:1 },
+      { q:"How is the incident review described?", options:["Optional","Only for outages over an hour","Blameless","Handled by HR"], answer:2 }
+    ]
   }
 ];

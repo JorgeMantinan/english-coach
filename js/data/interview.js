@@ -540,5 +540,77 @@ window.INTERVIEW = [
     tips:"Show a systematic review checklist — this is a very common real interview task.",
     es:"¿Qué buscas en una revisión de código de un pull request de Next.js?",
     keywords:["data fetching","security","auth server-side","re-renders","keys","tests","questions"]
+  },
+  {
+    id:"iv61",
+    category:"behavioral",
+    question:"Describe a time you had to deliver bad news to a stakeholder.",
+    answer:"When a client found out their deadline would slip by two weeks, I set up a call the same day instead of hiding behind email. I explained the cause, showed the recovery plan, and offered two options: cut scope or move the date. They chose to cut scope, and we kept the relationship strong.",
+    tips:"Show honesty and ownership. Bad news delivered early is respected, not punished.",
+    es:"Describe una vez que tuviste que dar malas noticias a una parte interesada.",
+    keywords:["deadline slipped","same day","recovery plan","cut scope","relationship"]
+  },
+  {
+    id:"iv62",
+    category:"situational",
+    question:"What would you do if a ticket turned out to be much bigger than estimated?",
+    answer:"I'd flag it to the product owner the same day instead of quietly working nights. I'd show what's done, what's left, and a revised estimate, then propose splitting the ticket or cutting scope. Early communication turns a surprise into a decision the team can make together.",
+    tips:"Emphasize early communication and renegotiation over silent overtime.",
+    es:"¿Qué harías si un ticket resultara mucho más grande de lo estimado?",
+    keywords:["flag it early","revised estimate","split the ticket","cut scope","communication"]
+  },
+  {
+    id:"iv63",
+    category:"technical",
+    question:"What is the difference between a process and a thread?",
+    answer:"A process is a running program with its own memory space, while a thread is a unit of execution inside a process. Threads in the same process share memory, which makes communication fast but makes race conditions possible. Processes are isolated, so they're safer but heavier to communicate across.",
+    tips:"Define both, then contrast them with shared memory versus isolation.",
+    es:"¿Cuál es la diferencia entre un proceso y un hilo?",
+    keywords:["memory space","shared memory","race conditions","isolated","execution"]
+  },
+  {
+    id:"iv64",
+    category:"technical",
+    question:"How do you keep secrets out of your codebase?",
+    answer:"I keep secrets in environment variables loaded from a secret manager, never in source code. I add secret scanning to CI so a leaked key fails the build. And I rotate any secret that ever touched a repository, even a test one.",
+    tips:"Name concrete mechanisms: environment variables, secret scanning in CI, rotation.",
+    es:"¿Cómo evitas que los secretos lleguen a tu código?",
+    keywords:["environment variables","secret scanning","CI","rotate","never in source"]
+  },
+  {
+    id:"iv65",
+    category:"intro",
+    question:"How would your teammates describe you?",
+    answer:"They'd probably describe me as the person who stays calm during incidents and writes things down. I'm known for clear pull requests and generous code review comments. Two teammates have told me my documentation saved them days of digging.",
+    tips:"Back the description with a specific example, not just adjectives.",
+    es:"¿Cómo te describirían tus compañeros de equipo?",
+    keywords:["calm during incidents","pull requests","code review","documentation","specific example"]
+  },
+  {
+    id:"iv66",
+    category:"closing",
+    question:"When could you start?",
+    answer:"I could start in about three weeks: two weeks to hand off my current work and one week of buffer. If the team needs me sooner, I can start onboarding earlier and finish the handoff remotely in the evenings.",
+    tips:"Give a concrete date and show enthusiasm. Mention your handoff plan.",
+    es:"¿Cuándo podrías empezar?",
+    keywords:["three weeks","handoff","buffer","onboarding","remotely"]
+  },
+  {
+    id:"iv67",
+    category:"situational",
+    question:"How would you handle a production incident while you are on vacation?",
+    answer:"Before I leave, I'd make sure the runbook is current and hand off any in-progress work. If it happened anyway, I'd stay reachable for a short call, but the on-call engineer should lead with the docs I left. When I got back, I'd review the incident and fix whatever the runbook got wrong.",
+    tips:"Show you prepare before vacation and that the team is not dependent on you personally.",
+    es:"¿Cómo manejarías un incidente en producción mientras estás de vacaciones?",
+    keywords:["runbook","hand off","on-call","reachable","review when back"]
+  },
+  {
+    id:"iv68",
+    category:"technical",
+    question:"How do you monitor a service in production?",
+    answer:"I'd start with the four golden signals: latency, traffic, errors, and saturation. I'd build dashboards for those, alert on symptoms users feel instead of internal metrics, and attach a runbook to every alert. Then I'd review the noise monthly so the team still trusts the alerts.",
+    tips:"Mention the four golden signals and alerting on user-facing symptoms.",
+    es:"¿Cómo monitorizas un servicio en producción?",
+    keywords:["four golden signals","latency","errors","saturation","runbook","alert noise"]
   }
 ];

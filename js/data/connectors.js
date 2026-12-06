@@ -69,5 +69,15 @@ window.CONNECTORS = [
   { id:"cn67", connector:"thereby", function:"result — by that means", es:"por lo tanto, con ello", example:"We optimized the query, thereby reducing latency.", ce:"B2" },
   { id:"cn68", connector:"whereas", function:"contrast — while", es:"mientras que, whereas", example:"React is declarative, whereas jQuery is imperative.", ce:"B2" },
   { id:"cn69", connector:"whereby", function:"means — by which", es:"mediante el cual", example:"We use a token whereby the server verifies identity.", ce:"B2" },
-  { id:"cn70", connector:"yet", function:"contrast — but", es:"sin embargo, todavía", example:"We tested it heavily. Yet the bug slipped through.", ce:"B1" }
+  { id:"cn70", connector:"yet", function:"contrast — but", es:"sin embargo, todavía", example:"We tested it heavily. Yet the bug slipped through.", ce:"B1" },
+  { id:"cn71", connector:"for this reason", function:"result", es:"por esta razón", example:"The tests failed. For this reason, we postponed the release.", ce:"B1" },
+  { id:"cn72", connector:"in order to", function:"purpose", es:"para, con el fin de", example:"We refactor the code in order to keep it simple.", ce:"B1" },
+  { id:"cn73", connector:"in light of", function:"reason", es:"a la luz de, en vista de", example:"In light of the new requirements, we changed the plan.", ce:"B2" },
+  { id:"cn74", connector:"apart from", function:"exception", es:"aparte de", example:"Apart from the login bug, the release went smoothly.", ce:"B1" },
+  { id:"cn75", connector:"at the same time", function:"time", es:"al mismo tiempo", example:"We can write the tests at the same time we build the feature.", ce:"B1" },
+  { id:"cn76", connector:"in the long run", function:"time", es:"a largo plazo", example:"In the long run, good tests save us time.", ce:"B1" },
+  { id:"cn77", connector:"on the whole", function:"generalize", es:"en líneas generales", example:"On the whole, the migration went better than expected.", ce:"B1" },
+  { id:"cn78", connector:"with that in mind", function:"consideration", es:"teniendo eso en cuenta", example:"The team is short-handed. With that in mind, we cut the scope.", ce:"B2" },
+  { id:"cn79", connector:"to be fair", function:"opinion", es:"para ser justos", example:"To be fair, we didn't give them enough time.", ce:"B1" },
+  { id:"cn80", connector:"needless to say", function:"emphasis", es:"no hace falta decir", example:"Needless to say, we fixed the security issue first.", ce:"B2" }
 ];

@@ -44,5 +44,15 @@ window.REDUCTIONS = [
   // ===== palabras informales =====
   { id:"rd25", formal:"yes", informal:"yeah", example:"Yeah, I'm on it.", es:"'Yeah' es lo normal en conversación ('yep' es más enfático).", ce:"A1" },
   { id:"rd26", formal:"no", informal:"nope", example:"Nope, that branch is frozen.", es:"'Nope' = no informal.", ce:"A1" },
-  { id:"rd27", formal:"is not / am not", informal:"ain't", example:"He ain't coming to the retro.", es:"'Ain't' es muy informal y coloquial (no estándar): 'is not' o 'am not'. Úsala para entender, no para escribir.", ce:"B1" }
+  { id:"rd27", formal:"is not / am not", informal:"ain't", example:"He ain't coming to the retro.", es:"'Ain't' es muy informal y coloquial (no estándar): 'is not' o 'am not'. Úsala para entender, no para escribir.", ce:"B1" },
+
+  // ===== más reducciones del habla diaria =====
+  { id:"rd31", formal:"ought to", informal:"oughta", example:"You oughta run the linter before you commit.", es:"'Ought to' suena 'oughta' (= debería).", ce:"B1" },
+  { id:"rd32", formal:"got you", informal:"gotcha", example:"Gotcha — I'll rename the branch right now.", es:"'Got you' suena 'gotcha' (= entendido).", ce:"A2" },
+  { id:"rd33", formal:"What are you", informal:"whatcha", example:"Whatcha building for the demo?", es:"'What are you' encadenado suena 'whatcha'.", ce:"B1" },
+  { id:"rd34", formal:"something", informal:"somethin'", example:"There's somethin' wrong with the queue.", es:"'Something' suena 'somethin''.", ce:"A2" },
+  { id:"rd35", formal:"a bunch of", informal:"buncha", example:"We fixed a buncha edge cases in the parser.", es:"'A bunch of' suena 'buncha' (un montón de).", ce:"B1" },
+  { id:"rd36", formal:"had to", informal:"hadda", example:"I hadda roll back the deploy twice yesterday.", es:"'Had to' suena 'hadda' (pasado de 'have to').", ce:"B1" },
+  { id:"rd37", formal:"you all", informal:"y'all", example:"Y'all can approve the PR once the checks pass.", es:"'You all' suena 'y'all' (plural de 'you').", ce:"A2" },
+  { id:"rd38", formal:"would you", informal:"wouldja", example:"Wouldja take a look at this stack trace?", es:"'Would you' suena 'wouldja'.", ce:"B1" }
 ];

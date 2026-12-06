@@ -39,5 +39,13 @@ window.BUSINESS_EMAIL = [
   { id:"be37", category:"schedule", phrase:"Are you available for a quick sync on...?", es:"¿Está disponible para una sincronización rápida sobre...?", when:"Proposing a meeting", ce:"B1" },
   { id:"be38", category:"schedule", phrase:"Let's find a time that works for both of us.", es:"Encontremos un momento que nos venga bien a ambos.", when:"Scheduling across time zones", ce:"B1" },
   { id:"be39", category:"schedule", phrase:"I've sent a calendar invite for...", es:"He enviado una invitación de calendario para...", when:"After proposing a meeting", ce:"B1" },
-  { id:"be40", category:"schedule", phrase:"Does Tuesday at 2 PM work for you?", es:"¿Le viene bien el martes a las 2?", when:"Proposing a specific time", ce:"A2" }
+  { id:"be40", category:"schedule", phrase:"Does Tuesday at 2 PM work for you?", es:"¿Le viene bien el martes a las 2?", when:"Proposing a specific time", ce:"A2" },
+  { id:"be41", category:"greeting", phrase:"Thanks for getting back to me.", es:"Gracias por responder.", when:"Opening after they replied", ce:"A2" },
+  { id:"be42", category:"request", phrase:"Please keep me posted.", es:"Manténgame informado.", when:"Asking for ongoing updates", ce:"A2" },
+  { id:"be43", category:"deadline", phrase:"This will push the launch by one week.", es:"Esto retrasará el lanzamiento una semana.", when:"Communicating the impact of a delay", ce:"B1" },
+  { id:"be44", category:"closing", phrase:"Talk soon.", es:"Hablamos pronto.", when:"Informal sign-off", ce:"A2" },
+  { id:"be45", category:"clarify", phrase:"To summarize what we agreed...", es:"Para resumir lo que acordamos...", when:"Recapping before you act", ce:"B1" },
+  { id:"be46", category:"positive", phrase:"Thanks for the quick turnaround.", es:"Gracias por la rápida gestión.", when:"After fast delivery", ce:"B1" },
+  { id:"be47", category:"schedule", phrase:"That time works on my end.", es:"Ese horario me viene bien.", when:"Confirming availability", ce:"A2" },
+  { id:"be48", category:"request", phrase:"Would you mind taking a look at this?", es:"¿Le importaría echarle un vistazo a esto?", when:"Softening a review request", ce:"B1" }
 ];

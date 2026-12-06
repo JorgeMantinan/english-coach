@@ -80,5 +80,15 @@ window.DAILY_LIFE = [
   { id:"dl67", topic:"US culture", phrase:"How much is a month membership?", es:"¿Cuánto cuesta una mensualidad?", when:"Gym/internet/etc", ce:"A2" },
   { id:"dl68", topic:"US culture", phrase:"Can I get that in writing?", es:"¿Puedo tener eso por escrito?", when:"Agreements, quotes", ce:"B1" },
   { id:"dl69", topic:"US culture", phrase:"What's your return policy?", es:"¿Cuál es su política de devoluciones?", when:"Stores", ce:"B1" },
-  { id:"dl70", topic:"US culture", phrase:"I'd like to speak to a manager.", es:"Quiero hablar con un manager.", when:"Escalating politely", ce:"B1" }
+  { id:"dl70", topic:"US culture", phrase:"I'd like to speak to a manager.", es:"Quiero hablar con un manager.", when:"Escalating politely", ce:"B1" },
+  { id:"dl71", topic:"Renting", phrase:"Is there a pet fee?", es:"¿Hay una tarifa por mascotas?", when:"Before signing", ce:"B1" },
+  { id:"dl72", topic:"Health", phrase:"I'd like to see a specialist.", es:"Quiero ver a un especialista.", when:"Asking for a referral", ce:"B1" },
+  { id:"dl73", topic:"Banking", phrase:"I'd like to deposit this check.", es:"Quiero ingresar este cheque.", when:"At the bank", ce:"A2" },
+  { id:"dl74", topic:"Food", phrase:"Is this gluten-free?", es:"¿Esto es sin gluten?", when:"Ordering", ce:"A2" },
+  { id:"dl75", topic:"Shopping", phrase:"I'd like to exchange this for a different size.", es:"Quiero cambiar esto por otra talla.", when:"Exchanging an item", ce:"B1" },
+  { id:"dl76", topic:"Small talk", phrase:"Long time no see!", es:"¡Cuánto tiempo sin verte!", when:"Running into someone", ce:"A2" },
+  { id:"dl77", topic:"Travel", phrase:"Where can I park the car?", es:"¿Dónde puedo aparcar el coche?", when:"Driving in a new city", ce:"A2" },
+  { id:"dl78", topic:"Work", phrase:"I'm going to grab a coffee — want anything?", es:"Voy a tomar un café — ¿quieres algo?", when:"Stepping out", ce:"A2" },
+  { id:"dl79", topic:"Home", phrase:"When is trash day?", es:"¿Cuándo es el día de la basura?", when:"Moving into a new place", ce:"A2" },
+  { id:"dl80", topic:"Phone", phrase:"Can I pay my bill online?", es:"¿Puedo pagar mi factura en línea?", when:"Managing my plan", ce:"A2" }
 ];

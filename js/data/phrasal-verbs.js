@@ -149,5 +149,15 @@ window.PHRASAL_VERBS = [
   { id:"pv147", verb:"grow on", meaning:"to gradually become liked", es:"caer bien con el tiempo", example:"The new IDE grew on me after a week.", ce:"B1" },
   { id:"pv148", verb:"hammer out", meaning:"to work out an agreement with effort", es:"acabar de negociar, forjar", example:"We hammered out a compromise by noon.", ce:"B2" },
   { id:"pv149", verb:"hand down", meaning:"to pass knowledge or rules to next generation", es:"transmitir (legado, normas)", example:"The coding standards were handed down from the founders.", ce:"B2" },
-  { id:"pv150", verb:"hang on", meaning:"to wait a moment", es:"espera un momento", example:"Hang on, I need to grab my charger.", ce:"A2" }
+  { id:"pv150", verb:"hang on", meaning:"to wait a moment", es:"espera un momento", example:"Hang on, I need to grab my charger.", ce:"A2" },
+  { id:"pv151", verb:"set aside", meaning:"to reserve time or resources for later", es:"reservar, apartar", example:"Let's set aside an hour tomorrow for the design review.", ce:"B1" },
+  { id:"pv152", verb:"start over", meaning:"to start again from the beginning", es:"empezar de nuevo", example:"The approach failed, so let's start over with a simpler design.", ce:"A2" },
+  { id:"pv153", verb:"keep track of", meaning:"to monitor changes or progress", es:"llevar la cuenta de", example:"I keep track of every bug we fix in the sprint.", ce:"B1" },
+  { id:"pv154", verb:"lay out", meaning:"to explain or plan something in detail", es:"explicar, planear", example:"Let me lay out the steps for the migration.", ce:"B1" },
+  { id:"pv155", verb:"go live", meaning:"to start operating officially", es:"entrar en producción, lanzarse", example:"We go live with the new version on Monday.", ce:"B1" },
+  { id:"pv156", verb:"hand over", meaning:"to give someone control of something", es:"ceder, entregar", example:"I'll hand over the project before my vacation.", ce:"B1" },
+  { id:"pv157", verb:"map out", meaning:"to plan the details of something", es:"planificar, detallar", example:"Let's map out the roadmap for next quarter.", ce:"B1" },
+  { id:"pv158", verb:"roll back", meaning:"to return software to a previous version", es:"revertir, volver a la versión anterior", example:"If the update breaks, roll back immediately.", ce:"B1" },
+  { id:"pv159", verb:"opt out", meaning:"to choose not to participate in something", es:"darse de baja, excluirse", example:"Users can opt out of the beta whenever they want.", ce:"B1" },
+  { id:"pv160", verb:"run through", meaning:"to rehearse or review quickly", es:"repasar rápidamente, ensayar", example:"Let's run through the demo before the client call.", ce:"B1" }
 ];

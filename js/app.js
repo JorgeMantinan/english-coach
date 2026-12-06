@@ -220,6 +220,81 @@
     });
   }
 
+  // ---------- honest progress per lesson card ----------
+  // Every bar counts only what that lesson really tracks. The old code filled
+  // the cards without a pool with `answers anywhere × 1.5`, so Speak and
+  // Flashcards showed ~100% after ~67 answers anywhere in the app — even if
+  // the learner had never opened them (report from the learner: "veo muy
+  // avanzada la barra de Speak cuando no he avanzado tantas").
+  function moduleProgress(id, stats) {
+    const mastered = k => { const s = stats[k]; return !!s && (s.correct || 0) > (s.wrong || 0); };
+    // one item = several recorded questions (a dialogue, a reading text):
+    // count it when its questions, as a whole, went better than not.
+    // Only the "-qN" keys count: reading and reductions share ids (rd01…),
+    // so the bare id would mix two different lessons together.
+    const grouped = pool => {
+      if (!pool || !pool.length) return null;
+      const good = pool.filter(it => {
+        let c = 0, w = 0;
+        Object.keys(stats).forEach(k => {
+          if (k.indexOf(it.id + "-q") === 0) {
+            c += stats[k].correct || 0; w += stats[k].wrong || 0;
+          }
+        });
+        return c > 0 && c > w;
+      }).length;
+      return Math.round((good / pool.length) * 100);
+    };
+    const ofPool = pool => {
+      if (!pool || !pool.length) return null;
+      return Math.round((pool.filter(it => mastered(it.id)).length / pool.length) * 100);
+    };
+    const pools = {
+      grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS,
+      collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL,
+      "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES,
+      "tech-stack": window.TECH_STACK, "daily-life": window.DAILY_LIFE,
+      phrasal: window.PHRASAL_VERBS, connectors: window.CONNECTORS, tech: window.TECH_VOCAB,
+      listening: window.LISTENING, reductions: window.REDUCTIONS, interview: window.INTERVIEW
+    };
+    switch (id) {
+      case "meetings": return { pct: grouped(window.MEETINGS) };
+      case "reading": return { pct: grouped(window.READING) };
+      // flashcards are dealt from these five decks: knowing them IS progress here
+      case "flashcards": return { pct: ofPool([
+        ...window.PHRASAL_VERBS, ...window.TECH_VOCAB, ...window.CONNECTORS,
+        ...window.GRAMMAR, ...window.FALSE_FRIENDS]) };
+      case "review": {
+        const weak = Object.keys(stats)
+          .filter(k => stats[k].wrong > stats[k].correct && stats[k].wrong >= 2).length;
+        return {
+          pct: ofPool([...window.PHRASAL_VERBS, ...window.TECH_VOCAB,
+            ...window.CONNECTORS, ...window.LISTENING]),
+          meta: weak ? weak + " weak spots" : null
+        };
+      }
+      case "speak": {
+        // one stable key per sentence: how many you've actually said it out loud
+        const keys = ((window.SpeechPractice && window.SpeechPractice.PROMPTS) || [])
+          .map(p => "speak:" + p.text);
+        const said = keys.filter(k => stats[k] && (stats[k].correct + stats[k].wrong) > 0).length;
+        return {
+          pct: keys.length ? Math.round((keys.filter(mastered).length / keys.length) * 100) : null,
+          meta: said + " of " + keys.length + " said"
+        };
+      }
+      case "pronunciation": {
+        // its questions are generated on the fly (pv-*): there is no fixed
+        // denominator to divide by, so no bar — only what you've mastered
+        const done = Object.keys(stats)
+          .filter(k => k.indexOf("pv-") === 0 && stats[k].correct > stats[k].wrong).length;
+        return { pct: null, meta: done ? done + " mastered" : null };
+      }
+      case "tenses": return { pct: null }; // reference view: nothing to answer
+      default: return { pct: pools[id] ? ofPool(pools[id]) : null };
+    }
+  }
+
   function viewLessons() {
     const modules = [
       { id: "grammar", icon: "📐", name: "Grammar", count: window.GRAMMAR.length, color: "#58cc02" },
@@ -246,26 +321,18 @@
       { id: "review", icon: "🔁", name: "Weak Spots Review", count: "", color: "#ff4b4b" }
     ];
     const data = Storage.load();
+    const stats = data.itemStats || {};
     main.innerHTML = `<div class="section-title">Lessons</div><div class="module-grid">
       ${modules.map(m => {
-        let pct = 0;
-        const stats = data.itemStats || {};
-        if (m.id === "phrasal" || m.id === "connectors" || m.id === "tech" || m.id === "grammar" || m.id === "false-friends" || m.id === "idioms" || m.id === "collocations" || m.id === "business-email" || m.id === "hr-vocab" || m.id === "numbers-dates" || m.id === "tech-stack" || m.id === "daily-life") {
-          const poolMap = { grammar: window.GRAMMAR, "false-friends": window.FALSE_FRIENDS, idioms: window.IDIOMS, collocations: window.COLLOCATIONS, "business-email": window.BUSINESS_EMAIL, "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES, "tech-stack": window.TECH_STACK, "daily-life": window.DAILY_LIFE };
-          const pool = poolMap[m.id] || Games.poolFor(m.id);
-          if (pool && pool.length) {
-            const good = pool.filter(it => stats[it.id] && stats[it.id].correct > stats[it.id].wrong).length;
-            pct = Math.round((good / pool.length) * 100);
-          }
-        } else {
-          pct = Math.min(100, Math.round((Object.keys(stats).length) * 1.5));
-        }
+        const prog = moduleProgress(m.id, stats);
+        const meta = prog.meta ||
+          (m.count ? (typeof m.count === "string" ? m.count : m.count + " items") : "Adaptive");
         return `
         <div class="module-card" data-mod="${m.id}">
           <span class="module-icon">${m.icon}</span>
           <div class="module-name">${m.name}</div>
-          <div class="module-meta">${m.count ? (typeof m.count === "string" ? m.count : m.count + " items") : "Adaptive"}</div>
-          <div class="module-progress-bar"><div class="module-progress-fill" style="width:${pct}%;background:${m.color}"></div></div>
+          <div class="module-meta">${meta}</div>
+          ${prog.pct == null ? "" : `<div class="module-progress-bar"><div class="module-progress-fill" style="width:${prog.pct}%;background:${m.color}"></div></div>`}
         </div>`;
       }).join("")}
     </div>`;
@@ -963,7 +1030,9 @@
         lastHeard = heard;
         lastAlts = (res && res.alternatives) || [];
         lastScore = score;
-        Storage.recordAnswer("speak-" + idx, score >= 60);
+        // one stable key per sentence (the bar in Lessons counts these);
+        // only an "Excellent" run (>=85) counts as knowing the sentence
+        Storage.recordAnswer("speak:" + target, score >= 85);
         renderResult(target, res, score);
       } catch (e) {
         result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${e.message}</div>

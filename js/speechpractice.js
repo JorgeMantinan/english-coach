@@ -122,7 +122,6 @@ window.SpeechPractice = (function () {
     // workplace / meetings / programming
     { text: "Let's sync up tomorrow morning to go over the design.", focus: "connected speech", es:"frase de trabajo conectada" },
     { text: "Can you walk me through the deployment process?", focus: "connected speech", es:"walk me through = explícame" },
-    { text: "I'll follow up with the client after the meeting.", focus: "connected speech", es:"frase de trabajo" },
     { text: "We need to roll out the new feature to all users.", focus: "connected speech", es:"roll out = lanzar" },
     { text: "The tests are failing on the main branch.", focus: "technical vocabulary", es:"vocabulario técnico hablado" },
     { text: "Let's push this to production after the code review.", focus: "technical vocabulary", es:"push, production, code review" },
@@ -151,7 +150,18 @@ window.SpeechPractice = (function () {
     { text: "Can I pay with a card at the register?", focus: "daily life US", es:"pay, card, register = caja" },
     { text: "We're renting a two-bedroom apartment near the station.", focus: "daily life US", es:"renting, apartment, station" },
     { text: "The pharmacist said to take one pill after breakfast.", focus: "daily life US", es:"pharmacist, pill, breakfast" },
-    { text: "Sign here and the package will arrive on Thursday.", focus: "daily life US", es:"sign, package, arrive" }
+    { text: "Sign here and the package will arrive on Thursday.", focus: "daily life US", es:"sign, package, arrive" },
+    // more real-work sentences (round 2)
+    { text: "Can we push the meeting to later this afternoon?", focus: "question intonation", es:"push the meeting = mover la reunión" },
+    { text: "The hotfix is ready for QA to test.", focus: "technical vocabulary", es:"hotfix, QA, test" },
+    { text: "She's out of office until next Monday.", focus: "contractions", es:"out of office, until" },
+    { text: "Do you have a minute to pair on this?", focus: "meetings", es:"pair = programar en pareja" },
+    { text: "We're seeing a spike in errors since the last release.", focus: "connected speech", es:"spike, errors, since" },
+    { text: "Please reply all so the whole team sees it.", focus: "meetings", es:"reply all, whole team" },
+    { text: "Whatcha thinking about for the retro?", focus: "fast speech", es:"whatcha = what are you" },
+    { text: "Could you approve the change before five?", focus: "question intonation", es:"approve, change, before five" },
+    { text: "The cache cleared itself after the restart.", focus: "technical vocabulary", es:"cache, cleared, restart" },
+    { text: "I'll be offline for lunch from noon to one.", focus: "daily life US", es:"offline, noon to one" }
   ];
 
   function pickPrompts(n) {

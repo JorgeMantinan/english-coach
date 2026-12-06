@@ -33,5 +33,13 @@ window.NUMBERS_DATES = [
   { id:"nd28", kind:"date", written:"May 3, 2025", spoken:"May third, twenty twenty-five", es:"tres de mayo de dos mil veinticinco", trap:"Formato EE.UU.: mes-día-año", ce:"B1" },
   // Phone numbers / addresses
   { id:"nd29", kind:"other", written:"555-0199", spoken:"five five five, zero one nine nine", es:"cinco cinco cinco, cero uno nueve nueve", trap:"Los grupos se leen dígito a dígito. El 0 se dice 'zero'; en teléfonos y habitaciones es muy común 'oh' (five five five-oh-one-nine-nine). 'O' de o'clock viene de 'of the clock', no de cero.", ce:"B1" },
-  { id:"nd30", kind:"other", written:"$19.99", spoken:"nineteen ninety-nine", es:"diecinueve noventa y nueve", trap:"Los precios se dicen como números: 'nineteen ninety-nine', no 'nineteen point nine nine'", ce:"B1" }
+  { id:"nd30", kind:"other", written:"$19.99", spoken:"nineteen ninety-nine", es:"diecinueve noventa y nueve", trap:"Los precios se dicen como números: 'nineteen ninety-nine', no 'nineteen point nine nine'", ce:"B1" },
+  { id:"nd31", kind:"number", written:"2,500", spoken:"twenty-five hundred", es:"dos mil quinientos", trap:"En EE.UU. se dice 'twenty-five hundred', no 'two thousand five hundred'", ce:"B1" },
+  { id:"nd32", kind:"number", written:"$85,000", spoken:"eighty-five thousand dollars", es:"ochenta y cinco mil dólares", trap:"No se dice 'eighty and five': el 'y' de 'ochenta y cinco' no se traduce", ce:"A2" },
+  { id:"nd33", kind:"number", written:"7%", spoken:"seven percent", es:"siete por ciento", trap:"Nunca en plural: 'seven percent', no 'seven percents'", ce:"A2" },
+  { id:"nd34", kind:"number", written:"1,000,000,000", spoken:"one billion", es:"mil millones", trap:"En EE.UU. 'billion' es mil millones (10^9); el billón europeo es 'trillion'", ce:"B1" },
+  { id:"nd35", kind:"time", written:"2:45 PM", spoken:"two forty-five PM", es:"dos cuarenta y cinco de la tarde", trap:"En inglés la hora va en positivo: 'two forty-five'. En español decimos 'menos cuarto'", ce:"A2" },
+  { id:"nd36", kind:"time", written:"9:05 AM", spoken:"nine oh five", es:"nueve cero cinco de la mañana", trap:"El cero de los minutos suena 'oh': 'nine oh five', no 'nine zero five'", ce:"A2" },
+  { id:"nd37", kind:"date", written:"11/05/2025", spoken:"November fifth, twenty twenty-five", es:"5 de noviembre de 2025", trap:"Formato EE.UU.: mes/día/año — 11/05 es el 5 de noviembre, no el 11 de mayo", ce:"B1" },
+  { id:"nd38", kind:"other", written:"404", spoken:"four oh four", es:"error 404 (página no encontrada)", trap:"Se lee dígito a dígito con 'oh': 'four oh four', no 'four hundred four'", ce:"B1" }
 ];

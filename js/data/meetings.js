@@ -706,5 +706,123 @@ window.MEETINGS = [
       {q:"What's the default component type?", options:["Client","Server","Equal mix"], answer:1},
       {q:"How is auth handled?", options:["Middleware only","Both middleware and handler re-check","Cookies only"], answer:1}
     ]
+  },
+  {
+    id:"mt39", title:"Release Sign-off Meeting", minutes:7,
+    context:"The release candidate is ready. QA, the tech lead, and you decide whether to ship or hold.",
+    lines:[
+      {speaker:"QA Lead", text:"Release candidate three is built. From QA's side, all the regression tests pass."},
+      {speaker:"You", text:"Nice. I verified the database migration on the staging copy this morning and it finished in under two minutes."},
+      {speaker:"Tech Lead", text:"Any open bugs?"},
+      {speaker:"QA Lead", text:"One minor visual glitch on the settings page, and one medium bug: the export button does nothing on Safari."},
+      {speaker:"You", text:"The Safari bug is in our date picker library. I can ship a workaround today, but the real fix needs an upstream release."},
+      {speaker:"Tech Lead", text:"Is the export button a blocker for the launch?"},
+      {speaker:"QA Lead", text:"It's on the critical path for our reporting customers, so I'd call it a blocker."},
+      {speaker:"You", text:"Then my recommendation is to hold the release, ship the workaround tomorrow morning, and go out Wednesday afternoon."},
+      {speaker:"Tech Lead", text:"Agreed. No Friday deploys anyway. Let's sign off Wednesday if the workaround passes QA."}
+    ],
+    keyPhrases:["From QA's side,...","Any open bugs?","I'd call it a blocker.","My recommendation is to hold the release.","Let's sign off Wednesday."],
+    quiz:[
+      {q:"Why is the release held?", options:["QA found no tests passing","A Safari bug blocks reporting customers","The migration failed"], answer:1},
+      {q:"When do they plan to ship?", options:["Tuesday morning","Wednesday afternoon","Friday evening"], answer:1}
+    ]
+  },
+  {
+    id:"mt40", title:"Blameless Postmortem Review", minutes:12,
+    context:"Two days after an outage, the team reviews what happened and assigns action items. The rule: blameless, focus on causes.",
+    lines:[
+      {speaker:"Facilitator", text:"Let's keep this blameless. Timeline first, then root cause, then action items."},
+      {speaker:"You", text:"The errors started at 2:14 PM. I saw a spike of 500s on the checkout endpoint."},
+      {speaker:"DevOps", text:"The load test began at 2:10. Rollback started at 2:26 and the error rate was normal again by 2:31."},
+      {speaker:"Facilitator", text:"So about 17 minutes of impact. What actually broke?"},
+      {speaker:"You", text:"The load test lowered the database connection pool to five, and nothing restored it afterward."},
+      {speaker:"Facilitator", text:"Why didn't staging catch it?"},
+      {speaker:"You", text:"The same script runs there too, but staging has almost no traffic, so the pool never runs out."},
+      {speaker:"Facilitator", text:"Clear. Action items: reset the pool automatically when the test ends, owned by DevOps, and alert when pool usage hits 80 percent."},
+      {speaker:"Teammate", text:"I'll own the alert. Can we ship it before the next load test on Thursday?"}
+    ],
+    keyPhrases:["Let's keep this blameless.","Timeline first, then root cause, then action items.","What actually broke?","Action items: ...","I'll own the alert."],
+    quiz:[
+      {q:"What caused the outage?", options:["A bad database migration","A load test left the connection pool low","A traffic spike from real users"], answer:1},
+      {q:"Why didn't staging catch it?", options:["Staging was down","Staging has too little traffic to drain the pool","The tests were disabled"], answer:1}
+    ]
+  },
+  {
+    id:"mt41", title:"Backlog Refinement Session", minutes:9,
+    context:"Mid-sprint, the team reviews upcoming tickets so the next planning goes fast. You ask questions and split fuzzy tickets.",
+    lines:[
+      {speaker:"Product Owner", text:"Let's refine the top five tickets for next sprint. First up: password reset by email."},
+      {speaker:"You", text:"Is this just the reset email, or do we also need rate limiting on the request endpoint?"},
+      {speaker:"Product Owner", text:"Good question. Rate limiting is a separate ticket, but note the dependency."},
+      {speaker:"You", text:"Then I'd split it. The email flow is a three-pointer, and the rate limiting is another two."},
+      {speaker:"Product Owner", text:"Works for me. Next ticket: export the reports to PDF."},
+      {speaker:"Jake", text:"That one is fuzzy. We don't have a design for the header yet."},
+      {speaker:"Product Owner", text:"Agreed, it's not ready. I'll get the design and we'll refine it next week."},
+      {speaker:"You", text:"One more: the search ticket mentions filters, but filters were deferred last sprint."},
+      {speaker:"Product Owner", text:"Right, I'll update the acceptance criteria so nobody builds the wrong thing."}
+    ],
+    keyPhrases:["Let's refine the top five tickets.","Is this just... or do we also need...?","I'd split it.","That one is fuzzy.","It's not ready.","I'll update the acceptance criteria."],
+    quiz:[
+      {q:"How do they handle the password reset ticket?", options:["Build it as one big ticket","Split it into two smaller tickets","Drop it from the sprint"], answer:1},
+      {q:"Why is the PDF export deferred?", options:["It costs too much","There is no design for the header yet","The team is on vacation"], answer:1}
+    ]
+  },
+  {
+    id:"mt42", title:"1:1: On-Call and Workload", minutes:9,
+    context:"Your weekly one-on-one. You bring up on-call stress and ask how the rotation should change.",
+    lines:[
+      {speaker:"Manager", text:"How's it going? Anything you want to cover today?"},
+      {speaker:"You", text:"Yes. I've been on call twice this month and both pages came in overnight. I'm tired of it."},
+      {speaker:"Manager", text:"Thanks for telling me. How many people are on the rotation right now?"},
+      {speaker:"You", text:"Just three, and I'm the only one who knows the payments service."},
+      {speaker:"Manager", text:"That's the real problem. I'll add two more engineers to the rotation this quarter and pair them with you on payments."},
+      {speaker:"You", text:"That would help a lot. Also, could we skip pages for non-critical warnings and route them to the morning digest?"},
+      {speaker:"Manager", text:"Good idea. Send me the alert list and we'll cut the noise together."},
+      {speaker:"You", text:"Will do. Anything else from your side?"},
+      {speaker:"Manager", text:"Just keep up the great work on the export feature. See you next week."}
+    ],
+    keyPhrases:["Anything you want to cover today?","Thanks for telling me.","That would help a lot.","Send me the alert list and we'll cut the noise together.","See you next week."],
+    quiz:[
+      {q:"Why is on-call hard for the speaker?", options:["The rotation is only three people and they know payments","They dislike night shifts in general","They are new to the team"], answer:0},
+      {q:"What will the manager do?", options:["Remove the speaker from on-call","Add two engineers to the rotation","Cancel all alerts"], answer:1}
+    ]
+  },
+  {
+    id:"mt43", title:"Story Estimation with Planning Poker", minutes:7,
+    context:"Sprint planning. The team estimates a ticket with planning poker and talks through a wide range.",
+    lines:[
+      {speaker:"Scrum Master", text:"Next ticket: add two-factor authentication to login. Cards out in five seconds."},
+      {speaker:"You", text:"I'll say eight. The UI is simple, but the backup codes and the recovery flow are not."},
+      {speaker:"Jake", text:"I was going to say three. It's just a token field and a verify button."},
+      {speaker:"You", text:"What about users who lose their phone? Without a recovery path we'd lock people out of their accounts."},
+      {speaker:"Jake", text:"Fair point. I hadn't thought about the edge cases."},
+      {speaker:"Scrum Master", text:"Let's discuss for two minutes, then vote again."},
+      {speaker:"You", text:"If we ship a minimal recovery code flow first, I can bring it down to five."},
+      {speaker:"Scrum Master", text:"Sold. Five points, with the recovery codes as an acceptance criterion."}
+    ],
+    keyPhrases:["Cards out in five seconds.","I'll say...","I hadn't thought about the edge cases.","Let's vote again.","Sold.","As an acceptance criterion."],
+    quiz:[
+      {q:"Why does the speaker estimate eight points?", options:["The UI is very complex","Backup codes and recovery flow add risk","The ticket is urgent"], answer:1},
+      {q:"What do they finally agree on?", options:["Three points","Five points with recovery codes","Eight points"], answer:1}
+    ]
+  },
+  {
+    id:"mt44", title:"Cross-Team Sync on an API Change", minutes:8,
+    context:"Another team depends on your API. You meet to announce a breaking change and agree on a migration plan.",
+    lines:[
+      {speaker:"Other Team Lead", text:"Thanks for making time. We heard the users endpoint is changing."},
+      {speaker:"You", text:"Right. Next month we're renaming the id field to user_id and adding cursor pagination."},
+      {speaker:"Other Team Lead", text:"That breaks our mobile client. When exactly would it go live?"},
+      {speaker:"You", text:"August 15. Until then both fields return the same value, so you can migrate early."},
+      {speaker:"Other Team Lead", text:"Can you keep the old field until September? Two release cycles is tight for us."},
+      {speaker:"You", text:"We can keep it one more month, but we'll log every request that still uses the old field so you know when you're clear."},
+      {speaker:"Other Team Lead", text:"That works. I'll own the client update and confirm by August 30."},
+      {speaker:"You", text:"Perfect. I'll post the migration guide in the shared channel today."}
+    ],
+    keyPhrases:["Thanks for making time.","That breaks our mobile client.","When exactly would it go live?","That works.","I'll own the client update.","I'll post the migration guide."],
+    quiz:[
+      {q:"What is changing in the API?", options:["The endpoint is being deleted","The id field is renamed and pagination is added","Nothing until next year"], answer:1},
+      {q:"What do they agree to for the old field?", options:["Remove it immediately","Keep it one more month with usage logging","Keep it forever"], answer:1}
+    ]
   }
 ];

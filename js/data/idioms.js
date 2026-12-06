@@ -49,5 +49,15 @@ window.IDIOMS = [
   { id:"id47", idiom:"in hot water", es:"en agua (en problemas)", example:"We're in hot water with the client over the delay.", ce:"B1" },
   { id:"id48", idiom:"keep your chin up", es:"ánimo, no bajar los brazos", example:"The bug was hard, but keep your chin up.", ce:"A2" },
   { id:"id49", idiom:"the tip of the iceberg", es:"la punta del iceberg", example:"This bug report is just the tip of the iceberg.", ce:"B1" },
-  { id:"id50", idiom:"wrap your head around", es:"darle vueltas a la cabeza, entender algo complejo", example:"It took me a week to wrap my head around the legacy system.", ce:"B1" }
+  { id:"id50", idiom:"wrap your head around", es:"darle vueltas a la cabeza, entender algo complejo", example:"It took me a week to wrap my head around the legacy system.", ce:"B1" },
+  { id:"id51", idiom:"back on track", es:"volver a la ruta correcta, recuperar el rumbo", example:"After the hotfix, the release is back on track.", ce:"B1" },
+  { id:"id52", idiom:"the ball is in your court", es:"la pelota está en tu tejado, te toca a ti", example:"I've sent the fixes, so the ball is in your court now.", ce:"B1" },
+  { id:"id53", idiom:"a long shot", es:"algo poco probable, apuesta arriesgada", example:"Fixing this tonight is a long shot, but let's try.", ce:"B1" },
+  { id:"id54", idiom:"get cold feet", es:"echarse atrás por nervios, arrepentirse a última hora", example:"Don't get cold feet now — the demo is tomorrow.", ce:"A2" },
+  { id:"id55", idiom:"spill the beans", es:"revelar el secreto, contar lo que era confidencial", example:"Don't spill the beans about the reorg before Monday.", ce:"B1" },
+  { id:"id56", idiom:"a no-brainer", es:"una obviedad, algo evidente y fácil de decidir", example:"Migrating to the new runtime was a no-brainer.", ce:"B1" },
+  { id:"id57", idiom:"on the fly", es:"sobre la marcha, improvisadamente", example:"We fixed the bug on the fly during the call.", ce:"B1" },
+  { id:"id58", idiom:"in the nick of time", es:"en el último momento, justo a tiempo", example:"The backup arrived in the nick of time.", ce:"B2" },
+  { id:"id59", idiom:"bite off more than you can chew", es:"tragar más de lo que se puede morder, asumir demasiado", example:"Be careful not to bite off more than you can chew this sprint.", ce:"B2" },
+  { id:"id60", idiom:"a gray area", es:"zona gris, algo ambiguo", example:"Whether this needs approval is a gray area.", ce:"B1" }
 ];

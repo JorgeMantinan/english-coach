@@ -419,7 +419,7 @@ async function main() {
   // ---- dictionary ----
   click($('.nav-btn[data-view="dict"]'));
   const entries = $$(".dict-entry");
-  ok(entries.length === 150, "dictionary lists all phrasal verbs: " + entries.length);
+  ok(entries.length === 160, "dictionary lists all phrasal verbs: " + entries.length);
   ok(!!entries[0].querySelector(".btn-opt-audio"), "dictionary entry has audio");
   ok(!!entries[0].querySelector(".btn-tr"), "dictionary entry has translate");
   ok(!!$(".dict-ex .btn-tr"), "example sentence can be translated");
@@ -440,7 +440,7 @@ async function main() {
   search.dispatchEvent(new window.Event("input", { bubbles: true }));
   const idiomsChip = $$('.dict-filters .sound-filter').find(b => b.dataset.cat === "idioms");
   click(idiomsChip);
-  ok($$(".dict-entry").length === 50, "category switch works: " + $$(".dict-entry").length);
+  ok($$(".dict-entry").length === 60, "category switch works: " + $$(".dict-entry").length);
 
   // ---- prompt speaker must never play the answer ----
   click($('.nav-btn[data-view="practice"]'));
@@ -912,6 +912,40 @@ async function main() {
   const todayLine = $(".hm-today-time");
   ok(!!todayLine && /Today: \d+ min/.test(todayLine.textContent),
      "today's time is visible without hovering: " + (todayLine ? todayLine.textContent : "missing"));
+
+  // ---- honest lesson bars: every card counts only what it really tracks ----
+  // (the old code filled the pool-less cards with `answers anywhere × 1.5`,
+  //  so Speak/Flashcards read ~100% after ~67 answers anywhere in the app)
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  const progCards = $$(".module-card").map(c => ({
+    mod: c.dataset.mod,
+    fill: c.querySelector(".module-progress-fill"),
+    meta: (c.querySelector(".module-meta") || {}).textContent || ""
+  }));
+  const progByMod = {};
+  progCards.forEach(c => { progByMod[c.mod] = c; });
+  const progWidths = progCards.filter(c => c.fill).map(c => parseInt(c.fill.style.width, 10));
+  ok(progWidths.length > 0 && progWidths.every(w => w >= 0 && w <= 100),
+     "every bar is a real percentage (" + progWidths.length + " bars)");
+  // by now many sessions have run: the old formula would claim ~100% here
+  ok(Math.max.apply(null, progWidths) <= 60,
+     "no card claims more progress than exists (max " + Math.max.apply(null, progWidths) + "%)");
+  ok(!!progByMod.tenses && !progByMod.tenses.fill,
+     "the reference lesson (tenses) shows no bar at all");
+  ok(!!progByMod.speak && /^\d+ of \d+ said$/.test(progByMod.speak.meta),
+     "Speak says how many sentences you've actually said (" + progByMod.speak.meta + ")");
+  ok(!!progByMod.speak && progByMod.speak.fill &&
+     parseInt(progByMod.speak.fill.style.width, 10) <= 10,
+     "Speak's bar only counts excellent runs (" +
+     (progByMod.speak.fill ? progByMod.speak.fill.style.width : "no bar") + ")");
+  ok(!!progByMod.flashcards && progByMod.flashcards.fill &&
+     parseInt(progByMod.flashcards.fill.style.width, 10) <= 30,
+     "Flashcards counts its own decks, not the global counter (" +
+     (progByMod.flashcards.fill ? progByMod.flashcards.fill.style.width : "no bar") + ")");
+  ok(!!progByMod.pronunciation && /^(\d+ mastered|20\+ sounds)$/.test(progByMod.pronunciation.meta),
+     "Pronunciation shows what you've mastered (" + progByMod.pronunciation.meta + ")");
+  ok(!progByMod.pronunciation.fill, "…and no bar: its questions have no fixed denominator");
 
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));

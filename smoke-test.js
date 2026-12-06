@@ -782,6 +782,8 @@ load("speechpractice.js");
 {
   assert(SpeechPractice.PROMPTS.length >= 100,
          "Speak has plenty of sentences to practice: " + SpeechPractice.PROMPTS.length);
+  assert(new Set(SpeechPractice.PROMPTS.map(p => p.text)).size === SpeechPractice.PROMPTS.length,
+         "every Speak sentence is unique (each one has its own progress key)");
   assert(SpeechPractice.similarity("Seven red pens are on the desk.", "7 red pens are on the desk") === 1,
          "the recognizer writing a digit instead of the word costs nothing");
   assert(SpeechPractice.similarity("I have a hour before the meeting.", "I have an hour before the meeting.") === 1,

@@ -39,5 +39,13 @@ window.HR_VOCAB = [
   { id:"hr37", term:"skip-level", es:"reunión con el manager de tu manager", example:"I have a skip-level with the VP on Thursday.", when:"Org hierarchy", ce:"B2" },
   { id:"hr38", term:"OKRs", es:"OKRs (objetivos y resultados clave)", example:"My OKRs are set quarterly with my manager.", when:"Goal setting", ce:"B1" },
   { id:"hr39", term:"career ladder", es:"escalafón de carrera", example:"The career ladder has five levels for engineers.", when:"Career growth", ce:"B1" },
-  { id:"hr40", term:"professional development", es:"desarrollo profesional", example:"We get $2,000 a year for professional development.", when:"Learning budget", ce:"B1" }
+  { id:"hr40", term:"professional development", es:"desarrollo profesional", example:"We get $2,000 a year for professional development.", when:"Learning budget", ce:"B1" },
+  { id:"hr41", term:"one-on-one", es:"reunión individual (uno a uno)", example:"My one-on-one with my manager is every Monday.", when:"Weekly meeting with manager", ce:"B1" },
+  { id:"hr42", term:"standup", es:"reunión diaria (standup)", example:"The standup lasts 15 minutes.", when:"Daily team meeting", ce:"A2" },
+  { id:"hr43", term:"remote work", es:"trabajo remoto", example:"We do remote work three days a week.", when:"Work arrangement", ce:"A2" },
+  { id:"hr44", term:"hybrid schedule", es:"horario híbrido", example:"Our hybrid schedule is three days in the office.", when:"Work schedule", ce:"B1" },
+  { id:"hr45", term:"overtime", es:"horas extras", example:"I worked overtime to meet the release date.", when:"Extra hours", ce:"A2" },
+  { id:"hr46", term:"requisition", es:"solicitud de contratación", example:"The requisition for the backend role was approved.", when:"Hiring process", ce:"B2" },
+  { id:"hr47", term:"referral", es:"recomendación, referido", example:"I gave him a referral for the open role.", when:"Hiring through contacts", ce:"B1" },
+  { id:"hr48", term:"on-call", es:"guardia de turno", example:"The on-call engineer paged us at 2 a.m.", when:"Incident coverage", ce:"B2" }
 ];

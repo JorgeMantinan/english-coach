@@ -112,5 +112,15 @@ window.TECH_STACK = [
   { id:"ts89", term:"Row Level Security", cat:"Supabase", es:"seguridad a nivel de fila (RLS)", example:"RLS policies make sure users only read their own rows.", why:"You use Supabase — RLS is its core security feature.", ce:"B2" },
   { id:"ts90", term:"RLS policy", cat:"Supabase", es:"política RLS", example:"The RLS policy checks auth.uid() = user_id.", why:"Row-level access rules.", ce:"B2" },
   { id:"ts91", term:"realtime", cat:"Supabase", es:"tiempo real", example:"Supabase Realtime broadcasts row changes over websockets.", why:"Live updates without polling.", ce:"B2" },
-  { id:"ts92", term:"storage bucket", cat:"Supabase", es:"bucket de almacenamiento", example:"Upload avatars to the public storage bucket.", why:"File storage in Supabase.", ce:"B1" }
+  { id:"ts92", term:"storage bucket", cat:"Supabase", es:"bucket de almacenamiento", example:"Upload avatars to the public storage bucket.", why:"File storage in Supabase.", ce:"B1" },
+  { id:"ts93", term:"redirect", cat:"Next.js", es:"redirección", example:"Call redirect('/login') when the session expires.", why:"Server-side navigation in Next.js.", ce:"B1" },
+  { id:"ts94", term:"lifting state", cat:"React", es:"elevar el estado", example:"Lifting state up lets the two forms share the same value.", why:"Move shared state to the closest common parent.", ce:"B1" },
+  { id:"ts95", term:"provider", cat:"NestJS", es:"proveedor", example:"A provider is any class NestJS can inject into a constructor.", why:"NestJS injectable building block.", ce:"B1" },
+  { id:"ts96", term:"unique constraint", cat:"Prisma", es:"restricción única", example:"A unique constraint on the email column stops duplicate signups.", why:"Database-level uniqueness rule.", ce:"B1" },
+  { id:"ts97", term:"concurrency", cat:"Redis/BullMQ", es:"concurrencia", example:"We set concurrency to five so the worker doesn't overwhelm the API.", why:"How many jobs a worker runs at once.", ce:"B1" },
+  { id:"ts98", term:"satisfies operator", cat:"TypeScript", es:"operador satisfies", example:"The satisfies operator checks the type without widening it.", why:"TypeScript 4.9+ feature: validate without widening.", ce:"B2" },
+  { id:"ts99", term:"flaky test", cat:"Testing", es:"test inestable (flaky)", example:"The flaky test fails once every ten runs, so we quarantined it.", why:"Intermittent test — fix it or quarantine it.", ce:"B1" },
+  { id:"ts100", term:"blue-green deployment", cat:"DevOps", es:"despliegue azul-verde", example:"A blue-green deployment moves traffic all at once.", why:"Zero-downtime release strategy.", ce:"B2" },
+  { id:"ts101", term:"development build", cat:"Expo", es:"build de desarrollo", example:"Run a development build so you can test native modules locally.", why:"Replaces Expo Go when you need native code.", ce:"B1" },
+  { id:"ts102", term:"auth token", cat:"Supabase", es:"token de autenticación", example:"The auth token expires in an hour, so refresh it in the background.", why:"Supabase Auth session credential.", ce:"B1" }
 ];

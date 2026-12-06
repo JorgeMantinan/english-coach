@@ -79,5 +79,13 @@ window.LISTENING = [
   { id:"ls77", text:"Let's set up a recurring meeting for weekly check-ins.", topic:"work", es:"Programemos una reunión recurrente para los check-ins semanales.", ce:"B1" },
   { id:"ls78", text:"I'm going to PTO next week, so please review my PRs before Friday.", topic:"work", es:"Me voy de vacaciones la próxima semana, por favor revisa mis PRs antes del viernes.", ce:"B1" },
   { id:"ls79", text:"Can you walk me through your reasoning for that architecture choice?", topic:"work", es:"¿Puedes explicarme tu razonamiento para esa decisión de arquitectura?", ce:"B1" },
-  { id:"ls80", text:"We're seeing a spike in error rates on the checkout endpoint.", topic:"dev", es:"Estamos viendo un pico de tasas de error en el endpoint de checkout.", ce:"B1" }
+  { id:"ls80", text:"We're seeing a spike in error rates on the checkout endpoint.", topic:"dev", es:"Estamos viendo un pico de tasas de error en el endpoint de checkout.", ce:"B1" },
+  { id:"ls81", text:"Please rebase your branch before merging it.", topic:"git", es:"Haz rebase de tu rama antes de fusionarla.", ce:"B1" },
+  { id:"ls82", text:"The staging server is back online.", topic:"devops", es:"El servidor de pruebas vuelve a estar en línea.", ce:"B1" },
+  { id:"ls83", text:"Does anyone want to add anything else?", topic:"meetings", es:"¿Alguien quiere añadir algo más?", ce:"A2" },
+  { id:"ls84", text:"I'll write the documentation for this endpoint.", topic:"dev", es:"Escribiré la documentación de este endpoint.", ce:"B1" },
+  { id:"ls85", text:"The build failed because a test broke.", topic:"devops", es:"La compilación falló porque un test se rompió.", ce:"B1" },
+  { id:"ls86", text:"Let's estimate the tickets with story points.", topic:"agile", es:"Estimemos los tickets con puntos de historia.", ce:"B1" },
+  { id:"ls87", text:"I'll be offline for lunch until one.", topic:"work", es:"Estaré desconectado para comer hasta la una.", ce:"A2" },
+  { id:"ls88", text:"Could you approve my pull request today?", topic:"git", es:"¿Podrías aprobar mi pull request hoy?", ce:"B1" }
 ];

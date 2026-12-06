@@ -49,5 +49,15 @@ window.COLLOCATIONS = [
   { id:"cl47", first:"give", second:"a presentation", es:"hacer una presentación", example:"I'm giving a presentation on Friday.", ce:"A2" },
   { id:"cl48", first:"hold", second:"a meeting", es:"celebrar una reunión", example:"We're holding a meeting at 3 PM.", ce:"A2" },
   { id:"cl49", first:"set", second:"a goal", es:"fijar un objetivo", example:"Set a goal to learn five phrasal verbs a day.", ce:"B1" },
-  { id:"cl50", first:"put", second:"effort", es:"meter esfuerzo", example:"She put a lot of effort into the presentation.", ce:"B1" }
+  { id:"cl50", first:"put", second:"effort", es:"meter esfuerzo", example:"She put a lot of effort into the presentation.", ce:"B1" },
+  { id:"cl51", first:"make", second:"a suggestion", es:"hacer una sugerencia", example:"Can I make a suggestion about the release process?", ce:"A2" },
+  { id:"cl52", first:"do", second:"research", es:"hacer investigación", example:"We do research with users before every redesign.", ce:"A2" },
+  { id:"cl53", first:"take", second:"notes", es:"tomar notas", example:"Please take notes during the demo.", ce:"A2" },
+  { id:"cl54", first:"give", second:"a hand", es:"echar una mano", example:"Can you give me a hand moving this desk?", ce:"A2" },
+  { id:"cl55", first:"run", second:"an errand", es:"hacer un recado", example:"I need to run an errand before the store closes.", ce:"B1" },
+  { id:"cl56", first:"keep", second:"track of", es:"llevar la cuenta de", example:"Keep track of your hours for the timesheet.", ce:"B1" },
+  { id:"cl57", first:"pay", second:"a bill", es:"pagar una factura", example:"Don't forget to pay the bill before the due date.", ce:"A2" },
+  { id:"cl58", first:"set", second:"a deadline", es:"fijar una fecha límite", example:"We set a deadline for the refactor.", ce:"B1" },
+  { id:"cl59", first:"build", second:"a prototype", es:"construir un prototipo", example:"We build a prototype before writing the full implementation.", ce:"B1" },
+  { id:"cl60", first:"raise", second:"an issue", es:"registrar una incidencia", example:"Raise an issue if you find a bug in the API.", ce:"B1" }
 ];
