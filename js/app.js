@@ -315,6 +315,8 @@
       { id: "hr-vocab", icon: "💼", name: "HR Vocabulary", count: window.HR_VOCAB.length, color: "#ce82ff" },
       { id: "listening", icon: "🎧", name: "Listening", count: window.LISTENING.length, color: "#ff9600" },
       { id: "speak", icon: "🎙️", name: "Speak", count: SpeechPractice.PROMPTS.length + " sentences", color: "#ce82ff" },
+      { id: "conversation", icon: "🗣️", name: "Conversation", count: (window.CONVERSATIONS || []).length + " topics", color: "#1cb0f6" },
+      { id: "oral-exam", icon: "🎤", name: "Oral exam", count: (window.ORAL_EXAM || []).length + " questions · AI", color: "#ff4b4b" },
       { id: "meetings", icon: "🗣️", name: "Meeting Dialogues", count: window.MEETINGS.length, color: "#ff4b4b" },
       { id: "interview", icon: "🎤", name: "Interview Prep", count: window.INTERVIEW.length, color: "#ffc800" },
       { id: "flashcards", icon: "🃏", name: "Flashcards", count: "∞", color: "#1cb0f6" },
@@ -340,6 +342,8 @@
       c.addEventListener("click", () => {
         const mod = c.dataset.mod;
         if (mod === "speak") viewSpeak(); // not a question bank: its own screen
+        else if (mod === "conversation") viewConversation(); // asks out loud, free score
+        else if (mod === "oral-exam") viewOralExam(); // AI-graded, passphrase-gated
         else if (mod === "tenses") viewTenses(); // reference view: when to use each tense
         else if (mod === "pronunciation") startSession(Pron.buildPronunciation(12), false);
         else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
@@ -1044,6 +1048,513 @@
     });
 
     renderPrompt();
+  }
+
+  // ---------- Conversation: the app asks out loud, you answer out loud ----------
+  // The free rehearsal of the oral exam: no AI — the score counts the key
+  // points of a model answer that the learner actually said.
+  function viewConversation() {
+    const items = window.CONVERSATIONS || [];
+    const supported = SpeechPractice.isSupported();
+    const shuffle = a => {
+      const b = a.slice();
+      for (let i = b.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = b[i]; b[i] = b[j]; b[j] = t;
+      }
+      return b;
+    };
+    const fallback = `
+      <div class="card text-center" style="padding:32px">
+        <div style="font-size:48px;margin-bottom:12px">🖥️</div>
+        <div style="font-weight:800;margin-bottom:8px">Try this on desktop Chrome or Edge</div>
+        <p style="color:var(--gray-text);font-size:14px">Voice recognition isn't available in this browser. In the meantime, use the 🔊 Sounds section to train your ear.</p>
+        <button class="btn-start" id="btn-conv-goto-sounds" style="margin-top:16px;background:var(--blue);color:#fff">Go to Sounds</button>
+      </div>`;
+    main.innerHTML = `
+      <div class="section-title">🗣️ Conversation</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="font-weight:800">How it works</div>
+          <button class="report-btn ghost" id="btn-conv-report" title="Reportar un fallo de Conversation">⚠️ Report</button>
+        </div>
+        <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
+          The app <b>asks you a question out loud</b> and you answer out loud.
+          The score counts the <b>key points</b> of a model answer that you
+          actually said — the free rehearsal of the 🎤 oral exam.
+        </p>
+        <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
+          ${supported
+            ? '<span style="color:var(--green-dark);font-weight:700">✓ Voice recognition available in this browser</span>'
+            : '<span style="color:var(--red);font-weight:700">✗ Not supported here — use Chrome or Edge on desktop for best results.</span>'}
+        </p>
+      </div>
+      ${supported ? `
+      <div class="card" id="conv-card" style="text-align:center;padding:28px 20px">
+        <div style="font-size:13px;color:var(--gray-text);margin-bottom:8px" id="conv-topic"></div>
+        <div style="font-size:20px;font-weight:800;line-height:1.6;margin-bottom:6px" id="conv-question"></div>
+        <div style="font-size:14px;color:var(--gray-text);margin-bottom:10px" id="conv-es"></div>
+        <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn-listen" id="btn-hear-question" style="width:48px;height:48px;font-size:20px;margin:0" title="Hear the question">🔊</button>
+          <button class="btn-listen" id="btn-hear-question-slow" style="width:48px;height:48px;font-size:18px;margin:0" title="Hear the question slower">🐢</button>
+          <span id="conv-tr-slot"></span>
+        </div>
+        <div style="margin-bottom:16px">
+          <button class="btn-check" id="btn-conv-record" style="background:var(--red);max-width:240px;margin:0 auto">🎙️ Answer</button>
+        </div>
+        <div id="conv-result" style="min-height:60px"></div>
+        <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-check" id="btn-conv-next" style="background:var(--green);max-width:180px">Next question →</button>
+        </div>
+      </div>` : fallback}
+    `;
+    if (!supported) {
+      const g = document.getElementById("btn-conv-goto-sounds");
+      if (g) g.addEventListener("click", () => navigate("sounds"));
+      return;
+    }
+
+    let set = shuffle(items).slice(0, 6);
+    let idx = 0;
+    let lastHeard = "";
+    let lastScore = null;
+
+    function openReport() {
+      const it = set[idx];
+      const ctx = Reports.capture();
+      ctx.prompt = "Conversation — " + (it ? it.question : "");
+      ctx.sentence = lastHeard ? "Heard: “" + lastHeard + "”" : "Todavía no se ha grabado nada";
+      ctx.feedback = lastScore == null ? "" : lastScore + "/100 (key points)";
+      ctx.session = { idx: idx + 1, total: set.length, type: "conversation", itemId: it ? it.id : "" };
+      ctx.options = [];
+      Reports.open({ ctx });
+    }
+    document.getElementById("btn-conv-report").addEventListener("click", openReport);
+
+    function renderQuestion() {
+      const it = set[idx];
+      document.getElementById("conv-topic").textContent = it.topic;
+      const q = document.getElementById("conv-question");
+      q.innerHTML = it.question.split(/\s+/).filter(Boolean).map(w =>
+        `<button type="button" class="speak-word" data-word="${esc(w)}" title="Escuchar / Listen">${esc(w)}</button>`
+      ).join(" ");
+      q.querySelectorAll(".speak-word").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.word, { rate: 0.85 }));
+      });
+      document.getElementById("conv-es").textContent = it.es;
+      document.getElementById("conv-result").innerHTML = "";
+      const slot = document.getElementById("conv-tr-slot");
+      slot.innerHTML = "";
+      if (window.Translate && typeof window.Translate.button === "function") {
+        const tr = window.Translate.button(it.question, { from: "en", to: "es" });
+        tr._trAnchor = document.getElementById("conv-question");
+        tr.classList.add("btn-tr-lg");
+        slot.appendChild(tr);
+      }
+      const rec = document.getElementById("btn-conv-record");
+      rec.disabled = false;
+      rec.textContent = "🎙️ Answer";
+      rec.style.background = "var(--red)";
+      lastHeard = "";
+      lastScore = null;
+    }
+
+    function renderResult(it, heard, sc) {
+      const result = document.getElementById("conv-result");
+      const color = sc.score >= 85 ? "var(--green)" : sc.score >= 60 ? "var(--orange)" : "var(--red)";
+      const verdict = sc.score >= 85 ? "Excellent!" : sc.score >= 60 ? "Good — keep going" : "Needs work — listen and try again";
+      const line = (label, text) => `
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
+          <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>${label}:</b> ${esc(text)}</span>
+          <button type="button" class="btn-opt-audio" data-say-line="${esc(text)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+          ${trPlaceholder(text, "en")}
+        </div>`;
+      result.innerHTML = `
+        <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${sc.score}/100</div>
+        <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
+        <div style="font-size:13.5px;margin-bottom:10px">
+          <b style="color:${sc.missing.length ? "var(--orange)" : "var(--green-dark)"}">Key points:</b>
+          ${sc.hit.length}/${it.keys.length} said
+          ${sc.missing.length ? `· missing: <span style="color:var(--orange)">${esc(sc.missing.join(", "))}</span>`
+            : `· <span style="color:var(--green-dark)">all of them ✓</span>`}
+        </div>
+        ${line("Heard", heard)}
+        ${line("Model answer", it.modelAnswer)}
+        <div style="margin-top:10px">
+          <button class="report-btn ghost" id="btn-conv-result-report" title="Reportar un fallo de esta respuesta">⚠️ Report</button>
+        </div>`;
+      result.querySelectorAll("[data-say-line]").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
+      });
+      bindTranslateButtons(result, { from: "en", to: "es" });
+      const rep = document.getElementById("btn-conv-result-report");
+      if (rep) rep.addEventListener("click", openReport);
+      if (sc.score >= 60) Sfx.correct(); else Sfx.wrong();
+    }
+
+    document.getElementById("btn-conv-record").addEventListener("click", async () => {
+      const rec = document.getElementById("btn-conv-record");
+      const result = document.getElementById("conv-result");
+      rec.disabled = true;
+      rec.textContent = "🎤 Listening…";
+      rec.style.background = "var(--orange)";
+      result.innerHTML = '<div style="color:var(--gray-text)">Say your answer now…</div>';
+      try {
+        const res = await SpeechPractice.recognizeOnce("en-US");
+        const heard = (res && res.text) || "";
+        const it = set[idx];
+        const sc = SpeechPractice.practiceScore(it.keys, heard);
+        lastHeard = heard;
+        lastScore = sc.score;
+        Storage.recordAnswer("conv:" + it.id, sc.score >= 60);
+        renderResult(it, heard, sc);
+      } catch (e) {
+        result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(e.message)}</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
+      }
+      rec.disabled = false;
+      rec.textContent = "🎙️ Answer";
+      rec.style.background = "var(--red)";
+    });
+
+    document.getElementById("btn-conv-next").addEventListener("click", () => {
+      idx = (idx + 1) % set.length;
+      renderQuestion();
+    });
+    document.getElementById("btn-hear-question").addEventListener("click", () => {
+      Speech.speak(set[idx].question, { rate: 0.85 });
+    });
+    document.getElementById("btn-hear-question-slow").addEventListener("click", () => {
+      Speech.speak(set[idx].question, { rate: 0.7 });
+    });
+
+    renderQuestion();
+  }
+
+  // ---------- Oral exam: spoken questions graded by AI (passphrase-gated) ----------
+  // The AI key lives in Vercel env vars (api/oral-grade.js); this screen only
+  // ever sends the passphrase, the question and the transcript.
+  function viewOralExam() {
+    const items = window.ORAL_EXAM || [];
+    const supported = SpeechPractice.isSupported();
+    const PASS_KEY = "englishCoach.oralexam.pass";
+    const HIST_KEY = "englishCoach.oralexam.v1";
+    const getPass = () => { try { return sessionStorage.getItem(PASS_KEY) || ""; } catch (e) { return ""; } };
+    const setPass = p => { try { sessionStorage.setItem(PASS_KEY, p); } catch (e) {} };
+    const clearPass = () => { try { sessionStorage.removeItem(PASS_KEY); } catch (e) {} };
+    const loadHist = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (e) { return []; } };
+    const saveHist = h => { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-10))); } catch (e) {} };
+
+    main.innerHTML = `
+      <div class="section-title">🎤 Oral exam — US job readiness</div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:6px">What it measures</div>
+        <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
+          <b>${items.length} interview questions</b> read out loud; you answer out loud.
+          AI grades every answer on <b>grammar, vocabulary, fluency and relevance</b>
+          (0-100 plus a CEFR band) and writes the feedback in Spanish.
+        </p>
+        <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
+          Private: the exam unlocks with your passphrase, the AI key lives on the
+          server and never in this page, and results are saved on this device only.
+        </p>
+        ${supported ? "" : '<p style="color:var(--red);font-weight:700;margin-top:8px">✗ Voice recognition isn\'t available in this browser — use Chrome or Edge on desktop.</p>'}
+      </div>
+      <div id="exam-body"></div>`;
+    const body = document.getElementById("exam-body");
+
+    if (!supported || !items.length) {
+      body.innerHTML = `
+        <div class="card text-center" style="padding:32px">
+          <div style="font-weight:800;margin-bottom:8px">${items.length ? "Not supported here" : "No questions loaded"}</div>
+          <p style="color:var(--gray-text);font-size:14px">${items.length
+            ? "Voice recognition isn't available in this browser. Use Chrome or Edge on desktop to take the oral exam."
+            : "The exam questions are missing from this page."}</p>
+        </div>`;
+      return;
+    }
+
+    let pass = getPass();
+    let i = 0;
+    let heard = "";
+    const results = [];
+    let saved = false;
+
+    const cefrOf = s => (s >= 85 ? "C1" : s >= 70 ? "B2" : s >= 55 ? "B1" : "A2");
+    const verdictOf = s => (s >= 85 ? "Ready for US interviews" : s >= 70 ? "Close — keep practicing" : "Not yet — keep drilling");
+
+    function gradeError(title, detail, retry) {
+      document.getElementById("exam-answer").innerHTML = `
+        <div style="color:var(--red);font-weight:700;margin-bottom:6px">${esc(title)}</div>
+        <div style="font-size:13px;color:var(--gray-text);margin-bottom:10px">${esc(detail || "")}</div>
+        ${retry ? '<button class="btn-check" id="btn-exam-retry-grade" style="background:var(--blue)">Try again</button>' : ""}
+        <div style="margin-top:8px"><button class="report-btn ghost" id="btn-exam-report-2">⚠️ Report</button></div>`;
+      const again = document.getElementById("btn-exam-retry-grade");
+      if (again) again.addEventListener("click", grade);
+      const rep2 = document.getElementById("btn-exam-report-2");
+      if (rep2) rep2.addEventListener("click", openReport);
+    }
+
+    function openReport() {
+      const it = items[i];
+      const ctx = Reports.capture();
+      ctx.prompt = "Oral exam — " + (it ? it.question : "");
+      ctx.sentence = heard ? "Heard: “" + heard + "”" : "Todavía no se ha grabado nada";
+      ctx.feedback = results[i] && results[i].score != null ? results[i].score + "/100" : "";
+      ctx.session = { idx: i + 1, total: items.length, type: "oral-exam", itemId: it ? it.id : "" };
+      ctx.options = [];
+      Reports.open({ ctx });
+    }
+
+    async function api(bodyObj, passOverride) {
+      const p = passOverride != null ? passOverride : pass;
+      const r = await fetch("/api/oral-grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ pass: p }, bodyObj))
+      });
+      const j = await r.json().catch(() => ({}));
+      return { status: r.status, body: j };
+    }
+
+    function renderGate(msg) {
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:28px 20px">
+          <div style="font-size:40px;margin-bottom:8px">🔒</div>
+          <div style="font-weight:800;margin-bottom:6px">Private exam</div>
+          <p style="color:var(--gray-text);font-size:13.5px;margin-bottom:14px">${esc(msg || "Enter your passphrase to unlock the exam.")}</p>
+          <input type="password" id="exam-pass" placeholder="Passphrase"
+            style="max-width:260px;width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border,#ddd);margin-bottom:12px;font-size:15px">
+          <br>
+          <button class="btn-check" id="btn-unlock" style="background:var(--green);max-width:200px">Unlock exam</button>
+          <div id="unlock-msg" style="color:var(--red);font-weight:700;font-size:13.5px;margin-top:10px"></div>
+        </div>`;
+      const input = document.getElementById("exam-pass");
+      const btn = document.getElementById("btn-unlock");
+      const go = async () => {
+        const msg2 = document.getElementById("unlock-msg");
+        btn.disabled = true;
+        btn.textContent = "Checking…";
+        const back = t => { btn.disabled = false; btn.textContent = "Unlock exam"; if (msg2) msg2.textContent = t; };
+        try {
+          const res = await api({ ping: true }, input.value);
+          if (res.status === 200 && res.body.ok) {
+            if (!res.body.configured) {
+              back("The AI keys are not configured yet — the exam opens once they are added.");
+              return;
+            }
+            setPass(input.value);
+            pass = input.value;
+            i = 0; results.length = 0; saved = false;
+            renderQuestion();
+          } else if (res.status === 401) {
+            back("Wrong passphrase.");
+          } else {
+            back("Could not check the passphrase (" + res.status + "). Try again.");
+          }
+        } catch (e) {
+          back("Network error — check your connection.");
+        }
+      };
+      btn.addEventListener("click", go);
+      input.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+      input.focus();
+    }
+
+    function renderQuestion() {
+      const it = items[i];
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:26px 20px">
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">${esc(it.category)} · Question ${i + 1} of ${items.length}</div>
+          <div style="font-size:20px;font-weight:800;line-height:1.6;margin-bottom:8px" id="exam-question">${esc(it.question)}</div>
+          <div style="font-size:14px;color:var(--gray-text);margin-bottom:12px">${esc(it.es)}</div>
+          <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+            <button class="btn-listen" id="btn-exam-hear" style="width:48px;height:48px;font-size:20px;margin:0" title="Hear the question">🔊</button>
+            <button class="btn-listen" id="btn-exam-hear-slow" style="width:48px;height:48px;font-size:18px;margin:0" title="Hear the question slower">🐢</button>
+            ${trPlaceholder(it.question, "en")}
+          </div>
+          <div style="margin-bottom:14px">
+            <button class="btn-check" id="btn-exam-record" style="background:var(--red);max-width:260px;margin:0 auto">🎙️ Answer</button>
+          </div>
+          <div id="exam-answer" style="min-height:40px"></div>
+        </div>`;
+      bindTranslateButtons(body, { from: "en", to: "es" });
+      document.getElementById("btn-exam-hear").addEventListener("click", () => Speech.speak(it.question, { rate: 0.85 }));
+      document.getElementById("btn-exam-hear-slow").addEventListener("click", () => Speech.speak(it.question, { rate: 0.7 }));
+      const rec = document.getElementById("btn-exam-record");
+      rec.addEventListener("click", async () => {
+        rec.disabled = true;
+        rec.textContent = "🎤 Listening…";
+        rec.style.background = "var(--orange)";
+        document.getElementById("exam-answer").innerHTML = '<div style="color:var(--gray-text)">Say your answer now…</div>';
+        try {
+          const res = await SpeechPractice.recognizeOnce("en-US");
+          heard = (res && res.text) || "";
+          renderHeard();
+        } catch (e) {
+          document.getElementById("exam-answer").innerHTML =
+            `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(e.message)}</div>
+             <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
+        }
+        rec.disabled = false;
+        rec.textContent = "🎙️ Answer";
+        rec.style.background = "var(--red)";
+      });
+    }
+
+    function renderHeard() {
+      const panel = document.getElementById("exam-answer");
+      panel.innerHTML = `
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
+          <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>Heard:</b> “${esc(heard)}”</span>
+          <button type="button" class="btn-opt-audio" data-say-line="${esc(heard)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+          ${trPlaceholder(heard, "en")}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-check" id="btn-exam-submit" style="background:var(--green);max-width:220px">Submit for grading</button>
+          <button class="btn-check" id="btn-exam-again" style="background:var(--blue);max-width:160px">🎙️ Try again</button>
+        </div>`;
+      bindTranslateButtons(panel, { from: "en", to: "es" });
+      panel.querySelectorAll("[data-say-line]").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
+      });
+      document.getElementById("btn-exam-submit").addEventListener("click", grade);
+      document.getElementById("btn-exam-again").addEventListener("click", () => {
+        document.getElementById("exam-answer").innerHTML = "";
+        document.getElementById("btn-exam-record").click();
+      });
+    }
+
+    async function grade() {
+      const it = items[i];
+      const panel = document.getElementById("exam-answer");
+      panel.innerHTML = '<div style="color:var(--gray-text)">Grading with AI…</div>';
+      try {
+        const res = await api({
+          question: it.question,
+          transcript: heard,
+          modelAnswer: it.modelAnswer,
+          keys: it.keys,
+          session: "oralexam-" + (i + 1) + "-" + items.length
+        });
+        if (res.status === 401) {
+          clearPass();
+          pass = "";
+          renderGate("Your passphrase is no longer valid — enter it again.");
+          return;
+        }
+        if (res.status === 429) {
+          gradeError("Today's limit is used up", (res.body && res.body.detail) || "Try again tomorrow.", false);
+          return;
+        }
+        if (res.status !== 200 || res.body.score == null) {
+          gradeError("The AI could not grade right now",
+            res.status === 503 ? "The AI service is unavailable or not configured. Try again in a few minutes."
+                                : "Unexpected answer from the server (" + res.status + ").", true);
+          return;
+        }
+        results[i] = res.body;
+        renderGrade(it, res.body);
+      } catch (e) {
+        gradeError("Network error", "Check your connection and try again.", true);
+      }
+    }
+
+    function renderGrade(it, g) {
+      const color = g.score >= 85 ? "var(--green)" : g.score >= 60 ? "var(--orange)" : "var(--red)";
+      const crit = (label, v) => `
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.15)">
+          <span style="color:var(--gray-text)">${label}</span><b>${v}</b>
+        </div>`;
+      const last = i === items.length - 1;
+      document.getElementById("exam-answer").innerHTML = `
+        <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:2px">${g.score}/100</div>
+        <div style="font-weight:700;color:${color};margin-bottom:10px">${g.cefr || cefrOf(g.score)} · ${g.score >= 85 ? "Strong answer" : g.score >= 60 ? "Good, tighten it up" : "Needs work — study the model"}</div>
+        <div style="max-width:340px;margin:0 auto 10px;text-align:left">
+          ${crit("Grammar", g.grammar)}${crit("Vocabulary", g.vocabulary)}${crit("Fluency", g.fluency)}${crit("Relevance", g.relevance)}
+        </div>
+        ${g.feedbackEs ? `<div style="font-size:13.5px;color:var(--gray-text);margin-bottom:8px;text-align:left">${esc(g.feedbackEs)}</div>` : ""}
+        ${(g.corrections || []).length ? `
+          <div style="font-size:13px;margin-bottom:8px;text-align:left">
+            <b style="color:var(--orange)">Fix:</b>
+            ${g.corrections.map(c => `<div style="margin-top:2px">“${esc(c.got)}” → <span style="color:var(--green-dark)">${esc(c.fix)}</span></div>`).join("")}
+          </div>` : ""}
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
+          <span style="font-size:13.5px;color:var(--gray-text);text-align:left"><b>Model answer:</b> ${esc(g.betterAnswer || it.modelAnswer)}</span>
+          <button type="button" class="btn-opt-audio" data-say-line="${esc(g.betterAnswer || it.modelAnswer)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
+          ${trPlaceholder(g.betterAnswer || it.modelAnswer, "en")}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-check" id="btn-exam-next" style="background:var(--green);max-width:220px">${last ? "See your result →" : "Next question →"}</button>
+          <button class="report-btn ghost" id="btn-exam-report">⚠️ Report</button>
+        </div>`;
+      const panel = document.getElementById("exam-answer");
+      bindTranslateButtons(panel, { from: "en", to: "es" });
+      panel.querySelectorAll("[data-say-line]").forEach(b => {
+        b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
+      });
+      document.getElementById("btn-exam-next").addEventListener("click", () => {
+        i++;
+        if (i >= items.length) renderSummary();
+        else renderQuestion();
+      });
+      document.getElementById("btn-exam-report").addEventListener("click", openReport);
+      if (g.score >= 60) Sfx.correct(); else Sfx.wrong();
+    }
+
+    function renderSummary() {
+      const scores = results.filter(r => r && typeof r.score === "number");
+      const avg = scores.length
+        ? Math.round(scores.reduce((a, r) => a + r.score, 0) / scores.length) : 0;
+      if (!saved && scores.length) {
+        const hist = loadHist();
+        hist.push({ date: new Date().toISOString().slice(0, 10), score: avg, cefr: cefrOf(avg) });
+        saveHist(hist);
+        saved = true;
+      }
+      const hist = loadHist().slice().reverse();
+      const color = avg >= 85 ? "var(--green)" : avg >= 70 ? "var(--orange)" : "var(--red)";
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:28px 20px">
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">Your result — ${scores.length} answers graded</div>
+          <div style="font-size:52px;font-weight:900;color:${color};margin-bottom:4px">${avg}/100</div>
+          <div style="font-weight:800;color:${color};margin-bottom:4px">${cefrOf(avg)} · ${verdictOf(avg)}</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:14px">Saved on this device</div>
+          <div style="max-width:360px;margin:0 auto 14px;text-align:left">
+            ${items.map((it, k) => `
+              <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.15)">
+                <span style="color:var(--gray-text)">${k + 1}. ${esc(it.category)}</span>
+                <b>${results[k] && results[k].score != null ? results[k].score + " (" + (results[k].cefr || cefrOf(results[k].score)) + ")" : "—"}</b>
+              </div>`).join("")}
+          </div>
+          ${hist.length > 1 ? `
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:12px;text-align:left;max-width:360px;margin-left:auto;margin-right:auto">
+            <b>Attempts:</b>
+            ${hist.map(h => `<div>${esc(h.date)} — ${h.score}/100 (${esc(h.cefr)})</div>`).join("")}
+          </div>` : ""}
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <button class="btn-check" id="btn-exam-retake" style="background:var(--blue);max-width:180px">🔁 Retake</button>
+            <button class="btn-check" id="btn-exam-lessons" style="background:var(--green);max-width:180px">Back to Lessons</button>
+          </div>
+        </div>`;
+      document.getElementById("btn-exam-retake").addEventListener("click", () => {
+        i = 0; results.length = 0; saved = false; heard = "";
+        renderQuestion();
+      });
+      document.getElementById("btn-exam-lessons").addEventListener("click", () => navigate("lessons"));
+    }
+
+    if (pass) {
+      // verify the stored passphrase before showing anything else
+      api({ ping: true }).then(res => {
+        if (res.status === 200 && res.body.ok && res.body.configured) renderQuestion();
+        else if (res.status === 401) { clearPass(); pass = ""; renderGate("Wrong passphrase."); }
+        else if (res.status === 200 && res.body.ok) renderGate("The AI keys are not configured yet — the exam opens once they are added.");
+        else renderGate();
+      }).catch(() => renderGate("Could not reach the server — check your connection."));
+    } else {
+      renderGate();
+    }
   }
 
   function viewExams() {

@@ -272,6 +272,41 @@ window.SpeechPractice = (function () {
     return { missing, extra, matched: a.length - missing.length, total: a.length };
   }
 
+  // Free scoring for conversation practice: how many key points of the model
+  // answer the learner actually said, plus enough words to count as a real
+  // answer. No AI needed — this is the rehearsal of the oral exam.
+  // A single-word key also matches an inflected form (key "finish" hears
+  // "finishing"), so the score is not lost to a suffix.
+  function practiceScore(keys, heard) {
+    const t = tokens(heard);
+    const said = t.norm;
+    const phrase = " " + said.join(" ") + " ";
+    const hit = [], missing = [];
+    (keys || []).forEach(k => {
+      const parts = String(k).toLowerCase().replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/).filter(Boolean)
+        .map(w => NUM_WORDS[w] || (w === "an" ? "a" : w));
+      if (!parts.length) return;
+      let found;
+      if (parts.length === 1) {
+        const w = parts[0];
+        found = said.some(x => x === w ||
+          (w.length >= 4 && x.indexOf(w) === 0) ||
+          (x.length >= 4 && w.indexOf(x) === 0));
+      } else {
+        found = phrase.indexOf(" " + parts.join(" ") + " ") !== -1;
+      }
+      if (found) hit.push(k); else missing.push(k);
+    });
+    const total = (keys || []).length;
+    const coverage = total ? hit.length / total : 0;
+    const length = Math.min(1, said.length / 12); // a real answer is ~12+ words
+    return {
+      score: Math.round(100 * (0.7 * coverage + 0.3 * length)),
+      hit, missing, words: said.length
+    };
+  }
+
   // Recognize speech once. Resolves with the top transcript plus the other
   // candidates the engine heard — they are kept for the report, so a bad
   // score can be told apart from a bad transcription.
@@ -294,5 +329,5 @@ window.SpeechPractice = (function () {
     });
   }
 
-  return { isSupported, pickPrompts, similarity, wordDiff, recognizeOnce, PROMPTS };
+  return { isSupported, pickPrompts, similarity, wordDiff, practiceScore, recognizeOnce, PROMPTS };
 })();

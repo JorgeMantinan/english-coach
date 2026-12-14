@@ -1023,5 +1023,85 @@ load("speechpractice.js");
     "I can't keep _____ any longer.", "", { from: "en", to: "es" });
   assert(noAnswer === "Ya no puedo quedarme con _____.", "without an answer it falls back to the plain text");
 
+  // ---------- Conversation practice (free) and the oral exam (AI, gated) ----------
+  load("data/conversations.js");
+  load("data/oral-exam.js");
+  {
+    const cv = window.CONVERSATIONS || [];
+    assert(cv.length >= 20, "conversation practice questions: " + cv.length);
+    const cvIds = cv.map(c => c.id);
+    assert(new Set(cvIds).size === cvIds.length, "conversation ids are unique");
+    assert(new Set(cv.map(c => c.question)).size === cv.length, "conversation questions are unique");
+    const cvBad = cv.filter(c => !c.id || !c.topic || !c.question || !c.answer || !c.es ||
+      !Array.isArray(c.keys) || c.keys.length < 4 ||
+      c.keys.some(k => String(c.answer).toLowerCase().indexOf(String(k).toLowerCase()) === -1) ||
+      /e\.g\./i.test([c.question, c.answer, c.es].join(" ")));
+    assert(cvBad.length === 0,
+      "every conversation carries the key points it scores (" + cvBad.map(c => c.id).join(", ") + ")");
+
+    const ex = window.ORAL_EXAM || [];
+    assert(ex.length >= 6, "oral exam questions: " + ex.length);
+    const exIds = ex.map(e => e.id);
+    assert(new Set(exIds).size === exIds.length, "oral exam ids are unique");
+    const exBad = ex.filter(e => !e.id || !e.category || !e.question || !e.modelAnswer || !e.es ||
+      !Array.isArray(e.keys) || e.keys.length < 4 ||
+      e.keys.some(k => String(e.modelAnswer).toLowerCase().indexOf(String(k).toLowerCase()) === -1) ||
+      !/\?$/.test(String(e.question).trim()) ||
+      /e\.g\./i.test([e.question, e.modelAnswer, e.es].join(" ")));
+    assert(exBad.length === 0,
+      "every exam question is complete and its keys sit in the model answer (" + exBad.map(e => e.id).join(", ") + ")");
+    assert(!/TOEFL|Duolingo|IELTS/i.test(JSON.stringify(ex) + JSON.stringify(cv)),
+      "no exam brands in the oral content");
+
+    // the free scorer: key points + enough words to count as a real answer
+    const s1 = SpeechPractice.practiceScore(["deploy", "rollback", "tests"],
+      "we deploy the rollback of tests every day with care");
+    assert(s1.hit.length === 3 && s1.missing.length === 0 && s1.score === 95,
+      "free score: all key points and a long answer (" + s1.score + ")");
+    const s2 = SpeechPractice.practiceScore(["finish"], "I am finishing the review now");
+    assert(s2.hit.length === 1, "an inflected form still counts as the key point");
+    const s3 = SpeechPractice.practiceScore(["alpha", "beta"], "alpha only");
+    assert(s3.hit.length === 1 && s3.missing.indexOf("beta") !== -1,
+      "a key point that was not said is reported as missing");
+    const s4 = SpeechPractice.practiceScore(["anything"], "");
+    assert(s4.score === 0 && s4.missing.length === 1, "no answer scores zero");
+  }
+
+  // ---------- The oral exam API: passphrase gate first, AI key server-side ----------
+  {
+    const cryptoMod = require("crypto");
+    const handler = require("./api/oral-grade.js");
+    delete process.env.OPENCODE_GO_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.ORAL_EXAM_PASS_SHA256;
+    const run = (method, body) => new Promise(resolve => {
+      const t = setTimeout(() => resolve({ status: -1, body: {} }), 4000);
+      const done = v => { clearTimeout(t); resolve(v); };
+      const res = {
+        code: 200,
+        status(c) { this.code = c; return this; },
+        json(j) { done({ status: this.code, body: j }); }
+      };
+      Promise.resolve(handler({ method, body }, res))
+        .catch(e => done({ status: 500, body: { error: "throw: " + e.message } }));
+    });
+    let r = await run("GET", {});
+    assert(r.status === 405, "oral-grade rejects GET (" + r.status + ")");
+    r = await run("POST", { pass: "x" });
+    assert(r.status === 503, "without a stored passphrase the API answers 503, not 401 (" + r.status + ")");
+    process.env.ORAL_EXAM_PASS_SHA256 = cryptoMod.createHash("sha256").update("s3cret pass").digest("hex");
+    r = await run("POST", { pass: "wrong", ping: true });
+    assert(r.status === 401 && r.body.error === "bad-pass", "a wrong passphrase is refused (" + r.status + ")");
+    r = await run("POST", { pass: "s3cret pass", ping: true });
+    assert(r.status === 200 && r.body.ok === true, "the right passphrase pings OK");
+    assert(r.body.configured === false, "the ping reports the AI keys are not configured yet");
+    r = await run("POST", { pass: "s3cret pass" });
+    assert(r.status === 400, "no question and no transcript → 400 (" + r.status + ")");
+    r = await run("POST", { pass: "s3cret pass", question: "Tell me about yourself.", transcript: "I am a developer." });
+    assert(r.status === 503 && r.body.error === "ai-unavailable",
+      "gate open but no AI keys → 503 ai-unavailable, never a crash (" + r.status + ")");
+    delete process.env.ORAL_EXAM_PASS_SHA256;
+  }
+
   console.log("\nAll smoke tests done.");
 })().catch(e => { console.error("FAIL:", e); process.exit(1); });

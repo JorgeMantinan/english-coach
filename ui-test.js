@@ -111,6 +111,33 @@ window.fetch = (url) => {
   });
 };
 
+// …and the oral exam's grading endpoint (the real one lives on the server and
+// needs the owner's passphrase): "wrong-pass" is rejected like the API would.
+const realFetch = window.fetch;
+window.fetch = (url, opts) => {
+  const u = String(url);
+  if (u.indexOf("oral-grade") !== -1) {
+    let body = {};
+    try { body = (opts && opts.body) ? JSON.parse(opts.body) : {}; } catch (e) {}
+    if (body.pass === "wrong-pass") {
+      return Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({ error: "bad-pass" }) });
+    }
+    if (body.ping) {
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, configured: true }) });
+    }
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: () => Promise.resolve({
+        score: 87, grammar: 85, vocabulary: 88, fluency: 90, relevance: 92,
+        cefr: "B2", feedbackEs: "Muy buena respuesta: clara y completa.",
+        corrections: [{ got: "I is", fix: "I am" }],
+        betterAnswer: "A clear improved version of your answer.", provider: "stub"
+      })
+    });
+  }
+  return realFetch(url, opts);
+};
+
 async function main() {
   // ---- navigation across every view ----
   ok($$(".nav-btn").length === 11, "nav has 11 buttons (Speak lives in Lessons): " + $$(".nav-btn").length);
@@ -238,6 +265,80 @@ async function main() {
   click($('.report-overlay [data-act="cancel"]'));
   await tick();
   ok(!$(".report-overlay"), "the Speak report dialog closes");
+
+  // ---- Conversation: the app asks out loud, the score counts key points ----
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  ok(!!$('.module-card[data-mod="conversation"]'), "Lessons has the Conversation card");
+  click($('.module-card[data-mod="conversation"]'));
+  await tick();
+  ok(!!$("#conv-card"), "the Conversation screen renders");
+  ok($$("#conv-question .speak-word").length > 3, "every word of the question is tappable (" + $$("#conv-question .speak-word").length + ")");
+  ok(!!$("#btn-conv-record") && !!$("#btn-conv-next"), "it offers to record an answer and to move on");
+  {
+    const realSpeak = window.Speech.speak;
+    const said = [];
+    window.Speech.speak = t => { said.push(t); };
+    click($("#btn-hear-question"));
+    window.Speech.speak = realSpeak;
+    ok(said.length === 1 && /\?$/.test(said[0]), "🔊 plays the whole question (" + (said[0] || "").slice(0, 40) + "…)");
+  }
+  window.__heardText = "It is going well thanks I had a productive morning and I am about to finish a feature";
+  click($("#btn-conv-record"));
+  await tick(50);
+  const convRes = $("#conv-result").textContent;
+  ok(/Key points:/.test(convRes), "the free score shows the key points");
+  ok(/\d+\/\d+ said/.test(convRes), "…and how many were said (" + ((convRes.match(/\d+\/\d+ said/) || [])[0] || "none") + ")");
+  ok(/Model answer:/.test(convRes), "the model answer is shown to compare against");
+  ok(!!$("#conv-result [data-say-line]"), "the result lines can be played");
+  ok(!!$("#btn-conv-result-report"), "the result has its own ⚠️ Report");
+  click($("#btn-conv-next"));
+  await tick();
+  ok($("#conv-result").innerHTML === "", "the next question clears the previous score");
+  ok(!!$("#btn-conv-record"), "…and the recorder is ready again");
+
+  // ---- Oral exam: passphrase gate first, AI grading, summary ----
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  ok(!!$('.module-card[data-mod="oral-exam"]'), "Lessons has the Oral exam card");
+  click($('.module-card[data-mod="oral-exam"]'));
+  await tick();
+  ok(!!$("#exam-pass"), "the exam asks for the passphrase first");
+  ok(!$("#btn-exam-record"), "…and shows no question before unlocking");
+  $("#exam-pass").value = "wrong-pass";
+  click($("#btn-unlock"));
+  await tick(40);
+  ok(/Wrong passphrase/.test(($("#unlock-msg") || {}).textContent || ""), "a wrong passphrase is refused: " + (($("#unlock-msg") || {}).textContent || "no message"));
+  $("#exam-pass").value = "my-pass";
+  click($("#btn-unlock"));
+  await tick(40);
+  ok(!!$("#btn-exam-record"), "the right passphrase starts question 1");
+  ok(/Question 1 of 8/.test(document.body.textContent), "the question counter is shown");
+  ok(!!$("#btn-exam-hear") && !!$("#btn-exam-hear-slow"), "the question plays normal and slow");
+  let examGuard = 0;
+  while ($("#btn-exam-record") && examGuard++ < 40) {
+    window.__heardText = "We deploy the rollback of tests every day with care and patience";
+    click($("#btn-exam-record"));
+    await tick(50);
+    ok(!!$("#btn-exam-submit"), "question " + examGuard + ": the transcript is shown before grading");
+    click($("#btn-exam-submit"));
+    await tick(50);
+    const panel = (($("#exam-answer") || {}).textContent || "");
+    ok(/87\/100/.test(panel), "question " + examGuard + ": the AI grade is shown (" + ((panel.match(/\d+\/100/) || [])[0] || "none") + ")");
+    ok(/Muy buena respuesta/.test(panel), "question " + examGuard + ": the feedback arrives in Spanish");
+    ok(/Model answer:/.test(panel), "question " + examGuard + ": a model answer follows the grade");
+    ok(/Grammar/.test(panel) && /Relevance/.test(panel), "question " + examGuard + ": the four criteria are broken down");
+    click($("#btn-exam-next"));
+    await tick(50);
+  }
+  ok(examGuard === 8, "all 8 questions were graded: " + examGuard);
+  const sumText = (($("#exam-body") || {}).textContent || "");
+  ok(/87\/100/.test(sumText), "the summary shows the average score");
+  ok(/C1 · Ready for US interviews/.test(sumText), "the summary gives a CEFR verdict: " + (sumText.match(/\d+\/100[^]*?interviews/) || ["?"])[0].slice(0, 60));
+  ok(/1\. Introduction/.test(sumText), "the summary lists every question");
+  const examHist = JSON.parse(window.localStorage.getItem("englishCoach.oralexam.v1") || "[]");
+  ok(examHist.length === 1 && examHist[0].score === 87, "the attempt is saved on this device: " + JSON.stringify(examHist));
+  ok(!!$("#btn-exam-retake") && !!$("#btn-exam-lessons"), "the summary offers a retake and a way back");
 
   // ---- Verb tenses lesson: when-to-use + programming/meeting examples ----
   click($('.nav-btn[data-view="lessons"]'));
