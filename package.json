@@ -1,0 +1,7 @@
+{
+  "name": "mantienglish",
+  "private": true,
+  "scripts": {
+    "build": "node build-static.js"
+  }
+}

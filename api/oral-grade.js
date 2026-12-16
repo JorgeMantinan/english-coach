@@ -11,8 +11,11 @@
 const crypto = require("crypto");
 
 const GO_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions";
+// gemini-3.8-flash hangs for new keys (even a "Say hi" never returns);
+// 3.5-flash-lite answers in ~4-5s and is Google's recommendation for new users.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
 
 const SYSTEM = [
   "You are an examiner for spoken English in a job-interview setting.",
@@ -105,6 +108,7 @@ function parseGrade(text) {
 async function gradeWithGo(p, session) {
   const key = process.env.OPENCODE_GO_KEY;
   if (!key) return null;
+  const t0 = Date.now();
   try {
     const r = await fetch(GO_URL, {
       method: "POST",
@@ -118,20 +122,31 @@ async function gradeWithGo(p, session) {
       body: JSON.stringify({
         model: process.env.OPENCODE_GO_MODEL || "kimi-k3",
         temperature: 0.2,
+        // a capped output bounds generation time: uncapped, kimi-k3 can take
+        // ~20s and Amplify's gateway answers 504 at ~25s
+        max_tokens: 1000,
         messages: [
           { role: "system", content: SYSTEM },
           { role: "user", content: userText(p) }
         ]
-      })
+      }),
+      signal: AbortSignal.timeout(18000)
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      const errBody = await r.text().catch(() => "");
+      console.error("[oral-grade] go http " + r.status + " after " + (Date.now() - t0) + "ms: " + errBody.slice(0, 300));
+      return null;
+    }
     const j = await r.json();
     const text = j && j.choices && j.choices[0] && j.choices[0].message &&
       j.choices[0].message.content;
     const g = parseGrade(text);
+    console.log("[oral-grade] go " + (g ? "graded" : "empty/unparseable") + " in " + (Date.now() - t0) + "ms" +
+      (g ? "" : " | head: " + String(text == null ? "null" : text).slice(0, 220)));
     if (g) g.provider = "go";
     return g;
   } catch (e) {
+    console.error("[oral-grade] go failed after " + (Date.now() - t0) + "ms: " + ((e && e.message) || e));
     return null;
   }
 }
@@ -139,6 +154,7 @@ async function gradeWithGo(p, session) {
 async function gradeWithGemini(p) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
+  const t0 = Date.now();
   try {
     const r = await fetch(GEMINI_URL + "?key=" + encodeURIComponent(key), {
       method: "POST",
@@ -148,18 +164,25 @@ async function gradeWithGemini(p) {
           role: "user",
           parts: [{ text: SYSTEM + "\n\n" + userText(p) }]
         }],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
-      })
+        generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 600 }
+      }),
+      signal: AbortSignal.timeout(18000)
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      const errBody = await r.text().catch(() => "");
+      console.error("[oral-grade] gemini http " + r.status + " after " + (Date.now() - t0) + "ms: " + errBody.slice(0, 300));
+      return null;
+    }
     const j = await r.json();
     const cand = j && j.candidates && j.candidates[0];
     const text = cand && cand.content && cand.content.parts &&
       cand.content.parts[0] && cand.content.parts[0].text;
     const g = parseGrade(text);
+    console.log("[oral-grade] gemini " + (g ? "graded" : "empty/unparseable") + " in " + (Date.now() - t0) + "ms");
     if (g) g.provider = "gemini";
     return g;
   } catch (e) {
+    console.error("[oral-grade] gemini failed after " + (Date.now() - t0) + "ms: " + ((e && e.message) || e));
     return null;
   }
 }
@@ -208,11 +231,29 @@ module.exports = async (req, res) => {
       keys: Array.isArray(body.keys) ? body.keys.slice(0, 20).map(k => String(k).slice(0, 60)) : []
     };
     rl.n++;
-    const out = (await gradeWithGo(p, session)) || (await gradeWithGemini(p));
-    if (!out) {
+    const tGrade = Date.now();
+    // Both providers race: whichever answers first with a valid grade wins
+    // (Go stays the primary by volume of traffic; Gemini is the concurrent
+    // reserve when Go is slow, out of quota or returns an empty completion).
+    // The22s cap answers before Amplify's ~25s gateway timeout.
+    if (!process.env.OPENCODE_GO_KEY && !process.env.GEMINI_API_KEY) {
       res.status(503).json({ error: "ai-unavailable" });
       return;
     }
+    const firstOk = pr => new Promise(resolve => pr.then(g => { if (g) resolve(g); }, () => {}));
+    let timer;
+    const out = await Promise.race([
+      firstOk(gradeWithGo(p, session)),
+      firstOk(gradeWithGemini(p)),
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 22000); })
+    ]);
+    clearTimeout(timer);
+    if (!out) {
+      console.error("[oral-grade] no provider answered within 22s");
+      res.status(503).json({ error: "ai-unavailable" });
+      return;
+    }
+    console.log("[oral-grade] winner " + out.provider + " total " + (Date.now() - tGrade) + "ms");
     res.status(200).json(out);
   } catch (e) {
     res.status(500).json({ error: "server", detail: String((e && e.message) || e).slice(0, 200) });

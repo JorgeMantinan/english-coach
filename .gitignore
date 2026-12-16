@@ -1,6 +1,10 @@
 # Vercel
 .vercel/
 
+# Amplify Gen 3 build output
+/.amplify/
+/dist/
+
 # Node
 node_modules/
 npm-debug.log*

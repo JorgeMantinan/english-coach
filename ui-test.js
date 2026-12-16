@@ -281,7 +281,9 @@ async function main() {
     window.Speech.speak = t => { said.push(t); };
     click($("#btn-hear-question"));
     window.Speech.speak = realSpeak;
-    ok(said.length === 1 && /\?$/.test(said[0]), "🔊 plays the whole question (" + (said[0] || "").slice(0, 40) + "…)");
+    const shownQ = $("#conv-question").textContent;
+    ok(said.length === 1 && said[0] === shownQ,
+       "🔊 plays the whole question (" + (said[0] || "").slice(0, 40) + "…)");
   }
   window.__heardText = "It is going well thanks I had a productive morning and I am about to finish a feature";
   click($("#btn-conv-record"));
