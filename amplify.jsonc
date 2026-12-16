@@ -1,8 +1,20 @@
 {
   "name": "mantienglish",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
   "deploy": {
     "install": "npm install --no-audit --no-fund",
     "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server.js --route /api --static-dir dist",
     "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "mantienglish",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
   }
 }

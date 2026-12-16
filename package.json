@@ -2,6 +2,13 @@
   "name": "mantienglish",
   "private": true,
   "scripts": {
-    "build": "node build-static.js"
+    "build": "node build-static.js",
+    "dev": "node dev-server.js"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0"
   }
 }
