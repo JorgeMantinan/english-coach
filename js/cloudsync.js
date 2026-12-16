@@ -1,33 +1,21 @@
-// Cloud sync via GitHub Gist (free, private).
-// User provides a GitHub token with "gist" scope. Progress auto-syncs to a private Gist.
+// Cloud sync via the Amplify Gen 3 backend: every user's whole payload
+// (progress/stats, placement, exam history, daily words, notes, reports and
+// the active profile) lives in their own row, protected by row level
+// security. Same merge semantics as always: merges, never replaces.
+// This replaced the GitHub Gist transport.
 window.CloudSync = (function () {
-  const TOKEN_KEY = "englishCoach.ghToken";
-  const GIST_KEY = "englishCoach.ghGistId";
-  const GIST_FILENAME = "progress.json";
-  const API = "https://api.github.com";
-
   let syncing = false;
   let lastSync = 0;
+  let myProfile = null; // { id, role, email } of the signed-in user
 
-  function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
-  function getGistId() { return localStorage.getItem(GIST_KEY) || ""; }
-
-  function setToken(t) {
-    if (t) localStorage.setItem(TOKEN_KEY, t.trim());
-    else localStorage.removeItem(TOKEN_KEY);
-  }
-  function setGistId(id) {
-    if (id) localStorage.setItem(GIST_KEY, id.trim());
-    else localStorage.removeItem(GIST_KEY);
+  function backend() {
+    return window.Backend && window.Backend.available() ? window.Backend : null;
   }
 
-  function headers() {
-    return {
-      "Authorization": "Bearer " + getToken(),
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json"
-    };
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   // Build the full progress payload (same shape as export)
@@ -100,177 +88,222 @@ window.CloudSync = (function () {
     return true;
   }
 
-  // Find an existing Gist for english-coach, or create one
-  async function findOrCreateGist() {
-    const existing = getGistId();
-    if (existing) {
-      // verify it still exists
-      try {
-        const r = await fetch(API + "/gists/" + existing, { headers: headers() });
-        if (r.ok) return existing;
-      } catch { /* fall through to search */ }
-    }
-    // search our gists for the filename
+  // ---- session ----
+  async function sessionUser() {
+    const b = backend();
+    if (!b) return null;
     try {
-      const r = await fetch(API + "/gists?per_page=100", { headers: headers() });
-      if (r.ok) {
-        const gists = await r.json();
-        const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
-        if (found) { setGistId(found.id); return found.id; }
-      }
-    } catch { /* ignore */ }
-    // create new private gist
-    const r = await fetch(API + "/gists", {
-      method: "POST",
-      headers: headers(),
-      body: JSON.stringify({
-        description: "English Coach progress (auto-sync)",
-        public: false,
-        files: { [GIST_FILENAME]: { content: JSON.stringify(buildPayload(), null, 2) } }
-      })
-    });
-    if (!r.ok) throw new Error("Could not create Gist: " + r.status);
-    const g = await r.json();
-    setGistId(g.id);
-    return g.id;
+      const { data, error } = await b.session();
+      if (error || !data || !data.session) return null;
+      return data.session.user || null;
+    } catch { return null; }
   }
 
-  // Push current local progress to the Gist (merges first — see sync)
-  async function push() {
-    if (!getToken()) throw new Error("No GitHub token configured.");
-    return sync();
-  }
-
-  // Pull progress from the Gist and MERGE it into this device
-  async function pull() {
-    if (!getToken()) throw new Error("No GitHub token configured.");
-    if (syncing) return { skipped: true };
-    syncing = true;
+  // The app writes the profile row once, at first sign-in; the role comes
+  // back from the database (the developer's row is flipped to admin there).
+  async function ensureProfile(user) {
+    const b = backend();
+    if (!b || !user) return null;
     try {
-      const id = await findOrCreateGist();
-      const r = await fetch(API + "/gists/" + id, { headers: headers() });
-      if (!r.ok) throw new Error("Pull failed: " + r.status);
-      const g = await r.json();
-      const file = g.files && g.files[GIST_FILENAME];
-      if (!file || !file.content) return { ok: true, empty: true };
-      const payload = JSON.parse(file.content);
-      const applied = applyPayload(payload);
-      lastSync = Date.now();
-      return { ok: true, applied, remoteSynced: payload.syncedAt };
-    } finally {
-      syncing = false;
+      const up = await b.upsertProfile(user.id);
+      if (up && up.error) console.error("[sync] profile upsert:", up.error.code || up.error.message);
+      const r = await b.getProfile();
+      myProfile = Object.assign({ id: user.id, role: "user", email: user.email || "" },
+                                (r && r.data) || {});
+      if (user.email) myProfile.email = user.email;
+    } catch (e) {
+      myProfile = { id: user.id, role: "user", email: user.email || "" };
     }
+    return myProfile;
   }
 
-  // Sync = fetch remote → merge it into local → push the merged result.
-  // Both directions therefore converge and neither side loses its own work
-  // (the old code compared dates only and pushed local blindly, wiping the
-  // other device's reports, study time and word queue).
+  function isAdmin() { return !!(myProfile && myProfile.role === "admin"); }
+  function account() { return myProfile; }
+
+  // ---- transport: one row per user ----
+  // Pull the row, merge it into this device, push the merged result back —
+  // both directions converge and neither side loses its own work.
   async function sync() {
-    if (!getToken()) return { ok: false, needsToken: true };
+    const b = backend();
+    if (!b) return { ok: false, noBackend: true };
     if (syncing) return { ok: true, skipped: true };
+    if (!myProfile) return { ok: false, needsLogin: true };
     syncing = true;
     try {
-      const id = await findOrCreateGist();
       let remote = null;
       try {
-        const r = await fetch(API + "/gists/" + id, { headers: headers() });
-        if (r.ok) {
-          const g = await r.json();
-          const file = g.files && g.files[GIST_FILENAME];
-          if (file && file.content) remote = JSON.parse(file.content);
-        }
+        const r = await b.getProgressRow();
+        if (r && !r.error && r.data && r.data.payload) remote = r.data.payload;
       } catch { /* no readable remote → just push local */ }
       if (remote) applyPayload(remote);
-      const content = JSON.stringify(buildPayload(), null, 2);
-      const pr = await fetch(API + "/gists/" + id, {
-        method: "PATCH",
-        headers: headers(),
-        body: JSON.stringify({ files: { [GIST_FILENAME]: { content } } })
-      });
-      if (!pr.ok) throw new Error("Sync push failed: " + pr.status);
+      const payload = buildPayload();
+      const w = await b.saveProgress(payload);
+      if (w && w.error) throw new Error(w.error.message || w.error.code || "save failed");
+      // keep the developer's report feed in step with "borrar todo"
+      if (payload.reportsClearedAt) {
+        try { await b.clearMyReportsBefore(payload.reportsClearedAt); } catch (e) { /* best effort */ }
+      }
       lastSync = Date.now();
-      return { ok: true, action: remote ? "merged" : "pushed", remoteSynced: remote && remote.syncedAt };
+      return { ok: true, action: remote ? "merged" : "pushed" };
     } finally {
       syncing = false;
     }
   }
 
-  // Auto-sync hook: call this at the end of every session (fire and forget)
+  // One newly saved ⚠️ report → its own row: the developer's feed.
+  async function feedReport(report) {
+    const b = backend();
+    if (!b || !myProfile || !report) return;
+    try { await b.insertReport({ payload: report }); } catch (e) { /* silent */ }
+  }
+
+  // Auto-sync hook: call at the end of every session (fire and forget)
   function autoSync() {
-    if (!getToken()) return;
-    // throttle: at most once every 60s
+    if (!backend() || !myProfile) return;
     if (Date.now() - lastSync < 60000) return;
     sync().catch(() => { /* silent */ });
   }
 
-  // On app load: if token exists, try a silent pull
   async function bootSync() {
-    if (!getToken()) return;
+    if (!backend()) return;
     try {
+      const user = await sessionUser();
+      if (!user) return;
+      await ensureProfile(user);
       await sync();
     } catch { /* silent */ }
   }
 
-  // UI: render the sync settings card (to be embedded in Stats or Settings)
+  // ---- mandatory sign-in gate ----
+  // "local": no backend configured (the legacy host) — app runs local-only.
+  // "login": a backend exists but nobody is signed in.
+  // "ready": signed in; profile row ensured.
+  async function bootState() {
+    if (!backend()) return "local";
+    const user = await sessionUser();
+    if (!user) return "login";
+    await ensureProfile(user);
+    return "ready";
+  }
+
+  const LOGIN_ERRORS = {
+    INVALID_EMAIL_OR_PASSWORD: "Correo o contraseña incorrectos.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya existe una cuenta con ese correo.",
+    PASSWORD_TOO_SHORT: "La contraseña es demasiado corta.",
+    INVALID_EMAIL: "Ese correo no es válido.",
+    EMAIL_NOT_VERIFIED: "Revisa tu correo para verificar la cuenta."
+  };
+
+  function loginStatus(msg, ok) {
+    const el = document.getElementById("login-status");
+    if (el) {
+      el.textContent = msg || "";
+      el.style.color = ok ? "var(--green-dark)" : "var(--red)";
+    }
+  }
+
+  // Renders the sign-in screen and hides the nav until it succeeds.
+  function renderLoginGate(onSuccess) {
+    const main = document.getElementById("app-main");
+    if (!main) { if (onSuccess) onSuccess(); return; }
+    document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = "none"; });
+    main.innerHTML = `
+      <div class="section-title">👋 Bienvenido</div>
+      <div class="card" style="max-width:460px;margin:0 auto;text-align:center;padding:26px 20px">
+        <div style="font-size:40px;margin-bottom:6px">🎓</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Inicia sesión para usar English Coach</div>
+        <p style="color:var(--gray-text);font-size:13.5px;line-height:1.6;margin-bottom:16px">
+          Tu progreso, XP, palabras, notas y reportes se guardan <b>en tu cuenta</b> y te
+          siguen en todos tus dispositivos: se fusionan, nunca se borran.
+        </p>
+        <button class="btn-check" id="btn-login-google" style="background:#ffffff;color:#1f1f1f;border:2px solid var(--gray-border);max-width:300px;width:100%;margin:0 auto 14px">G&nbsp;· Continuar con Google</button>
+        <div style="font-size:12px;color:var(--gray-text);margin-bottom:12px">o con tu correo</div>
+        <input type="email" id="login-email" placeholder="tu@correo.com" autocomplete="email"
+          style="width:100%;max-width:300px;padding:10px;border:2px solid var(--gray-border);border-radius:10px;margin-bottom:8px;font-size:14px;background:var(--card-bg);color:var(--text)">
+        <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password"
+          style="width:100%;max-width:300px;padding:10px;border:2px solid var(--gray-border);border-radius:10px;margin-bottom:12px;font-size:14px;background:var(--card-bg);color:var(--text)">
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-check" id="btn-login-email" style="background:var(--green);max-width:160px">Entrar</button>
+          <button class="btn-check" id="btn-login-signup" style="background:var(--blue);max-width:160px">Crear cuenta</button>
+        </div>
+        <div id="login-status" style="margin-top:12px;font-size:13.5px;font-weight:700;min-height:18px"></div>
+      </div>`;
+
+    const email = document.getElementById("login-email");
+    const pass = document.getElementById("login-password");
+
+    const finish = async () => {
+      const user = await sessionUser();
+      if (!user) { loginStatus("No se pudo abrir la sesión."); return; }
+      await ensureProfile(user);
+      await sync().catch(() => {});
+      document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = ""; });
+      if (onSuccess) onSuccess();
+    };
+    const report = (error) => {
+      if (!error) { loginStatus("Algo salió mal."); return; }
+      if (error.status === 0) { loginStatus("No se puede contactar con el servidor."); return; }
+      loginStatus(LOGIN_ERRORS[error.code] || error.message || ("Error " + (error.code || "")));
+    };
+
+    document.getElementById("btn-login-google").addEventListener("click", async () => {
+      loginStatus("Abriendo Google…", true);
+      const { data, error } = await backend().signInGoogle(location.href.split("#")[0]);
+      if (data && data.url) { location.assign(data.url); return; }
+      report(error);
+    });
+
+    const doEmail = async (signup) => {
+      const e = (email.value || "").trim();
+      const p = pass.value || "";
+      if (!e || !p) { loginStatus("Escribe correo y contraseña."); return; }
+      loginStatus(signup ? "Creando cuenta…" : "Entrando…", true);
+      const { data, error } = signup
+        ? await backend().signUpEmail(e, p, e.split("@")[0])
+        : await backend().signInEmail(e, p);
+      if (error) { report(error); return; }
+      if (data && data.session) { await finish(); return; }
+      loginStatus("Cuenta creada. Revisa tu correo para verificarla.", true);
+    };
+    document.getElementById("btn-login-email").addEventListener("click", () => doEmail(false));
+    document.getElementById("btn-login-signup").addEventListener("click", () => doEmail(true));
+    pass.addEventListener("keydown", ev => { if (ev.key === "Enter") doEmail(false); });
+  }
+
+  // UI: the account card rendered in Stats
   function syncCardHTML() {
-    const hasToken = !!getToken();
-    const gist = getGistId();
+    if (!backend()) {
+      return `
+        <div class="card">
+          <div style="font-weight:800;margin-bottom:4px">☁️ Cloud sync</div>
+          <p style="color:var(--gray-text);font-size:13px;line-height:1.55">
+            Esta copia no tiene backend configurado: el progreso se guarda solo en este
+            dispositivo. Usa Export/Import de la tarjeta de arriba para moverlo — el
+            progreso <b>merges, never replaces</b> al importarlo.
+          </p>
+        </div>`;
+    }
+    const email = (myProfile && myProfile.email) || "";
+    const admin = isAdmin();
     return `
       <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">☁️ Cloud sync (GitHub Gist)</div>
-        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.5">
-          Auto-syncs progress, XP, study time, reports, notes and the word queue to a private GitHub Gist — both devices keep everything (merges, never replaces).
-          ${hasToken ? '<span style="color:var(--green-dark);font-weight:700">✓ Connected</span>' : ""}
-          ${gist ? `<br><span style="font-size:12px;color:var(--gray-text)">Gist: ${gist.slice(0, 8)}…</span>` : ""}
+        <div style="font-weight:800;margin-bottom:4px">👤 Cuenta</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.55">
+          Tu progreso se guarda en tu cuenta y <b>merges, never replaces</b> entre
+          dispositivos: nada se pierde al cambiar de móvil o PC.
+          ${email ? `<br><span style="color:var(--green-dark);font-weight:700">✓ ${esc(email)}</span>` : ""}
+          ${admin ? `<br><span style="color:var(--orange);font-weight:700">👑 Admin</span>` : ""}
         </p>
-        ${hasToken ? `
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync with cloud</button>
-            <button class="btn-check" id="btn-cloud-pull" style="background:var(--green);flex:1;min-width:140px">⬇️ Merge from cloud</button>
-            <button class="btn-check" id="btn-cloud-disconnect" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">Disconnect</button>
-          </div>
-          <div style="margin-top:8px;font-size:12.5px;color:var(--gray-text);line-height:1.6">
-            🔄 <b>Sync with cloud</b>: downloads the cloud, merges it with this device and uploads the result.<br>
-            ⬇️ <b>Merge from cloud</b>: downloads and merges only — nothing here is uploaded.
-          </div>
-          <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
-        ` : `
-          <ol style="padding-left:18px;font-size:13px;color:var(--gray-text);line-height:1.8;margin-bottom:12px">
-            <li>Go to <a href="https://github.com/settings/tokens" target="_blank" rel="noopener" style="color:var(--blue)">github.com/settings/tokens</a></li>
-            <li>Generate a token (classic) with scope <b>gist</b></li>
-            <li>Paste it below</li>
-          </ol>
-          <div style="display:flex;gap:8px">
-            <input type="password" id="gh-token-input" placeholder="ghp_..." style="flex:1;padding:10px;border:2px solid var(--gray-border);border-radius:10px;font-family:inherit;font-size:14px;background:var(--card-bg);color:var(--text)">
-            <button class="btn-check" id="btn-cloud-connect" style="background:var(--green);max-width:120px">Connect</button>
-          </div>
-          <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
-        `}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync now</button>
+          <button class="btn-check" id="btn-cloud-signout" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">Sign out</button>
+        </div>
+        <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
       </div>`;
   }
 
   function bindSyncCard() {
     const status = document.getElementById("cloud-status");
-    const connect = document.getElementById("btn-cloud-connect");
-    const input = document.getElementById("gh-token-input");
-    if (connect && input) {
-      connect.addEventListener("click", async () => {
-        const t = input.value.trim();
-        if (!t) { if (status) status.textContent = "Paste a token first."; return; }
-        setToken(t);
-        if (status) status.textContent = "Connecting…";
-        try {
-          const id = await findOrCreateGist();
-          if (status) status.innerHTML = '<span style="color:var(--green-dark)">✓ Connected! Gist created. Progress will auto-sync.</span>';
-          setTimeout(() => { if (typeof viewStats === "function") viewStats(); else location.reload(); }, 1200);
-        } catch (e) {
-          setToken("");
-          if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + e.message + '</span>';
-        }
-      });
-      input.addEventListener("keydown", e => { if (e.key === "Enter") connect.click(); });
-    }
     const syncBtn = document.getElementById("btn-cloud-sync");
     if (syncBtn) syncBtn.addEventListener("click", async () => {
       if (status) status.textContent = "Syncing…";
@@ -278,44 +311,32 @@ window.CloudSync = (function () {
         const r = await sync();
         if (status) status.innerHTML = r.skipped
           ? '<span style="color:var(--gray-text)">A sync is already running.</span>'
-          : '<span style="color:var(--green-dark)">✓ ' + (r.action === "merged"
-              ? "Merged with the cloud — this device and the cloud both kept everything"
-              : "Progress pushed to cloud") + '</span>';
+          : r.ok
+            ? '<span style="color:var(--green-dark)">✓ ' + (r.action === "merged"
+                ? "Merged with the cloud — this device and the cloud both kept everything"
+                : "Progress pushed to cloud") + '</span>'
+            : '<span style="color:var(--red)">✗ Not signed in.</span>';
       } catch (e) {
-        if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + e.message + '</span>';
+        if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + esc(e.message) + '</span>';
       }
     });
-    const pullBtn = document.getElementById("btn-cloud-pull");
-    if (pullBtn) pullBtn.addEventListener("click", async () => {
+    const out = document.getElementById("btn-cloud-signout");
+    if (out) out.addEventListener("click", async () => {
       const go = await Dialog.confirm({
-        title: "Merge from cloud",
-        message: "Merge the cloud's progress into this device? Nothing you have here is lost.",
-        okLabel: "Merge",
+        title: "Sign out",
+        message: "Sign out? Your progress stays in your account; this device will ask you to sign in again.",
+        okLabel: "Sign out",
         cancelLabel: "Cancel"
       });
       if (!go) return;
-      if (status) status.textContent = "Pulling…";
-      try {
-        await pull();
-        if (status) status.innerHTML = '<span style="color:var(--green-dark)">✓ Merged with the cloud</span>';
-        setTimeout(() => location.reload(), 800);
-      } catch (e) {
-        if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + e.message + '</span>';
-      }
-    });
-    const disc = document.getElementById("btn-cloud-disconnect");
-    if (disc) disc.addEventListener("click", async () => {
-      const go = await Dialog.confirm({
-        title: "Disconnect cloud sync",
-        message: "Disconnect cloud sync? Your token will be removed from this device.",
-        okLabel: "Disconnect",
-        cancelLabel: "Cancel"
-      });
-      if (!go) return;
-      setToken(""); setGistId("");
+      try { if (backend()) await backend().signOut(); } catch (e) { /* ignore */ }
       location.reload();
     });
   }
 
-  return { getToken, setToken, push, pull, sync, autoSync, bootSync, syncCardHTML, bindSyncCard, buildPayload, applyPayload, isConfigured: () => !!getToken() };
+  return {
+    sync, autoSync, bootSync, bootState, renderLoginGate, feedReport,
+    syncCardHTML, bindSyncCard, buildPayload, applyPayload,
+    isAdmin, account, isConfigured: () => !!backend()
+  };
 })();

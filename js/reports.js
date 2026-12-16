@@ -277,6 +277,8 @@ window.Reports = (function () {
         const entry = add({ category, note, ctx });
         // straight to the other device: reports are part of the sync payload
         if (window.CloudSync && typeof CloudSync.autoSync === "function") CloudSync.autoSync();
+        // and to the developer's feed (one row per report; RLS: author + admin)
+        if (window.CloudSync && typeof CloudSync.feedReport === "function") CloudSync.feedReport(entry);
         const total = count();
         if (act === "save-dl") downloadAll();
         close();

@@ -9,6 +9,22 @@ const fs = require("fs");
 const path = require("path");
 
 const root = __dirname;
+
+// Make sure the backend bundle exists before serving (same build the
+// production build-static.js runs).
+try {
+  require("esbuild").buildSync({
+    entryPoints: [path.join(root, "src", "backend.js")],
+    bundle: true,
+    format: "iife",
+    outfile: path.join(root, "js", "backend.bundle.js"),
+    minify: true,
+    target: "es2020",
+    logLevel: "warning"
+  });
+} catch (e) {
+  console.error("backend bundle build failed:", (e && e.message) || e);
+}
 const port = Number(process.env.PORT || 3000);
 const MIME = {
   ".html": "text/html; charset=utf-8",

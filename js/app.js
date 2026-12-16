@@ -1971,24 +1971,15 @@
       }
     });
 
-    // Export: download all progress as JSON
+    // Export: download all progress as JSON (the FULL payload — notes,
+    // profile and the clear marker included — so an export from the old
+    // site carries everything into the new account)
     document.getElementById("btn-export").addEventListener("click", () => {
-      const data = Storage.load();
-      const placement = localStorage.getItem("englishCoach.lastPlacement");
-      const examHistory = localStorage.getItem("englishCoach.examHistory");
-      const dailyWords = localStorage.getItem("englishCoach.dw.v1");
       const theme = localStorage.getItem("englishCoach.theme");
-      const payload = {
-        app: "english-coach",
-        version: 1,
+      const payload = Object.assign({}, CloudSync.buildPayload(), {
         exportedAt: new Date().toISOString(),
-        progress: data,
-        placement: placement ? JSON.parse(placement) : null,
-        examHistory: examHistory ? JSON.parse(examHistory) : [],
-        dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
-        reports: Reports.load(),
         theme: theme || "light"
-      };
+      });
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2042,8 +2033,72 @@
       e.target.value = ""; // allow re-importing same file
     });
 
-    // bind cloud sync card (GitHub Gist)
+    // bind the account/cloud card
     CloudSync.bindSyncCard();
+
+    // admin: the developer's feed of every user's reports (role = admin,
+    // set in the database after the first sign-in)
+    if (CloudSync.isAdmin && CloudSync.isAdmin()) {
+      const adminCard = document.createElement("div");
+      adminCard.className = "card";
+      adminCard.innerHTML = `
+        <div style="font-weight:800;margin-bottom:6px">👑 Admin</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:10px;line-height:1.5">
+          Reportes enviados por <b>todos los usuarios</b> — el feed para mejorar la app.
+        </p>
+        <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px">📋 Read every user's report</button>`;
+      main.appendChild(adminCard);
+      adminCard.querySelector("#btn-admin-reports")
+        .addEventListener("click", () => navigate("admin-reports"));
+    }
+  }
+
+  // ---------- admin: every user's reports (role = admin in the database) ----------
+  async function viewAdminReports() {
+    main.innerHTML = `
+      <div class="section-title">📋 All users' reports</div>
+      <div id="admin-reports-list"><div class="card">Loading…</div></div>
+      <div class="card text-center">
+        <button class="btn-check" id="btn-admin-back" style="background:var(--blue);max-width:200px">← Back to stats</button>
+      </div>`;
+    document.getElementById("btn-admin-back").addEventListener("click", () => navigate("stats"));
+    const b = window.Backend && window.Backend.available() ? window.Backend : null;
+    const wrap = document.getElementById("admin-reports-list");
+    if (!b) { wrap.innerHTML = '<div class="card">No backend configured.</div>'; return; }
+    try {
+      const { data, error } = await b.listReports(200);
+      if (error) {
+        wrap.innerHTML = '<div class="card">Error loading reports: ' +
+          esc(error.message || error.code || "") + '</div>';
+        return;
+      }
+      if (!data || !data.length) {
+        wrap.innerHTML = '<div class="card">No reports yet.</div>';
+        return;
+      }
+      wrap.innerHTML = data.map(r => {
+        const p = (r && r.payload) || {};
+        const c = p.ctx || {};
+        const when = r.created_at ? String(r.created_at).slice(0, 16).replace("T", " ") : "";
+        const owner = r.owner_id ? String(r.owner_id).slice(0, 8) + "…" : "";
+        const line = (label, val) => val
+          ? `<div style="font-size:13px;margin-top:4px"><b>${label}:</b> ${esc(String(val).slice(0, 400))}</div>`
+          : "";
+        return `
+          <div class="card" style="text-align:left">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+              <b>${esc(when)} · ${esc(p.category || "report")}</b>
+              <span style="font-size:12px;color:var(--gray-text)">${esc(owner)}</span>
+            </div>
+            ${line("Q", c.prompt)}
+            ${line("Heard", c.sentence)}
+            ${line("Feedback", c.feedback)}
+            ${line("Note", p.note)}
+          </div>`;
+      }).join("");
+    } catch (e) {
+      wrap.innerHTML = '<div class="card">Error: ' + esc(e.message || e) + '</div>';
+    }
   }
 
   // ---------- session runner ----------
@@ -2683,6 +2738,7 @@
     else if (view === "words") viewWords();
     else if (view === "review") viewReview();
     else if (view === "stats") viewStats();
+    else if (view === "admin-reports") viewAdminReports();
     window.scrollTo(0, 0);
   }
 
@@ -2697,7 +2753,25 @@
   // ---------- boot ----------
   applyTheme();
   refreshHeader();
-  navigate("home");
-  // silent cloud sync on load (if token configured)
-  if (CloudSync.isConfigured()) CloudSync.bootSync();
+  // Mandatory sign-in when a backend is configured (the Amplify deployment):
+  // progress lives in the account, so nobody uses the app anonymously. A copy
+  // without a backend (the legacy host) boots synchronously, exactly as the
+  // app always did — no late re-render can race the first paint.
+  if (!window.Backend || !Backend.available()) {
+    navigate("home");
+  } else {
+    (async () => {
+      let state = "login";
+      try { state = await CloudSync.bootState(); } catch (e) { state = "login"; }
+      if (state === "login") {
+        CloudSync.renderLoginGate(() => {
+          navigate("home");
+          CloudSync.bootSync();
+        });
+        return;
+      }
+      navigate("home");
+      if (state === "ready") CloudSync.bootSync();
+    })();
+  }
 })();

@@ -1088,6 +1088,55 @@ async function main() {
      "Pronunciation shows what you've mastered (" + progByMod.pronunciation.meta + ")");
   ok(!progByMod.pronunciation.fill, "…and no bar: its questions have no fixed denominator");
 
+  // ---- sign-in gate: renders, refuses a bad password, signs in ----
+  {
+    const realBackend = window.Backend;
+    let signedIn = null;
+    window.Backend = {
+      available: () => true,
+      session: async () => ({ data: signedIn ? { session: { user: signedIn } } : null, error: null }),
+      signInEmail: async (email, password) => {
+        if (password === "wrong") {
+          return { data: null, error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 } };
+        }
+        signedIn = { id: "user-test-1", email };
+        return { data: { session: { user: signedIn } }, error: null };
+      },
+      signUpEmail: async (email) => ({ data: { session: { user: { id: "user-test-1", email } } }, error: null }),
+      signInGoogle: async () => ({ data: { url: "https://example.test/google" }, error: null }),
+      signOut: async () => ({ error: null }),
+      upsertProfile: async () => ({ data: null, error: null }),
+      getProfile: async () => ({ data: { id: "user-test-1", role: "user" }, error: null }),
+      getProgressRow: async () => ({ data: null, error: null }),
+      saveProgress: async () => ({ data: null, error: null }),
+      listReports: async () => ({ data: [], error: null }),
+      insertReport: async () => ({ data: null, error: null }),
+      clearMyReportsBefore: async () => ({ data: [], error: null })
+    };
+    window.__gateDone = false;
+    window.CloudSync.renderLoginGate(() => { window.__gateDone = true; });
+    await tick();
+    ok(!!$("#login-email") && !!$("#login-password"), "the gate asks for email and password");
+    ok(!!$("#btn-login-google"), "the gate offers Google sign-in");
+    ok($$(".nav-btn").every(b => b.style.display === "none"),
+       "the nav is hidden while signed out");
+    $("#login-email").value = "test@example.com";
+    $("#login-password").value = "wrong";
+    click($("#btn-login-email"));
+    await tick();
+    ok(/incorrectos/.test(($("#login-status") || {}).textContent || ""),
+       "a wrong password is refused: " + (($("#login-status") || {}).textContent || "(no message)"));
+    $("#login-password").value = "good-pass";
+    click($("#btn-login-email"));
+    await tick(80);
+    ok(window.__gateDone === true, "a correct password completes the gate");
+    ok($$(".nav-btn").every(b => b.style.display !== "none"),
+       "the nav comes back after sign-in");
+    ok(!!window.CloudSync.account() && window.CloudSync.account().id === "user-test-1",
+       "the signed-in account is known to the sync layer");
+    window.Backend = realBackend; // back to "no backend configured"
+  }
+
   // ---- runtime errors ----
   ok(errors.length === 0, "no runtime errors" + (errors.length ? " -> " + errors.join(" | ") : ""));
 
