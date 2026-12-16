@@ -27,3 +27,19 @@ for (const dir of ["css", "js"]) {
   fs.cpSync(path.join(root, dir), path.join(dist, dir), { recursive: true });
 }
 console.log("static site copied to dist/ (index.html + css/ + js/)");
+
+// The deployment injects the backend endpoint and publishable key into the
+// build: bake them into the SERVED config (the committed js/config.js keeps
+// empty values, so a local build never carries a real endpoint).
+const backendUrl = process.env.AMPLIFY_BACKEND_URL || "";
+const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY || "";
+if (backendUrl && publishableKey) {
+  fs.writeFileSync(
+    path.join(dist, "js", "config.js"),
+    "// Generated at build time from the deployment's injected values.\n" +
+      "window.AMPLIFY_CONFIG = " +
+      JSON.stringify({ backendUrl, publishableKey }, null, 2) +
+      ";\n"
+  );
+  console.log("baked backend config into dist/js/config.js for " + backendUrl);
+}
