@@ -35,6 +35,8 @@ load("data/daily-life.js");
 load("data/reductions.js");
 load("data/daily-words.js");
 load("data/verb-tenses.js");
+load("data/travel.js");
+load("profiles.js");
 load("data/pronunciation.js");
 load("exams.js");
 load("speech.js");
@@ -112,7 +114,7 @@ assert(window.EXAMS.length >= 5, `exams defined: ${window.EXAMS.length}`);
 const daily = Games.buildDaily();
 assert(daily.length >= 10, `daily lesson has ${daily.length} questions`);
 
-for (const mod of ["phrasal","connectors","tech","listening","meetings","interview","flashcards","review","grammar","false-friends","idioms","collocations","business-email","placement"]) {
+for (const mod of ["phrasal","connectors","tech","listening","meetings","interview","flashcards","review","grammar","false-friends","idioms","collocations","business-email","travel","placement"]) {
   const qs = Games.buildModule(mod, 10);
   assert(qs.length > 0, `module ${mod} builds ${qs.length} questions`);
 }
@@ -243,7 +245,7 @@ const gapInsideWord = [];
 const fillWithoutAnswer = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
   for (let i = 0; i < 25; i++) {
     Games.buildModule(m, 8).forEach(q => {
       const s = q.sentence || "";
@@ -263,7 +265,7 @@ const gaplessFill = [];
 const answerInSentence = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
   for (let i = 0; i < 25; i++) {
     Games.buildModule(m, 8).forEach(q => {
       if (q.type !== "fill") return;
@@ -390,7 +392,7 @@ const checkSpoken = (q, tag) => {
 };
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
   for (let i = 0; i < 25; i++) Games.buildModule(m, 8).forEach(q => checkSpoken(q, m));
 }
 for (let i = 0; i < 10; i++) Pron.buildPronunciation(8).forEach(q => checkSpoken(q, "sounds"));
@@ -443,7 +445,7 @@ assert(Games.subRevealsAnswer({ sub: "", options: [opt("a", true), opt("b")] }) 
 const all = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
   Games.buildModule(m, 12).forEach(q => all.push(q));
 }
 window.EXAMS.forEach(ex => Games.buildExam(ex.id).forEach(q => all.push(q)));
@@ -1101,6 +1103,69 @@ load("speechpractice.js");
     assert(r.status === 503 && r.body.error === "ai-unavailable",
       "gate open but no AI keys → 503 ai-unavailable, never a crash (" + r.status + ")");
     delete process.env.ORAL_EXAM_PASS_SHA256;
+  }
+
+  // ---------- Profiles: one app for developer, travel and general learners ----------
+  {
+    const P = window.Profiles;
+    assert(P && Object.keys(P.DEFS).length === 3,
+      "three profiles: " + (P ? Object.keys(P.DEFS).join(",") : "missing"));
+    ["dev", "travel", "general"].forEach(id => assert(!!P.DEFS[id], "profile exists: " + id));
+    const known = new Set(["grammar", "tenses", "pronunciation", "false-friends",
+      "reductions", "phrasal", "connectors", "tech", "tech-stack", "daily-life",
+      "idioms", "collocations", "business-email", "reading", "numbers-dates",
+      "hr-vocab", "listening", "speak", "conversation", "oral-exam", "meetings",
+      "interview", "flashcards", "review", "travel"]);
+    const badHidden = [];
+    Object.keys(P.DEFS).forEach(id => (P.DEFS[id].hidden || []).forEach(m => {
+      if (!known.has(m)) badHidden.push(id + ":" + m);
+    }));
+    assert(badHidden.length === 0, "hidden cards are real lesson cards (" + badHidden.join(", ") + ")");
+    assert(P.DEFS.dev.hidden.length === 0, "the developer profile hides nothing (the current app stays the same)");
+    assert(P.active() === "dev", "a fresh install starts on the developer profile: " + P.active());
+    assert(P.DEFS.travel.hidden.indexOf("tech") !== -1 && P.DEFS.travel.hidden.indexOf("oral-exam") !== -1,
+      "travel hides the dev-only cards");
+    assert(P.allowsTopic("travel", "travel") && !P.allowsTopic("technical", "travel"),
+      "travel only asks travel-appropriate questions");
+    assert(P.allowsTopic("career", "general") && !P.allowsTopic("meetings", "general"),
+      "general keeps the workplace, drops the dev talk");
+
+    const tv = window.TRAVEL;
+    assert(tv.length >= 35, "travel vocabulary: " + tv.length);
+    const tvIds = tv.map(t => t.id);
+    assert(new Set(tvIds).size === tvIds.length, "travel ids are unique");
+    const terms = tv.map(t => t.term);
+    assert(new Set(terms).size === terms.length, "travel terms are unique");
+    const cats = new Set(["airport", "hotel", "restaurant", "directions", "transport", "shopping", "emergency"]);
+    const tvBad = tv.filter(t => !t.id || !t.term || !t.es || !t.example || !cats.has(t.category) ||
+      t.example.toLowerCase().indexOf(t.term.toLowerCase()) === -1 ||
+      /e\.g\./i.test(t.term + t.es + t.example));
+    assert(tvBad.length === 0,
+      "every travel term sits inside its example (" + tvBad.map(t => t.id).join(", ") + ")");
+
+    // the daily lesson follows the active profile
+    const orig = P.active();
+    P.set("travel");
+    const dailyT = Games.buildDaily();
+    assert(dailyT.length >= 10, "travel daily lesson: " + dailyT.length + " questions");
+    assert(dailyT.some(q => /^tr\d/.test(q.itemId || "")), "travel daily practises travel terms");
+    assert(dailyT.some(q => /^gr\d/.test(q.itemId || "")), "travel daily still includes grammar");
+    P.set("general");
+    const dailyG = Games.buildDaily();
+    assert(dailyG.length >= 10, "general daily lesson: " + dailyG.length + " questions");
+    assert(dailyG.some(q => /^gr\d/.test(q.itemId || "")), "general daily includes grammar");
+    assert(!dailyG.some(q => /^tv\d/.test(q.itemId || "")), "general daily leaves tech vocabulary out");
+    P.set(orig);
+    assert(P.active() === "dev", "the profile is restored for the rest of the suite: " + P.active());
+
+    const tqs = Games.buildModule("travel", 10);
+    assert(tqs.length === 10, "travel module builds 10 questions: " + tqs.length);
+    assert(tqs.filter(q => q.options).every(q => q.options.filter(o => o.correct).length === 1),
+      "every travel choice has exactly one correct option");
+
+    const allowed = window.CONVERSATIONS.filter(c => P.allowsTopic(c.topic, "travel"));
+    assert(allowed.length >= 10 && allowed.every(c => c.topic === "small talk" || c.topic === "travel"),
+      "travel conversations are small talk + travel: " + allowed.length);
   }
 
   console.log("\nAll smoke tests done.");

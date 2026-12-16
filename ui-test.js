@@ -340,6 +340,44 @@ async function main() {
   ok(examHist.length === 1 && examHist[0].score === 87, "the attempt is saved on this device: " + JSON.stringify(examHist));
   ok(!!$("#btn-exam-retake") && !!$("#btn-exam-lessons"), "the summary offers a retake and a way back");
 
+  // ---- Profiles: one app for developer, travel and general learners ----
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  ok($$(".profile-chip").length === 3, "Lessons offers three profiles (" + $$(".profile-chip").map(b => b.dataset.profile).join(", ") + ")");
+  ok(!!$('.module-card[data-mod="tech"]'), "the developer profile shows the tech card");
+  ok(!!$('.module-card[data-mod="travel"]'), "…and every other card, travel included");
+  click($$(".profile-chip").find(b => b.dataset.profile === "travel"));
+  await tick();
+  ok(!$('.module-card[data-mod="tech"]'), "travel hides the tech vocabulary");
+  ok(!$('.module-card[data-mod="oral-exam"]'), "travel hides the AI exam");
+  ok(!$('.module-card[data-mod="meetings"]'), "travel hides the meeting dialogues");
+  ok(!!$('.module-card[data-mod="travel"]'), "travel shows its own lesson card");
+  const chipTravel = $$(".profile-chip").find(b => b.dataset.profile === "travel");
+  ok(chipTravel.getAttribute("style").indexOf("2563eb") !== -1, "the active profile chip is highlighted");
+  const travelMeta = $('.module-card[data-mod="travel"] .module-meta');
+  ok(!!travelMeta && /40 items/.test(travelMeta.textContent),
+     "the travel card counts its items: " + (travelMeta ? travelMeta.textContent : "none"));
+  // conversations follow the profile's topics
+  click($('.module-card[data-mod="conversation"]'));
+  await tick();
+  {
+    const asked = $("#conv-question").textContent;
+    const item = window.CONVERSATIONS.find(c => c.question === asked);
+    ok(!!item && (item.topic === "small talk" || item.topic === "travel"),
+       "travel only asks small talk or travel: " + (item ? item.topic : "question not found"));
+  }
+  click($('.nav-btn[data-view="lessons"]'));
+  await tick();
+  click($$(".profile-chip").find(b => b.dataset.profile === "general"));
+  await tick();
+  ok(!$('.module-card[data-mod="meetings"]') && !!$('.module-card[data-mod="business-email"]'),
+     "general drops the dev meetings but keeps the workplace");
+  ok(!!$('.module-card[data-mod="travel"]'), "general keeps the travel vocabulary too");
+  click($$(".profile-chip").find(b => b.dataset.profile === "dev"));
+  await tick();
+  ok(!!$('.module-card[data-mod="tech"]') && !!$('.module-card[data-mod="meetings"]'),
+     "switching back restores the developer view");
+
   // ---- Verb tenses lesson: when-to-use + programming/meeting examples ----
   click($('.nav-btn[data-view="lessons"]'));
   await tick();

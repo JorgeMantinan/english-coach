@@ -47,7 +47,8 @@ window.CloudSync = (function () {
       dailyWords: dailyWords ? JSON.parse(dailyWords) : null,
       reports: window.Reports ? Reports.load() : [],
       reportsClearedAt: window.Reports ? Reports.clearedAt() : "",
-      notes: window.Notes ? Notes.load() : []
+      notes: window.Notes ? Notes.load() : [],
+      profile: window.Profiles ? Profiles.active() : ""
     };
   }
 
@@ -75,6 +76,9 @@ window.CloudSync = (function () {
       Reports.merge(payload.reports);
     }
     if (window.Notes && payload.notes) Notes.merge(payload.notes);
+    if (window.Profiles && payload.profile && Profiles.DEFS[payload.profile]) {
+      try { localStorage.setItem(Profiles.KEY, payload.profile); } catch (e) {}
+    }
 
     if (payload.placement) {
       const local = readJson("englishCoach.lastPlacement", null);

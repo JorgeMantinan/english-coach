@@ -255,7 +255,8 @@
       "hr-vocab": window.HR_VOCAB, "numbers-dates": window.NUMBERS_DATES,
       "tech-stack": window.TECH_STACK, "daily-life": window.DAILY_LIFE,
       phrasal: window.PHRASAL_VERBS, connectors: window.CONNECTORS, tech: window.TECH_VOCAB,
-      listening: window.LISTENING, reductions: window.REDUCTIONS, interview: window.INTERVIEW
+      listening: window.LISTENING, reductions: window.REDUCTIONS, interview: window.INTERVIEW,
+      travel: window.TRAVEL
     };
     switch (id) {
       case "meetings": return { pct: grouped(window.MEETINGS) };
@@ -307,6 +308,7 @@
       { id: "tech", icon: "💻", name: "Tech Vocabulary", count: window.TECH_VOCAB.length, color: "#ce82ff" },
       { id: "tech-stack", icon: "⚙️", name: "Your Stack", count: window.TECH_STACK.length, color: "#1cb0f6" },
       { id: "daily-life", icon: "🏙️", name: "Daily Life US", count: window.DAILY_LIFE.length, color: "#ff9600" },
+      { id: "travel", icon: "✈️", name: "Travel", count: window.TRAVEL.length, color: "#1cb0f6" },
       { id: "idioms", icon: "💬", name: "Idioms", count: window.IDIOMS.length, color: "#ffc800" },
       { id: "collocations", icon: "🧱", name: "Collocations", count: window.COLLOCATIONS.length, color: "#ff9600" },
       { id: "business-email", icon: "📧", name: "Business Email", count: window.BUSINESS_EMAIL.length, color: "#1cb0f6" },
@@ -324,8 +326,24 @@
     ];
     const data = Storage.load();
     const stats = data.itemStats || {};
-    main.innerHTML = `<div class="section-title">Lessons</div><div class="module-grid">
-      ${modules.map(m => {
+    // one app, three audiences: the active profile hides the cards that
+    // do not fit (the original developer view hides nothing)
+    const prof = (window.Profiles && Profiles.active()) || "dev";
+    const hidden = (window.Profiles && Profiles.hiddenSet(prof)) || new Set();
+    const visible = modules.filter(m => !hidden.has(m.id));
+    const profDef = (window.Profiles && Profiles.DEFS[prof]) || null;
+    const chips = window.Profiles ? `
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px">
+        <span style="font-size:13px;color:var(--gray-text);font-weight:700">Profile:</span>
+        ${Object.keys(Profiles.DEFS).map(id => {
+          const d = Profiles.DEFS[id];
+          const on = id === prof;
+          return `<button type="button" class="profile-chip" data-profile="${id}" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid ${on ? "var(--blue,#2563eb)" : "var(--border,#ddd)"};background:${on ? "var(--blue,#2563eb)" : "transparent"};color:${on ? "#fff" : "inherit"}">${d.icon} ${esc(d.name)}</button>`;
+        }).join("")}
+      </div>
+      ${profDef ? `<div style="font-size:12.5px;color:var(--gray-text);margin:-2px 0 10px">${esc(profDef.desc)}</div>` : ""}` : "";
+    main.innerHTML = `<div class="section-title">Lessons</div>${chips}<div class="module-grid">
+      ${visible.map(m => {
         const prog = moduleProgress(m.id, stats);
         const meta = prog.meta ||
           (m.count ? (typeof m.count === "string" ? m.count : m.count + " items") : "Adaptive");
@@ -338,6 +356,12 @@
         </div>`;
       }).join("")}
     </div>`;
+    main.querySelectorAll(".profile-chip").forEach(b => {
+      b.addEventListener("click", () => {
+        Profiles.set(b.dataset.profile);
+        viewLessons();
+      });
+    });
     main.querySelectorAll(".module-card").forEach(c => {
       c.addEventListener("click", () => {
         const mod = c.dataset.mod;
@@ -431,6 +455,9 @@
     { id: "daily-life", name: "Daily life US", icon: "🏙️", mod: "daily-life",
       items: () => window.DAILY_LIFE,
       head: i => i.phrase, sub: i => i.topic + " · " + i.when, es: i => i.es, ex: i => "" },
+    { id: "travel", name: "Travel", icon: "✈️", mod: "travel",
+      items: () => window.TRAVEL,
+      head: i => i.term, sub: i => i.category, es: i => i.es, ex: i => i.example },
     { id: "reductions", name: "Fast speech", icon: "🗣️", mod: "reductions",
       items: () => window.REDUCTIONS,
       head: i => i.formal, sub: i => "en habla rápida: " + i.informal, es: i => i.es, ex: i => i.example }
@@ -1054,7 +1081,8 @@
   // The free rehearsal of the oral exam: no AI — the score counts the key
   // points of a model answer that the learner actually said.
   function viewConversation() {
-    const items = window.CONVERSATIONS || [];
+    const items = (window.CONVERSATIONS || []).filter(c =>
+      !window.Profiles || Profiles.allowsTopic(c.topic));
     const supported = SpeechPractice.isSupported();
     const shuffle = a => {
       const b = a.slice();

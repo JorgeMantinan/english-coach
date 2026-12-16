@@ -470,6 +470,7 @@ window.Games = (function () {
       case "phrasal": return window.PHRASAL_VERBS;
       case "connectors": return window.CONNECTORS;
       case "tech": return window.TECH_VOCAB;
+      case "travel": return window.TRAVEL;
       default: return [];
     }
   }
@@ -479,6 +480,38 @@ window.Games = (function () {
   // Daily lesson: mix of everything, ~14 questions — uses smartPick to avoid repeats
   function buildDaily() {
     const qs = [];
+    // The daily lesson follows the active profile: travel drills travel terms
+    // and getting around, general drops the dev-specific pools, developer
+    // keeps the original mix. (Profiles is optional: tests may run without it.)
+    const prof = (window.Profiles && Profiles.active()) || "dev";
+    if (prof === "travel") {
+      smartPick(window.TRAVEL, 3).forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "travel") : roll === 1 ? qReverse(it, "travel") : roll === 2 ? qFill(it, "travel") : qTypeEN(it, "travel"));
+      });
+      smartPick(window.GRAMMAR, 2).forEach(it => qs.push(qGrammar(it)));
+      smartPick(window.DAILY_LIFE, 2).forEach((it, i) => qs.push(i === 0 ? qDailyMeaning(it) : qDailyReverse(it)));
+      smartPick(window.CONNECTORS, 2).forEach((it, i) => qs.push(i === 0 ? qMeaning(it, "connectors") : qFill(it, "connectors")));
+      smartPick(window.NUMBERS_DATES, 2).forEach((it, i) => qs.push(i === 0 ? qNumberDate(it) : qNumberDateReverse(it)));
+      smartPick(window.IDIOMS, 1).forEach(it => qs.push(qIdiomMeaning(it)));
+      qs.push(qMatch(smartPick(window.TRAVEL, 10), "travel"));
+      qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
+      return shuffle(qs);
+    }
+    if (prof === "general") {
+      smartPick(window.PHRASAL_VERBS, 4).forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "phrasal") : roll === 1 ? qReverse(it, "phrasal") : roll === 2 ? qTypeEN(it, "phrasal") : qFill(it, "phrasal"));
+      });
+      smartPick(window.CONNECTORS, 2).forEach((it, i) => qs.push(i === 0 ? qMeaning(it, "connectors") : qFill(it, "connectors")));
+      smartPick(window.GRAMMAR, 2).forEach(it => qs.push(qGrammar(it)));
+      smartPick(window.DAILY_LIFE, 2).forEach((it, i) => qs.push(i === 0 ? qDailyMeaning(it) : qDailyReverse(it)));
+      smartPick(window.FALSE_FRIENDS, 2).forEach((it, i) => qs.push(i === 0 ? qFalseFriendMeaning(it) : qFalseFriendUsage(it)));
+      smartPick(window.IDIOMS, 1).forEach(it => qs.push(qIdiomMeaning(it)));
+      qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
+      return shuffle(qs);
+    }
+    // developer: the original mix
     // 3 phrasal (mix meaning / reverse / type)
     smartPick(window.PHRASAL_VERBS, 3).forEach((it, i) => {
       const roll = i % 3;
@@ -524,6 +557,13 @@ window.Games = (function () {
         qs.push(roll === 0 ? qMeaning(it, "tech") : roll === 1 ? qReverse(it, "tech") : roll === 2 ? qFill(it, "tech") : qTypeEN(it, "tech"));
       });
       qs.push(qMatch(window.TECH_VOCAB, "tech"));
+    } else if (moduleId === "travel") {
+      const items = smartPick(window.TRAVEL, count - 1);
+      items.forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "travel") : roll === 1 ? qReverse(it, "travel") : roll === 2 ? qFill(it, "travel") : qTypeEN(it, "travel"));
+      });
+      qs.push(qMatch(window.TRAVEL, "travel"));
     } else if (moduleId === "listening") {
       smartPick(window.LISTENING, count).forEach((p, i) => {
         qs.push(i % 3 === 0 ? qListenType(p) : qListening(p));
@@ -580,6 +620,7 @@ window.Games = (function () {
       ...window.PHRASAL_VERBS,
       ...window.TECH_VOCAB,
       ...window.CONNECTORS,
+      ...window.TRAVEL,
       ...window.LISTENING.map(p => ({ id: p.id, verb: p.text, meaning: p.es, example: p.text }))
     ];
     const items = weakIds.map(id => all.find(x => x.id === id)).filter(Boolean);
