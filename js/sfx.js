@@ -13,6 +13,16 @@ window.Sfx = (function () {
     return ctx;
   }
 
+  // master volume from Ajustes (Settings): 0..1, shared with the voices
+  function masterVol() {
+    try {
+      if (window.Settings) return Settings.volume();
+      const v = parseFloat(localStorage.getItem("englishCoach.volume"));
+      if (!isNaN(v) && v >= 0 && v <= 1) return v;
+    } catch (e) { /* ignore */ }
+    return 1;
+  }
+
   function tone(freq, dur, type, vol, delay) {
     if (!enabled) return;
     try {
@@ -23,7 +33,8 @@ window.Sfx = (function () {
       const g = c.createGain();
       o.type = type || "sine";
       o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(vol || 0.07, t0);
+      // never start a ramp from exactly 0 (exponential ramps need a non-zero value)
+      g.gain.setValueAtTime(Math.max((vol || 0.07) * masterVol(), 0.0001), t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g);
       g.connect(c.destination);

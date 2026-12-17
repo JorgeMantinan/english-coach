@@ -46,7 +46,80 @@
       prev.title = Lang.s("Previous question", "Pregunta anterior");
       prev.setAttribute("aria-label", prev.title);
     }
+    // top-bar titles
+    const notesTop = document.getElementById("btn-notes-top");
+    if (notesTop) notesTop.title = Lang.s("Notes — your notes", "Notas — tus apuntes");
+    const statsTop = document.getElementById("btn-stats-top");
+    if (statsTop) statsTop.title = Lang.s("Stats — your progress", "Estadísticas — tu progreso");
+    const setTop = document.getElementById("btn-settings-top");
+    if (setTop) setTop.title = Lang.s("Settings", "Ajustes");
+    const themeTop = document.getElementById("btn-theme");
+    if (themeTop) themeTop.title = Lang.s("Toggle dark mode", "Cambiar modo oscuro");
+    const streakEl = document.getElementById("streak-display");
+    if (streakEl) streakEl.title = Lang.s("Daily streak", "Racha diaria");
+    const xpEl = document.querySelector(".header-stats .stat.xp");
+    if (xpEl) xpEl.title = Lang.s("Total XP", "XP total");
+    updateHeaderProfile();
   }
+
+  // ---------- top-bar profile switcher (ringed icon left of the streak) ----------
+  let profileMenu = null;
+
+  function updateHeaderProfile() {
+    const btn = document.getElementById("btn-profile-top");
+    if (!btn || !window.Profiles) return;
+    const d = Profiles.DEFS[Profiles.active()] || Profiles.DEFS.dev;
+    btn.textContent = d.icon;
+    const es = d.nameEs || d.name;
+    btn.title = Lang.s(`Profile: ${d.name} — click to change`, `Perfil: ${es} — pulsa para cambiar`);
+  }
+
+  function closeProfileMenu() {
+    if (profileMenu) { profileMenu.remove(); profileMenu = null; }
+  }
+
+  function openProfileMenu() {
+    if (!window.Profiles) return;
+    closeProfileMenu();
+    const btn = document.getElementById("btn-profile-top");
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const menu = document.createElement("div");
+    menu.className = "profile-menu";
+    menu.style.top = (rect.bottom + 8) + "px";
+    menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 210)) + "px";
+    const cur = Profiles.active();
+    menu.innerHTML = Object.keys(Profiles.DEFS).map(id => {
+      const d = Profiles.DEFS[id];
+      const on = id === cur;
+      const name = Lang.s(d.name, d.nameEs || d.name);
+      return `<button type="button" data-profile="${id}" class="${on ? "active" : ""}">
+        <span>${d.icon}</span><span>${esc(name)}${on ? " ✓" : ""}</span>
+      </button>`;
+    }).join("");
+    document.body.appendChild(menu);
+    profileMenu = menu;
+    menu.querySelectorAll("[data-profile]").forEach(b => {
+      b.addEventListener("click", () => {
+        Profiles.set(b.dataset.profile);
+        closeProfileMenu();
+        updateHeaderProfile();
+        const active = document.querySelector(".nav-btn.active");
+        navigate(active && active.dataset ? active.dataset.view : "home");
+      });
+    });
+  }
+
+  const profileTop = document.getElementById("btn-profile-top");
+  if (profileTop) {
+    profileTop.addEventListener("click", e => {
+      e.stopPropagation();
+      if (profileMenu) closeProfileMenu(); else openProfileMenu();
+    });
+  }
+  document.addEventListener("click", e => {
+    if (profileMenu && !profileMenu.contains(e.target)) closeProfileMenu();
+  });
 
   // English names for the part-of-speech codes of the daily words deck
   const POS_EN = {
@@ -380,7 +453,7 @@
         ${Object.keys(Profiles.DEFS).map(id => {
           const d = Profiles.DEFS[id];
           const on = id === prof;
-          return `<button type="button" class="profile-chip" data-profile="${id}" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid ${on ? "var(--blue,#2563eb)" : "var(--border,#ddd)"};background:${on ? "var(--blue,#2563eb)" : "transparent"};color:${on ? "#fff" : "inherit"}">${d.icon} ${esc(d.name)}</button>`;
+          return `<button type="button" class="profile-chip" data-profile="${id}" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid ${on ? "var(--blue,#2563eb)" : "var(--border,#ddd)"};background:${on ? "var(--blue,#2563eb)" : "transparent"};color:${on ? "#fff" : "inherit"}">${d.icon} ${esc(Lang.s(d.name, d.nameEs || d.name))}</button>`;
         }).join("")}
       </div>
       ${profDef ? `<div style="font-size:12.5px;color:var(--gray-text);margin:-2px 0 10px">${esc(Lang.s(profDef.desc, profDef.descEs || profDef.desc))}</div>` : ""}` : "";
@@ -401,6 +474,7 @@
     main.querySelectorAll(".profile-chip").forEach(b => {
       b.addEventListener("click", () => {
         Profiles.set(b.dataset.profile);
+        updateHeaderProfile();
         viewLessons();
       });
     });
@@ -2240,7 +2314,8 @@
       adminCard.innerHTML = `
         <div style="font-weight:800;margin-bottom:6px">👑 Admin</div>
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:10px;line-height:1.5">
-          Reportes enviados por <b>todos los usuarios</b> — el feed para mejorar la app.
+          ${Lang.s("Reports sent by <b>all users</b> — the feed to improve the app.",
+                   "Reportes enviados por <b>todos los usuarios</b> — el feed para mejorar la app.")}
         </p>
         <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px">📋 ${Lang.s("Read every user's report", "Lee los reportes de todos los usuarios")}</button>`;
       main.appendChild(adminCard);
@@ -2877,6 +2952,101 @@
     b.addEventListener("click", () => { if (window.Notes) Notes.open(); });
   });
 
+  // top-bar stats shortcut
+  const statsTopBtn = document.getElementById("btn-stats-top");
+  if (statsTopBtn) statsTopBtn.addEventListener("click", () => navigate("stats"));
+
+  // ---------- Ajustes: master volume for voices and sounds ----------
+  function openSettings() {
+    if (document.getElementById("settings-overlay")) return;
+    const cur = Math.round((window.Settings ? Settings.volume() : 1) * 100);
+    const overlay = document.createElement("div");
+    overlay.id = "settings-overlay";
+    overlay.className = "report-overlay";
+    overlay.innerHTML = `
+      <div class="report-modal" role="dialog" aria-modal="true" aria-label="${Lang.s("Settings", "Ajustes")}">
+        <div class="report-head">
+          <span class="report-title">⚙️ ${Lang.s("Settings", "Ajustes")}</span>
+          <button class="btn-close" data-act="close" title="${Lang.s("Close", "Cerrar")}">✕</button>
+        </div>
+        <div style="font-size:13.5px;color:var(--gray-text);margin-bottom:10px;text-align:left">
+          ${Lang.s("Volume for the spoken voices and the app sounds.",
+                   "Volumen de las voces habladas y de los sonidos de la app.")}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <span style="font-size:16px">🔈</span>
+          <input type="range" id="set-volume" min="0" max="100" value="${cur}" style="flex:1">
+          <span id="set-volume-val" style="font-size:13px;font-weight:800;min-width:42px;text-align:right">${cur}%</span>
+          <span style="font-size:16px">🔊</span>
+        </div>
+        <div class="report-actions">
+          <button class="report-btn primary" data-act="test">🔊 ${Lang.s("Test", "Probar")}</button>
+          <button class="report-btn" data-act="stop">⏹ ${Lang.s("Stop", "Detener")}</button>
+          <button class="report-btn ghost" data-act="close">${Lang.s("Done", "Listo")}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    document.body.classList.add("no-scroll-modal");
+
+    const slider = overlay.querySelector("#set-volume");
+    const val = overlay.querySelector("#set-volume-val");
+    slider.addEventListener("input", () => {
+      const v = Number(slider.value) / 100;
+      if (window.Settings) Settings.setVolume(v);
+      val.textContent = slider.value + "%";
+    });
+    overlay.addEventListener("click", e => {
+      const act = e.target.getAttribute && e.target.getAttribute("data-act");
+      if (!act && e.target === overlay) { close(); return; }
+      if (act === "close") { close(); return; }
+      if (act === "test") {
+        if (window.Speech) Speech.speak(Lang.s("Hello! This is how the voices sound now.",
+                                                "¡Hola! Así suenan las voces ahora."));
+        if (window.Sfx) Sfx.tick();
+      }
+      if (act === "stop" && window.Speech) Speech.stopAll();
+    });
+    function close() {
+      overlay.remove();
+      document.body.classList.remove("no-scroll-modal");
+    }
+  }
+  const settingsTopBtn = document.getElementById("btn-settings-top");
+  if (settingsTopBtn) settingsTopBtn.addEventListener("click", openSettings);
+
+  // ---------- floating pause/stop while anything is being spoken ----------
+  const audioCtl = document.createElement("div");
+  audioCtl.id = "audio-control";
+  audioCtl.className = "audio-control hidden";
+  audioCtl.innerHTML =
+    `<button id="audio-pause" title="${Lang.s("Pause audio", "Pausar el audio")}">⏸</button>` +
+    `<button id="audio-stop" title="${Lang.s("Stop audio", "Detener el audio")}">⏹</button>`;
+  document.body.appendChild(audioCtl);
+  const audioPauseBtn = document.getElementById("audio-pause");
+  const audioStopBtn = document.getElementById("audio-stop");
+  audioPauseBtn.addEventListener("click", () => {
+    if (!window.Speech) return;
+    if (Speech.isPaused()) Speech.resume(); else Speech.pause();
+  });
+  audioStopBtn.addEventListener("click", () => { if (window.Speech) Speech.stopAll(); });
+  // cheap poll: speechSynthesis has no reliable global "done" event across the
+  // queued helpers (speak / speakList / speakExamples)
+  let lastAudioState = "";
+  setInterval(() => {
+    if (!window.Speech || typeof speechSynthesis === "undefined") return;
+    const active = Speech.isActive();
+    audioCtl.classList.toggle("hidden", !active);
+    if (!active) return;
+    const isP = Speech.isPaused();
+    const state = isP ? "paused" : "playing";
+    if (state === lastAudioState) return;
+    lastAudioState = state;
+    audioPauseBtn.textContent = isP ? "▶" : "⏸";
+    audioPauseBtn.title = isP
+      ? Lang.s("Resume audio", "Reanudar el audio")
+      : Lang.s("Pause audio", "Pausar el audio");
+  }, 300);
+
   // ---------- keyboard shortcuts ----------
   document.addEventListener("keydown", e => {
     // ignore if typing in an input (except Enter handled by input listener)
@@ -2935,6 +3105,7 @@
     else if (view === "review") viewReview();
     else if (view === "stats") viewStats();
     else if (view === "admin-reports") viewAdminReports();
+    updateHeaderProfile();
     window.scrollTo(0, 0);
   }
 

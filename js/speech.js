@@ -37,6 +37,16 @@ window.Speech = (function () {
 
   function langTag(lang) { return lang === "es" ? "es-ES" : "en-US"; }
 
+  // master volume from Ajustes (Settings): 0..1, shared with Sfx
+  function getVolume() {
+    try {
+      if (window.Settings) return Settings.volume();
+      const v = parseFloat(localStorage.getItem("englishCoach.volume"));
+      if (!isNaN(v) && v >= 0 && v <= 1) return v;
+    } catch (e) { /* ignore */ }
+    return 1;
+  }
+
   if (typeof speechSynthesis !== "undefined") {
     loadVoices();
     speechSynthesis.onvoiceschanged = loadVoices;
@@ -83,6 +93,7 @@ window.Speech = (function () {
     speechSynthesis.cancel();
     stopKeepAlive();
     speakToken++;
+    paused = false;
     const u = new SpeechSynthesisUtterance(text);
     const lang = opts.lang || detectLang(text);
     u.lang = langTag(lang);
@@ -90,6 +101,7 @@ window.Speech = (function () {
     if (v) u.voice = v;
     u.rate = opts.rate || 1.0;
     u.pitch = opts.pitch || 1.0;
+    u.volume = getVolume();
     // Chrome bug workaround: nudge the engine every 10s so long text doesn't stop
     u.onstart = () => {
       stopKeepAlive();
@@ -120,6 +132,7 @@ window.Speech = (function () {
     if (typeof speechSynthesis === "undefined") return;
     speechSynthesis.cancel();
     stopKeepAlive();
+    paused = false;
     const pause = opts.pause != null ? opts.pause : 350; // ms between words
     const rate = opts.rate || 0.9;
     words.forEach((w, i) => {
@@ -130,6 +143,7 @@ window.Speech = (function () {
       if (v) u.voice = v;
       u.rate = rate;
       u.pitch = opts.pitch || 1.0;
+      u.volume = getVolume();
       speechSynthesis.speak(u);
       // schedule a silent pause after each word (except the last)
       if (i < words.length - 1) {
@@ -151,6 +165,7 @@ window.Speech = (function () {
     speechSynthesis.cancel();
     stopKeepAlive();
     speakToken++; // same reset as speak(): the first word must not inherit
+    paused = false;
     const token = speakToken; // the previous utterance's rate (report [46])
     const gap = opts.gap != null ? opts.gap : 280; // ms
     words.forEach((w, i) => {
@@ -163,6 +178,7 @@ window.Speech = (function () {
         if (v) u.voice = v;
         u.rate = opts.rate || 0.9;
         u.pitch = opts.pitch || 1.0;
+        u.volume = getVolume();
         if (i === 0) {
           u.onstart = () => {
             stopKeepAlive();
@@ -185,5 +201,53 @@ window.Speech = (function () {
     });
   }
 
-  return { speak, speakSlow, speakList, speakExamples, loadVoices, detectLang };
+  // ---------- pause / stop (the floating control + the Ajustes panel) ----------
+  let paused = false;
+
+  function isActive() {
+    if (typeof speechSynthesis === "undefined") return false;
+    return speechSynthesis.speaking || speechSynthesis.pending || paused;
+  }
+
+  function isPaused() { return paused; }
+
+  function pause() {
+    if (typeof speechSynthesis === "undefined") return;
+    if (speechSynthesis.speaking && !paused) {
+      speechSynthesis.pause();
+      paused = true;
+      stopKeepAlive(); // the keep-alive nudge would resume the engine
+    }
+  }
+
+  function resume() {
+    if (typeof speechSynthesis === "undefined" || !paused) return;
+    speechSynthesis.resume();
+    paused = false;
+    // restart the Chrome keep-alive: onstart does not fire again after resume
+    stopKeepAlive();
+    keepAlive = setInterval(() => {
+      if (speechSynthesis.speaking) {
+        speechSynthesis.pause();
+        speechSynthesis.resume();
+      } else {
+        stopKeepAlive();
+      }
+    }, 10000);
+  }
+
+  // cancel everything and clear any queued words (works from the paused state too)
+  function stopAll() {
+    if (typeof speechSynthesis === "undefined") return;
+    if (paused) {
+      try { speechSynthesis.resume(); } catch (e) { /* ignore */ }
+      paused = false;
+    }
+    speechSynthesis.cancel();
+    stopKeepAlive();
+    speakToken++;
+  }
+
+  return { speak, speakSlow, speakList, speakExamples, loadVoices, detectLang,
+           pause, resume, stopAll, isActive, isPaused };
 })();

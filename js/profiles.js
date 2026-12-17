@@ -7,6 +7,7 @@ window.Profiles = (function () {
   const DEFS = {
     dev: {
       name: "Developer",
+      nameEs: "Desarrollador",
       icon: "💻",
       desc: "Programming, meetings and tech work — the original focus.",
       descEs: "Programación, reuniones y mundo tech — el enfoque original.",
@@ -15,6 +16,7 @@ window.Profiles = (function () {
     },
     travel: {
       name: "Travel",
+      nameEs: "Viajes",
       icon: "✈️",
       desc: "English for trips: airports, hotels, restaurants and getting around.",
       descEs: "Inglés para viajes: aeropuertos, hoteles, restaurantes y moverte por ahí.",
@@ -24,6 +26,7 @@ window.Profiles = (function () {
     },
     general: {
       name: "General",
+      nameEs: "General",
       icon: "🌐",
       desc: "Everyday and workplace English, no tech background needed.",
       descEs: "Inglés cotidiano y laboral, sin necesidad de fondo técnico.",

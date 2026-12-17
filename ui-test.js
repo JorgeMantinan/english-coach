@@ -1134,8 +1134,10 @@ async function main() {
        "the nav is hidden while signed out");
     ok($("#streak-display").style.display === "none" &&
        $(".header-stats .stat.xp").style.display === "none" &&
-       $("#btn-notes-top").style.display === "none",
-       "no personal stats (streak, XP, notes) on the welcome screen");
+       $("#btn-notes-top").style.display === "none" &&
+       $("#btn-stats-top").style.display === "none" &&
+       $("#btn-profile-top").style.display === "none",
+       "no personal stats (streak, XP, notes, stats, profile) on the welcome screen");
     $("#login-email").value = "test@example.com";
     $("#login-password").value = "wrong";
     click($("#btn-login-email"));
@@ -1150,7 +1152,9 @@ async function main() {
        "the nav comes back after sign-in");
     ok($("#streak-display").style.display === "" &&
        $(".header-stats .stat.xp").style.display === "" &&
-       $("#btn-notes-top").style.display === "",
+       $("#btn-notes-top").style.display === "" &&
+       $("#btn-stats-top").style.display === "" &&
+       $("#btn-profile-top").style.display === "",
        "the personal stats come back after sign-in");
     ok(!!window.CloudSync.account() && window.CloudSync.account().id === "user-test-1",
        "the signed-in account is known to the sync layer");

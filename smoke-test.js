@@ -39,6 +39,7 @@ load("data/travel.js");
 load("profiles.js");
 load("data/pronunciation.js");
 load("exams.js");
+load("settings.js"); // master volume for Speech and Sfx
 load("speech.js");
 load("sfx.js");
 load("storage.js");

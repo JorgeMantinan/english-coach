@@ -39,11 +39,41 @@ html, body {
 .header-left { display: flex; align-items: center; gap: 8px; }
 .logo { font-size: 28px; }
 .logo-text { font-weight: 800; font-size: 20px; color: var(--green); letter-spacing: -0.5px; }
-.header-stats { display: flex; gap: 16px; align-items: center; }
+.header-stats { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .header-stats .stat { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .header-stats button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; color: var(--text); }
 #btn-lang { font-weight: 800; }
 #btn-lang:hover { opacity: .7; }
+/* profile switcher: the ring says "tap me to change" */
+#btn-profile-top {
+  width: 30px; height: 30px; padding: 0 !important;
+  border: 2px solid var(--blue) !important; border-radius: 50%;
+  background: none; font-size: 15px; cursor: pointer;
+}
+#btn-profile-top:hover { background: rgba(28, 176, 246, .15); }
+.profile-menu {
+  position: fixed; z-index: 6000;
+  background: var(--card-bg); border: 1px solid var(--gray-border, #ddd);
+  border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+  padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 190px;
+}
+.profile-menu button {
+  display: flex; gap: 8px; align-items: center; padding: 9px 10px;
+  border-radius: 8px; border: none; background: none; color: var(--text);
+  font-size: 14px; font-weight: 700; cursor: pointer; text-align: left;
+}
+.profile-menu button:hover { background: rgba(128, 128, 128, .15); }
+.profile-menu button.active { background: var(--blue); color: #fff; }
+.profile-menu .pm-desc { font-size: 11.5px; font-weight: 400; opacity: .75; }
+/* floating pause/stop while something is being spoken */
+.audio-control { position: fixed; right: 14px; bottom: 96px; z-index: 6000; display: flex; gap: 6px; }
+.audio-control.hidden { display: none; }
+.audio-control button {
+  width: 46px; height: 46px; border-radius: 50%; border: none;
+  font-size: 19px; cursor: pointer; background: var(--blue); color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+}
+.audio-control button:hover { filter: brightness(1.08); }
 .stat { font-weight: 800; font-size: 15px; }
 .stat.streak { color: var(--orange); }
 .stat.xp { color: var(--blue); }
