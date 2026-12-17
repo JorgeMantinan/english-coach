@@ -36,6 +36,7 @@ load("data/reductions.js");
 load("data/daily-words.js");
 load("data/verb-tenses.js");
 load("data/travel.js");
+load("data/performing-arts.js");
 load("profiles.js");
 load("data/pronunciation.js");
 load("exams.js");
@@ -116,7 +117,7 @@ assert(window.EXAMS.length >= 5, `exams defined: ${window.EXAMS.length}`);
 const daily = Games.buildDaily();
 assert(daily.length >= 10, `daily lesson has ${daily.length} questions`);
 
-for (const mod of ["phrasal","connectors","tech","listening","meetings","interview","flashcards","review","grammar","false-friends","idioms","collocations","business-email","travel","placement"]) {
+for (const mod of ["phrasal","connectors","tech","listening","meetings","interview","flashcards","review","grammar","false-friends","idioms","collocations","business-email","travel","performing","placement"]) {
   const qs = Games.buildModule(mod, 10);
   assert(qs.length > 0, `module ${mod} builds ${qs.length} questions`);
 }
@@ -249,7 +250,7 @@ const gapInsideWord = [];
 const fillWithoutAnswer = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel", "performing"]) {
   for (let i = 0; i < 25; i++) {
     Games.buildModule(m, 8).forEach(q => {
       const s = q.sentence || "";
@@ -269,7 +270,7 @@ const gaplessFill = [];
 const answerInSentence = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel", "performing"]) {
   for (let i = 0; i < 25; i++) {
     Games.buildModule(m, 8).forEach(q => {
       if (q.type !== "fill") return;
@@ -396,7 +397,7 @@ const checkSpoken = (q, tag) => {
 };
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel", "performing"]) {
   for (let i = 0; i < 25; i++) Games.buildModule(m, 8).forEach(q => checkSpoken(q, m));
 }
 for (let i = 0; i < 10; i++) Pron.buildPronunciation(8).forEach(q => checkSpoken(q, "sounds"));
@@ -449,7 +450,7 @@ assert(Games.subRevealsAnswer({ sub: "", options: [opt("a", true), opt("b")] }) 
 const all = [];
 for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false-friends",
                  "idioms", "collocations", "business-email", "reading", "hr-vocab",
-                 "numbers-dates", "tech-stack", "daily-life", "travel"]) {
+                 "numbers-dates", "tech-stack", "daily-life", "travel", "performing"]) {
   Games.buildModule(m, 12).forEach(q => all.push(q));
 }
 window.EXAMS.forEach(ex => Games.buildExam(ex.id).forEach(q => all.push(q)));
@@ -1119,17 +1120,17 @@ load("speechpractice.js");
     delete process.env.ORAL_EXAM_PASS_SHA256;
   }
 
-  // ---------- Profiles: one app for developer, travel and general learners ----------
+  // ---------- Profiles: one app for developer, travel, general and performer ----------
   {
     const P = window.Profiles;
-    assert(P && Object.keys(P.DEFS).length === 3,
-      "three profiles: " + (P ? Object.keys(P.DEFS).join(",") : "missing"));
-    ["dev", "travel", "general"].forEach(id => assert(!!P.DEFS[id], "profile exists: " + id));
+    assert(P && Object.keys(P.DEFS).length === 4,
+      "four profiles: " + (P ? Object.keys(P.DEFS).join(",") : "missing"));
+    ["dev", "travel", "general", "performing"].forEach(id => assert(!!P.DEFS[id], "profile exists: " + id));
     const known = new Set(["grammar", "tenses", "pronunciation", "false-friends",
       "reductions", "phrasal", "connectors", "tech", "tech-stack", "daily-life",
       "idioms", "collocations", "business-email", "reading", "numbers-dates",
       "hr-vocab", "listening", "speak", "conversation", "oral-exam", "meetings",
-      "interview", "flashcards", "review", "travel"]);
+      "interview", "flashcards", "review", "travel", "performing"]);
     const badHidden = [];
     Object.keys(P.DEFS).forEach(id => (P.DEFS[id].hidden || []).forEach(m => {
       if (!known.has(m)) badHidden.push(id + ":" + m);
@@ -1143,6 +1144,15 @@ load("speechpractice.js");
       "travel only asks travel-appropriate questions");
     assert(P.allowsTopic("career", "general") && !P.allowsTopic("meetings", "general"),
       "general keeps the workplace, drops the dev talk");
+    assert(P.DEFS.performing.hidden.indexOf("tech") !== -1 &&
+           P.DEFS.performing.hidden.indexOf("oral-exam") !== -1 &&
+           P.DEFS.performing.hidden.indexOf("performing") === -1,
+      "the performer profile hides the dev-only cards and keeps its own");
+    assert(P.allowsTopic("small talk", "performing") && !P.allowsTopic("technical", "performing"),
+      "the performer profile asks only general and travel topics");
+    assert(P.DEFS.travel.hidden.indexOf("performing") !== -1 &&
+           P.DEFS.general.hidden.indexOf("performing") !== -1,
+      "the other profiles hide the performing-arts card");
 
     const tv = window.TRAVEL;
     assert(tv.length >= 35, "travel vocabulary: " + tv.length);
@@ -1157,6 +1167,20 @@ load("speechpractice.js");
     assert(tvBad.length === 0,
       "every travel term sits inside its example (" + tvBad.map(t => t.id).join(", ") + ")");
 
+    // performing-arts vocabulary: same guarantees as the travel pool
+    const pa = window.PERFORMING;
+    assert(pa && pa.length >= 40, "performing vocabulary: " + (pa ? pa.length : "missing"));
+    const paIds = pa.map(t => t.id);
+    assert(new Set(paIds).size === paIds.length, "performing ids are unique");
+    const paTerms = pa.map(t => t.term);
+    assert(new Set(paTerms).size === paTerms.length, "performing terms are unique");
+    const paCats = new Set(["audition", "studio", "stage", "contracts", "dance"]);
+    const paBad = pa.filter(t => !t.id || !t.term || !t.es || !t.example || !paCats.has(t.category) ||
+      t.example.toLowerCase().indexOf(t.term.toLowerCase()) === -1 ||
+      /e\.g\./i.test(t.term + t.es + t.example));
+    assert(paBad.length === 0,
+      "every performing term sits inside its example (" + paBad.map(t => t.id).join(", ") + ")");
+
     // the daily lesson follows the active profile
     const orig = P.active();
     P.set("travel");
@@ -1169,11 +1193,19 @@ load("speechpractice.js");
     assert(dailyG.length >= 10, "general daily lesson: " + dailyG.length + " questions");
     assert(dailyG.some(q => /^gr\d/.test(q.itemId || "")), "general daily includes grammar");
     assert(!dailyG.some(q => /^tv\d/.test(q.itemId || "")), "general daily leaves tech vocabulary out");
+    P.set("performing");
+    const dailyP = Games.buildDaily();
+    assert(dailyP.length >= 10, "performer daily lesson: " + dailyP.length + " questions");
+    assert(dailyP.some(q => /^pa\d/.test(q.itemId || "")), "performer daily practises industry terms");
+    assert(dailyP.some(q => /^gr\d/.test(q.itemId || "")), "performer daily still includes grammar");
+    assert(!dailyP.some(q => /^tv\d/.test(q.itemId || "")), "performer daily leaves tech vocabulary out");
     P.set(orig);
     assert(P.active() === "dev", "the profile is restored for the rest of the suite: " + P.active());
 
     const tqs = Games.buildModule("travel", 10);
     assert(tqs.length === 10, "travel module builds 10 questions: " + tqs.length);
+    const pqs = Games.buildModule("performing", 10);
+    assert(pqs.length === 10, "performing module builds 10 questions: " + pqs.length);
     assert(tqs.filter(q => q.options).every(q => q.options.filter(o => o.correct).length === 1),
       "every travel choice has exactly one correct option");
 

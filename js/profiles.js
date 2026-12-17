@@ -1,4 +1,4 @@
-// Profiles: the same app for three audiences. The active profile decides
+// Profiles: the same app for four audiences. The active profile decides
 // which lesson cards show, which pools feed the daily lesson and which
 // conversation topics are asked. Stored per device and carried by CloudSync.
 window.Profiles = (function () {
@@ -21,7 +21,7 @@ window.Profiles = (function () {
       desc: "English for trips: airports, hotels, restaurants and getting around.",
       descEs: "Inglés para viajes: aeropuertos, hoteles, restaurantes y moverte por ahí.",
       hidden: ["tech", "tech-stack", "meetings", "interview", "business-email",
-        "collocations", "reading", "hr-vocab", "listening", "oral-exam"],
+        "collocations", "reading", "hr-vocab", "listening", "oral-exam", "performing"],
       convTopics: ["small talk", "travel"]
     },
     general: {
@@ -30,8 +30,18 @@ window.Profiles = (function () {
       icon: "🌐",
       desc: "Everyday and workplace English, no tech background needed.",
       descEs: "Inglés cotidiano y laboral, sin necesidad de fondo técnico.",
-      hidden: ["tech", "tech-stack", "meetings", "interview", "oral-exam"],
+      hidden: ["tech", "tech-stack", "meetings", "interview", "oral-exam", "performing"],
       convTopics: ["small talk", "career", "client"]
+    },
+    performing: {
+      name: "Performer",
+      nameEs: "Intérprete",
+      icon: "🎭",
+      desc: "English for singers and dancers: auditions, gigs, studio and stage.",
+      descEs: "Inglés para cantantes y bailarines: audiciones, conciertos, estudio y escenario.",
+      hidden: ["tech", "tech-stack", "meetings", "interview", "business-email",
+        "hr-vocab", "reading", "oral-exam"],
+      convTopics: ["small talk", "travel"]
     }
   };
 
@@ -66,6 +76,7 @@ window.Profiles = (function () {
     const p = id || active();
     if (p === "travel") return f !== "technical vocabulary" && f !== "meetings";
     if (p === "general") return f !== "technical vocabulary";
+    if (p === "performing") return f !== "technical vocabulary" && f !== "meetings";
     return true;
   }
 
@@ -76,6 +87,7 @@ window.Profiles = (function () {
     const p = id || active();
     if (p === "travel") return examId !== "tech-exam" && examId !== "business-exam";
     if (p === "general") return examId !== "tech-exam";
+    if (p === "performing") return examId !== "tech-exam" && examId !== "business-exam";
     return true;
   }
 

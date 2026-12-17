@@ -351,10 +351,10 @@ async function main() {
   ok(examHist.length === 1 && examHist[0].score === 87, "the attempt is saved on this device: " + JSON.stringify(examHist));
   ok(!!$("#btn-exam-retake") && !!$("#btn-exam-lessons"), "the summary offers a retake and a way back");
 
-  // ---- Profiles: one app for developer, travel and general learners ----
+  // ---- Profiles: one app for developer, travel, general and performer learners ----
   click($('.nav-btn[data-view="lessons"]'));
   await tick();
-  ok($$(".profile-chip").length === 3, "Lessons offers three profiles (" + $$(".profile-chip").map(b => b.dataset.profile).join(", ") + ")");
+  ok($$(".profile-chip").length === 4, "Lessons offers four profiles (" + $$(".profile-chip").map(b => b.dataset.profile).join(", ") + ")");
   ok(!!$('.module-card[data-mod="tech"]'), "the developer profile shows the tech card");
   ok(!!$('.module-card[data-mod="travel"]'), "…and every other card, travel included");
   click($$(".profile-chip").find(b => b.dataset.profile === "travel"));
@@ -384,6 +384,14 @@ async function main() {
   ok(!$('.module-card[data-mod="meetings"]') && !!$('.module-card[data-mod="business-email"]'),
      "general drops the dev meetings but keeps the workplace");
   ok(!!$('.module-card[data-mod="travel"]'), "general keeps the travel vocabulary too");
+  click($$(".profile-chip").find(b => b.dataset.profile === "performing"));
+  await tick();
+  ok(!!$('.module-card[data-mod="performing"]'), "the performer profile shows its own lesson card");
+  ok(!$('.module-card[data-mod="tech"]') && !$('.module-card[data-mod="oral-exam"]'),
+     "the performer profile drops the tech cards and the AI exam");
+  const perfMeta = $('.module-card[data-mod="performing"] .module-meta');
+  ok(!!perfMeta && /53 (items|elementos)/.test(perfMeta.textContent),
+     "the performing card counts its items: " + (perfMeta ? perfMeta.textContent : "none"));
   click($$(".profile-chip").find(b => b.dataset.profile === "dev"));
   await tick();
   ok(!!$('.module-card[data-mod="tech"]') && !!$('.module-card[data-mod="meetings"]'),

@@ -376,7 +376,7 @@
       "tech-stack": window.TECH_STACK, "daily-life": window.DAILY_LIFE,
       phrasal: window.PHRASAL_VERBS, connectors: window.CONNECTORS, tech: window.TECH_VOCAB,
       listening: window.LISTENING, reductions: window.REDUCTIONS, interview: window.INTERVIEW,
-      travel: window.TRAVEL
+      travel: window.TRAVEL, performing: window.PERFORMING
     };
     switch (id) {
       case "meetings": return { pct: grouped(window.MEETINGS) };
@@ -429,6 +429,7 @@
       { id: "tech-stack", icon: "⚙️", name: "Your Stack", count: window.TECH_STACK.length, color: "#1cb0f6" },
       { id: "daily-life", icon: "🏙️", name: "Daily Life US", count: window.DAILY_LIFE.length, color: "#ff9600" },
       { id: "travel", icon: "✈️", name: "Travel", count: window.TRAVEL.length, color: "#1cb0f6" },
+      { id: "performing", icon: "🎭", name: "Performing Arts", count: (window.PERFORMING || []).length, color: "#ff6fae" },
       { id: "idioms", icon: "💬", name: "Idioms", count: window.IDIOMS.length, color: "#ffc800" },
       { id: "collocations", icon: "🧱", name: "Collocations", count: window.COLLOCATIONS.length, color: "#ff9600" },
       { id: "business-email", icon: "📧", name: "Business Email", count: window.BUSINESS_EMAIL.length, color: "#1cb0f6" },
@@ -446,7 +447,7 @@
     ];
     const data = Storage.load();
     const stats = data.itemStats || {};
-    // one app, three audiences: the active profile hides the cards that
+    // one app, four audiences: the active profile hides the cards that
     // do not fit (the original developer view hides nothing)
     const prof = (window.Profiles && Profiles.active()) || "dev";
     const hidden = (window.Profiles && Profiles.hiddenSet(prof)) || new Set();

@@ -477,6 +477,7 @@ window.Games = (function () {
       case "connectors": return window.CONNECTORS;
       case "tech": return window.TECH_VOCAB;
       case "travel": return window.TRAVEL;
+      case "performing": return window.PERFORMING;
       default: return [];
     }
   }
@@ -514,6 +515,21 @@ window.Games = (function () {
       smartPick(window.DAILY_LIFE, 2).forEach((it, i) => qs.push(i === 0 ? qDailyMeaning(it) : qDailyReverse(it)));
       smartPick(window.FALSE_FRIENDS, 2).forEach((it, i) => qs.push(i === 0 ? qFalseFriendMeaning(it) : qFalseFriendUsage(it)));
       smartPick(window.IDIOMS, 1).forEach(it => qs.push(qIdiomMeaning(it)));
+      qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
+      return shuffle(qs);
+    }
+    if (prof === "performing") {
+      // industry vocabulary for singers and dancers + the universal core
+      smartPick(window.PERFORMING, 3).forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "performing") : roll === 1 ? qReverse(it, "performing") : roll === 2 ? qFill(it, "performing") : qTypeEN(it, "performing"));
+      });
+      smartPick(window.GRAMMAR, 2).forEach(it => qs.push(qGrammar(it)));
+      smartPick(window.DAILY_LIFE, 2).forEach((it, i) => qs.push(i === 0 ? qDailyMeaning(it) : qDailyReverse(it)));
+      smartPick(window.CONNECTORS, 2).forEach((it, i) => qs.push(i === 0 ? qMeaning(it, "connectors") : qFill(it, "connectors")));
+      smartPick(window.NUMBERS_DATES, 2).forEach((it, i) => qs.push(i === 0 ? qNumberDate(it) : qNumberDateReverse(it)));
+      smartPick(window.IDIOMS, 1).forEach(it => qs.push(qIdiomMeaning(it)));
+      qs.push(qMatch(smartPick(window.PERFORMING, 10), "performing"));
       qs.push(qMatch(smartPick(window.PHRASAL_VERBS, 10), "phrasal"));
       return shuffle(qs);
     }
@@ -570,6 +586,13 @@ window.Games = (function () {
         qs.push(roll === 0 ? qMeaning(it, "travel") : roll === 1 ? qReverse(it, "travel") : roll === 2 ? qFill(it, "travel") : qTypeEN(it, "travel"));
       });
       qs.push(qMatch(window.TRAVEL, "travel"));
+    } else if (moduleId === "performing") {
+      const items = smartPick(window.PERFORMING, count - 1);
+      items.forEach((it, i) => {
+        const roll = i % 4;
+        qs.push(roll === 0 ? qMeaning(it, "performing") : roll === 1 ? qReverse(it, "performing") : roll === 2 ? qFill(it, "performing") : qTypeEN(it, "performing"));
+      });
+      qs.push(qMatch(window.PERFORMING, "performing"));
     } else if (moduleId === "listening") {
       smartPick(window.LISTENING, count).forEach((p, i) => {
         qs.push(i % 3 === 0 ? qListenType(p) : qListening(p));
@@ -587,6 +610,8 @@ window.Games = (function () {
       const themed = prof === "travel"
         ? window.TRAVEL.map(i => ({ ...i, _src: "travel" }))
         : prof === "general" ? []
+        : prof === "performing"
+        ? window.PERFORMING.map(i => ({ ...i, _src: "performing" }))
         : window.TECH_VOCAB.map(i => ({ ...i, _src: "tech" }));
       const all = [
         ...window.PHRASAL_VERBS.map(i => ({ ...i, _src: "phrasal" })),
@@ -634,6 +659,7 @@ window.Games = (function () {
       ...window.TECH_VOCAB,
       ...window.CONNECTORS,
       ...window.TRAVEL,
+      ...window.PERFORMING,
       ...window.LISTENING.map(p => ({ id: p.id, verb: p.text, meaning: p.es, example: p.text }))
     ];
     const items = weakIds.map(id => all.find(x => x.id === id)).filter(Boolean);
