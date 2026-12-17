@@ -36,10 +36,10 @@ if (client) window.Backend = {
 
   // data (PostgREST-style; RLS decides what each caller sees)
   getProfile: () => client.from("profiles").select("*").maybeSingle(),
-  // insert WITHOUT an id: the column defaults to auth.uid(), the exact value
-  // the RLS policies compare against (session.user.id can differ from it on
-  // social sign-ins, which silently fails the with-check)
-  insertProfile: () => client.from("profiles").insert({}),
+  // id MUST be the JWT's sub: the RLS with-check compares it against
+  // auth.uid(), which is the token's sub — session.user.id can be a
+  // different identifier on social sign-ins and silently fails the check.
+  insertProfile: (id) => client.from("profiles").insert({ id }),
   upsertProfile: (id) => client.from("profiles").upsert({ id }, { onConflict: "id" }),
   getProgressRow: () => client.from("progress").select("*").maybeSingle(),
   saveProgress: (payload) =>

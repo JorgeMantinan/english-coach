@@ -100,13 +100,23 @@ window.CloudSync = (function () {
     } catch { return null; }
   }
 
+  // The RLS policies compare against auth.uid(), which is the JWT's `sub`.
+  // On social sign-ins session.user.id can be a different identifier, so the
+  // profile row is created with the token's own sub — it matches by
+  // construction and the with-check can never refuse it.
+  function subOf(session) {
+    try {
+      const jwt = session && (session.access_token || session.token);
+      if (!jwt || String(jwt).indexOf(".") === -1) return "";
+      const payload = String(jwt).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = JSON.parse(atob(payload));
+      return json.sub || "";
+    } catch (e) { return ""; }
+  }
+
   // The app writes the profile row once, at first sign-in; the role comes
   // back from the database (the developer's row is flipped to admin there).
-  // Order matters: READ first, then create WITHOUT an id — the column
-  // defaults to auth.uid(), the exact value the RLS with-check compares.
-  // Sending session.user.id explicitly silently fails that check when the
-  // session reports a different id (social sign-ins), which is how a signed-in
-  // user ended up with no profile row.
+  // Order matters: READ first, then create with the JWT's sub (== auth.uid()).
   async function ensureProfile(user) {
     const b = backend();
     if (!b || !user) return null;
@@ -118,10 +128,12 @@ window.CloudSync = (function () {
         profileError = "";
         return myProfile;
       }
-      let ins = await b.insertProfile();
+      const raw = await b.session();
+      const sub = subOf(raw && raw.data && raw.data.session) || user.id;
+      let ins = await b.insertProfile(sub);
       if (ins && ins.error && ins.error.code !== "WRITE_CONFLICT") {
-        // row absent and the default-id insert failed: try the explicit path
-        ins = await b.upsertProfile(user.id);
+        // the row may already exist under this id: try the merge path
+        ins = await b.upsertProfile(sub);
       }
       r = await b.getProfile();
       if (r && !r.error && r.data) {
