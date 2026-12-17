@@ -176,8 +176,8 @@ async function main() {
   const topicCards = $$("#exams-topics [data-exam]");
   ok(topicCards.length >= 6, "topic tests are still there: " + topicCards.length);
   const exTxt = $("#app-main").textContent;
-  ok(/not official exams/.test(exTxt) && /CEFR/.test(exTxt), "the section explains CEFR honestly");
-  ok(/CEFR/.test(exTxt) && /not official exams/.test(exTxt), "the section explains CEFR honestly");
+  ok(/(not official exams|no exámenes oficiales)/.test(exTxt) && /CEFR|MCER/.test(exTxt), "the section explains CEFR honestly");
+  ok(/CEFR|MCER/.test(exTxt) && /(not official exams|no exámenes oficiales)/.test(exTxt), "the section explains CEFR honestly");
   ok(!/TOEFL|Duolingo/.test(exTxt), "no third-party test brands are named");
   ok(!/Similar a este nivel/.test($("#exams-topics").textContent), "topic cards don't borrow the level wording");
   // clicking a level exam asks for confirmation and starts it
@@ -208,7 +208,7 @@ async function main() {
   click($("#potd-report"));
   await tick();
   const potdCtx = $(".report-ctx");
-  ok(!!potdCtx && /Phrase of the day:/.test(potdCtx.textContent),
+  ok(!!potdCtx && /(Phrase of the day:|Frase del día:)/.test(potdCtx.textContent),
      "the PoD report opens with the phrase attached");
   click($('.report-overlay [data-act="cancel"]'));
   await tick();
@@ -247,22 +247,22 @@ async function main() {
   await tick(40);
   const srTxt = $("#speak-result").textContent;
   ok(/\/100/.test(srTxt), "a score out of 100 is shown");
-  ok(/Target:/.test(srTxt) && /Heard:/.test(srTxt), "both Target and Heard are shown");
+  ok(/(Target:|Objetivo:)/.test(srTxt) && /(Heard:|Oído:)/.test(srTxt), "both Target and Heard are shown");
   ok($$("#speak-result [data-say-line]").length === 2, "Target and Heard each have a 🔊");
   ok($$("#speak-result .btn-tr").length === 2, "Target and Heard each have a 🌐");
-  ok(srTxt.indexOf("Not heard: " + firstToken) !== -1,
+  ok(new RegExp("(Not heard:|No oído:) " + firstToken).test(srTxt),
      "the word it failed to hear is named (" + firstToken + ")");
   ok(/Extra: zzz/.test(srTxt), "…and the word it invented");
-  ok(/words matched/.test(srTxt), "…plus how many words matched");
-  ok(/also heard/.test(srTxt), "the alternative transcript is shown too");
+  ok(/(words matched|palabras coinciden)/.test(srTxt), "…plus how many words matched");
+  ok(/(also heard|también oyó)/.test(srTxt), "the alternative transcript is shown too");
   ok(!!$("#btn-result-report"), "the result carries its own ⚠️ Report");
   // the report dialog carries the exact pair being graded
   click($("#btn-result-report"));
   await tick();
   const speakCtx = $(".report-ctx");
-  ok(!!speakCtx && /Speak — Target:/.test(speakCtx.textContent),
+  ok(!!speakCtx && /(Speak — Target:|Speak — Frase objetivo:)/.test(speakCtx.textContent),
      "the report opens with the Speak target");
-  ok(!!speakCtx && /Heard:/.test(speakCtx.textContent), "…and with what was heard");
+  ok(!!speakCtx && /(Heard:|Oído:)/.test(speakCtx.textContent), "…and with what was heard");
   click($('.report-overlay [data-act="cancel"]'));
   await tick();
   ok(!$(".report-overlay"), "the Speak report dialog closes");
@@ -289,14 +289,14 @@ async function main() {
   window.__heardText = "It is going well thanks I had a productive morning and I am about to finish a feature";
   click($("#btn-conv-record"));
   await tick(50);
-  ok(/Stop/.test($("#btn-conv-record").textContent),
+  ok(/(Stop|Parar)/.test($("#btn-conv-record").textContent),
      "recording starts and waits for a manual stop");
   click($("#btn-conv-record")); // the learner decides when the answer ends
   await tick(700);
   const convRes = $("#conv-result").textContent;
-  ok(/Key points:/.test(convRes), "the free score shows the key points");
-  ok(/\d+\/\d+ said/.test(convRes), "…and how many were said (" + ((convRes.match(/\d+\/\d+ said/) || [])[0] || "none") + ")");
-  ok(/Model answer:/.test(convRes), "the model answer is shown to compare against");
+  ok(/(Key points:|Puntos clave:)/.test(convRes), "the free score shows the key points");
+  ok(/\d+\/\d+ (said|dichos)/.test(convRes), "…and how many were said (" + ((convRes.match(/\d+\/\d+ (said|dichos)/) || [])[0] || "none") + ")");
+  ok(/(Model answer:|Respuesta modelo:)/.test(convRes), "the model answer is shown to compare against");
   ok(!!$("#conv-result [data-say-line]"), "the result lines can be played");
   ok(!!$("#btn-conv-result-report"), "the result has its own ⚠️ Report");
   click($("#btn-conv-next"));
@@ -315,19 +315,19 @@ async function main() {
   $("#exam-pass").value = "wrong-pass";
   click($("#btn-unlock"));
   await tick(40);
-  ok(/Wrong passphrase/.test(($("#unlock-msg") || {}).textContent || ""), "a wrong passphrase is refused: " + (($("#unlock-msg") || {}).textContent || "no message"));
+  ok(/(Wrong passphrase|Frase de paso incorrecta)/.test(($("#unlock-msg") || {}).textContent || ""), "a wrong passphrase is refused: " + (($("#unlock-msg") || {}).textContent || "no message"));
   $("#exam-pass").value = "my-pass";
   click($("#btn-unlock"));
   await tick(40);
   ok(!!$("#btn-exam-record"), "the right passphrase starts question 1");
-  ok(/Question 1 of 8/.test(document.body.textContent), "the question counter is shown");
+  ok(/(Question 1 of 8|Pregunta 1 de 8)/.test(document.body.textContent), "the question counter is shown");
   ok(!!$("#btn-exam-hear") && !!$("#btn-exam-hear-slow"), "the question plays normal and slow");
   let examGuard = 0;
   while ($("#btn-exam-record") && examGuard++ < 40) {
     window.__heardText = "We deploy the rollback of tests every day with care and patience";
     click($("#btn-exam-record"));
     await tick(50);
-    ok(/Stop/.test($("#btn-exam-record").textContent),
+    ok(/(Stop|Parar)/.test($("#btn-exam-record").textContent),
        "question " + examGuard + ": recording waits for a manual stop");
     click($("#btn-exam-record")); // manual stop — no auto-cutoff on pauses
     await tick(700);
@@ -337,15 +337,15 @@ async function main() {
     const panel = (($("#exam-answer") || {}).textContent || "");
     ok(/87\/100/.test(panel), "question " + examGuard + ": the AI grade is shown (" + ((panel.match(/\d+\/100/) || [])[0] || "none") + ")");
     ok(/Muy buena respuesta/.test(panel), "question " + examGuard + ": the feedback arrives in Spanish");
-    ok(/Model answer:/.test(panel), "question " + examGuard + ": a model answer follows the grade");
-    ok(/Grammar/.test(panel) && /Relevance/.test(panel), "question " + examGuard + ": the four criteria are broken down");
+    ok(/(Model answer:|Respuesta modelo:)/.test(panel), "question " + examGuard + ": a model answer follows the grade");
+    ok(/(Grammar|Gramática)/.test(panel) && /(Relevance|Relevancia)/.test(panel), "question " + examGuard + ": the four criteria are broken down");
     click($("#btn-exam-next"));
     await tick(50);
   }
   ok(examGuard === 8, "all 8 questions were graded: " + examGuard);
   const sumText = (($("#exam-body") || {}).textContent || "");
   ok(/87\/100/.test(sumText), "the summary shows the average score");
-  ok(/C1 · Ready for US interviews/.test(sumText), "the summary gives a CEFR verdict: " + (sumText.match(/\d+\/100[^]*?interviews/) || ["?"])[0].slice(0, 60));
+  ok(/C1 · (Ready for US interviews|Listo para entrevistas)/.test(sumText), "the summary gives a CEFR verdict: " + (sumText.match(/\d+\/100[^]*?(interviews|entrevistas)/) || ["?"])[0].slice(0, 60));
   ok(/1\. Introduction/.test(sumText), "the summary lists every question");
   const examHist = JSON.parse(window.localStorage.getItem("englishCoach.oralexam.v1") || "[]");
   ok(examHist.length === 1 && examHist[0].score === 87, "the attempt is saved on this device: " + JSON.stringify(examHist));
@@ -366,7 +366,7 @@ async function main() {
   const chipTravel = $$(".profile-chip").find(b => b.dataset.profile === "travel");
   ok(chipTravel.getAttribute("style").indexOf("2563eb") !== -1, "the active profile chip is highlighted");
   const travelMeta = $('.module-card[data-mod="travel"] .module-meta');
-  ok(!!travelMeta && /40 items/.test(travelMeta.textContent),
+  ok(!!travelMeta && /40 (items|elementos)/.test(travelMeta.textContent),
      "the travel card counts its items: " + (travelMeta ? travelMeta.textContent : "none"));
   // conversations follow the profile's topics
   click($('.module-card[data-mod="conversation"]'));
@@ -394,12 +394,12 @@ async function main() {
   await tick();
   ok(!!$('.module-card[data-mod="tenses"]'), "Lessons has the Verb tenses card");
   const tensesMeta = $('.module-card[data-mod="tenses"] .module-meta');
-  ok(!!tensesMeta && /tenses$/.test(tensesMeta.textContent.trim()),
+  ok(!!tensesMeta && /(tenses|tiempos)$/.test(tensesMeta.textContent.trim()),
      "…counted in tenses, not in items (" + (tensesMeta ? tensesMeta.textContent : "none") + ")");
   click($('.module-card[data-mod="tenses"]'));
   await tick();
   const vtText = $("#app-main").textContent;
-  ok(/Verb tenses/.test(vtText), "the tenses view renders");
+  ok(/(Verb tenses|Tiempos verbales)/.test(vtText), "the tenses view renders");
   const tenseCards = $$(".tense-card");
   ok(tenseCards.length >= 10, tenseCards.length + " tenses listed");
   ok($$(".tense-ex").length >= 40, $$(".tense-ex").length + " examples to study");
@@ -485,13 +485,13 @@ async function main() {
       ok(!!fb, `question ${guard}: feedback shown after check`);
       ok(!!fb.querySelector(".fb-badge svg"), `question ${guard}: styled svg icon (no emoji)`);
       if (!wasCorrect) {
-        ok(/Correct answer/.test(fb.textContent), `question ${guard}: wrong answer shows the correct one`);
-        ok(/Your answer/.test(fb.textContent), `question ${guard}: wrong answer shows what you picked`);
+        ok(/(Correct answer|Respuesta correcta)/.test(fb.textContent), `question ${guard}: wrong answer shows the correct one`);
+        ok(/(Your answer|Tu respuesta)/.test(fb.textContent), `question ${guard}: wrong answer shows what you picked`);
       } else {
-        ok(/Correct!/.test(fb.textContent), `question ${guard}: correct feedback`);
+        ok(/(Correct!|¡Correcto!)/.test(fb.textContent), `question ${guard}: correct feedback`);
       }
       ok(!!fb.querySelector(".fb-why") || !!fb.querySelector(".fb-why.fb-es"), `question ${guard}: shows an explanation`);
-      ok(!/Not quite$/.test(fb.textContent.trim()) || fb.textContent.length > 20, `question ${guard}: feedback is more than "Not quite"`);
+      ok(!/(Not quite|Casi)$/.test(fb.textContent.trim()) || fb.textContent.length > 20, `question ${guard}: feedback is more than "Not quite"`);
       // the speaker on the prompt must not play an option (would give it away)
       const audioQ = audioLeak();
       if (audioQ) ok(!audioQ.leaks, `question ${guard}: prompt audio does not reveal the answer ("${audioQ.say}")`);
@@ -529,7 +529,7 @@ async function main() {
         ok(!!$("#session-footer .feedback"), `question ${guard}: reviewing keeps the explanation`);
         ok($$("#session-body .mc-option.correct").length === 1, `question ${guard}: correct option highlighted on review`);
         ok($$("#session-body .mc-option").every(b => b.disabled), `question ${guard}: options locked while reviewing`);
-        ok(/Return to question/.test($("#btn-continue").textContent), `question ${guard}: return label`);
+        ok(/(Return to question|Volver a la pregunta)/.test($("#btn-continue").textContent), `question ${guard}: return label`);
         ok($$("#session-body .btn-opt-audio").every(b => !b.disabled), `question ${guard}: audio still usable while reviewing`);
         click($("#btn-continue"));
       }
@@ -733,7 +733,7 @@ async function main() {
       ok(!$("#btn-check").disabled, "check enabled after typing");
       click($("#btn-check"));
       const fb = $("#session-footer .feedback");
-      ok(!!fb && /Correct answer/.test(fb.textContent), "fill wrong answer shows the correct one");
+      ok(!!fb && /(Correct answer|Respuesta correcta)/.test(fb.textContent), "fill wrong answer shows the correct one");
       ok(!!$("#session-body .fill-input.wrong"), "input marked wrong");
       click($("#btn-continue"));
       ok(!$("#session-footer .feedback"), "fill feedback cleared on continue");
@@ -741,7 +741,7 @@ async function main() {
       const back = $("#session-body .fill-input");
       ok(!!back && back.value === "zzz-wrong", "review keeps what you typed");
       ok(back.disabled && back.classList.contains("wrong"), "review input is locked and marked");
-      ok(/Return to question/.test($("#btn-continue").textContent), "review return label");
+      ok(/(Return to question|Volver a la pregunta)/.test($("#btn-continue").textContent), "review return label");
       click($("#btn-continue"));
       break;
     }
@@ -778,7 +778,7 @@ async function main() {
   // ---- daily words: 5 typed a day, nothing shown beforehand, endless mode ----
   click($('.nav-btn[data-view="words"]'));
   const dwText = $("#app-main").textContent;
-  ok(/Daily words/.test(dwText), "words view renders its title");
+  ok(/(Daily words|Palabras del día)/.test(dwText), "words view renders its title");
   ok(!!$("#btn-dw-start"), "words view offers today's session");
   ok(!!$("#btn-dw-infinite"), "words view offers the endless practice");
   const dwState0 = window.localStorage.getItem("englishCoach.dw.v1");
@@ -967,7 +967,7 @@ async function main() {
   ok(infFresh.length >= 3, `…and ${infFresh.length}/5 words are brand-new`);
   ok(fl.children.length === 60, "first page shows 60 rows (" + fl.children.length + ")");
   ok(!$("#dw-failed-pager").hidden, "…and the pager is visible");
-  ok(/60 of \d+ shown/.test($("#dw-failed-shown").textContent),
+  ok(/(60 of \d+ shown|60 de \d+ mostrados)/.test($("#dw-failed-shown").textContent),
      "the counter says how many are on screen: " + $("#dw-failed-shown").textContent);
   ok(!$("#dw-failed-more").hidden, "a See more button is offered");
   ok($("#dw-failed-done").style.display === "none", "…and the all-done note stays hidden");
@@ -1005,7 +1005,7 @@ async function main() {
         click($("#session-body #btn-dw-skip"));
         ok(!!$("#session-body .fill-input.wrong"),
            "skip marks the word wrong without typing anything");
-        ok(/Correct answer/.test(($("#session-footer") || {}).textContent || ""),
+        ok(/(Correct answer|Respuesta correcta)/.test(($("#session-footer") || {}).textContent || ""),
            "…and reveals the meaning straight away");
         const skipState = w ? JSON.parse(window.localStorage.getItem("englishCoach.dw.v1")).words[w.id] : null;
         ok(!!skipState && skipState.s === 0 && skipState.f >= 1,
@@ -1047,7 +1047,7 @@ async function main() {
      "a normal user gets just the report button (no reports toolbox)");
   ok(!!$("#btn-lang"), "the header offers the EN/ES language toggle");
   const statsText = $("#app-main").textContent;
-  ok(/Study time/.test(statsText), "stats shows the study time counter");
+  ok(/(Study time|Tiempo de estudio)/.test(statsText), "stats shows the study time counter");
   ok(/⏱\s*\d+m/.test(statsText),
      "study time is formatted as minutes (" + (statsText.match(/⏱[^A-Za-z]{0,4}\d+m/) || ["?"])[0] + ")");
   ok(/progreso se guarda/.test(statsText),
@@ -1059,10 +1059,10 @@ async function main() {
   ok(hmCells.length === 140 && hmCells.every(c => /^\d{4}-\d{2}-\d{2}/.test(c.title)),
      "every calendar day carries its date on hover (" + hmCells.length + " cells)");
   const todayCell = hmCells.find(c => c.title.indexOf(dom.window.Storage.today()) === 0);
-  ok(!!todayCell && /— studied · \d+ min/.test(todayCell.title),
+  ok(!!todayCell && /— (studied|estudiado) · \d+ min/.test(todayCell.title),
      "hovering a day shows the minutes dedicated: " + (todayCell ? todayCell.title : "no cell"));
   const todayLine = $(".hm-today-time");
-  ok(!!todayLine && /Today: \d+ min/.test(todayLine.textContent),
+  ok(!!todayLine && /(Today|Hoy): \d+ min/.test(todayLine.textContent),
      "today's time is visible without hovering: " + (todayLine ? todayLine.textContent : "missing"));
 
   // ---- honest lesson bars: every card counts only what it really tracks ----
@@ -1085,7 +1085,7 @@ async function main() {
      "no card claims more progress than exists (max " + Math.max.apply(null, progWidths) + "%)");
   ok(!!progByMod.tenses && !progByMod.tenses.fill,
      "the reference lesson (tenses) shows no bar at all");
-  ok(!!progByMod.speak && /^\d+ of \d+ said$/.test(progByMod.speak.meta),
+  ok(!!progByMod.speak && /^(\d+ of \d+ said|\d+ de \d+ dichas)$/.test(progByMod.speak.meta),
      "Speak says how many sentences you've actually said (" + progByMod.speak.meta + ")");
   ok(!!progByMod.speak && progByMod.speak.fill &&
      parseInt(progByMod.speak.fill.style.width, 10) <= 10,
@@ -1095,7 +1095,7 @@ async function main() {
      parseInt(progByMod.flashcards.fill.style.width, 10) <= 30,
      "Flashcards counts its own decks, not the global counter (" +
      (progByMod.flashcards.fill ? progByMod.flashcards.fill.style.width : "no bar") + ")");
-  ok(!!progByMod.pronunciation && /^(\d+ mastered|20\+ sounds)$/.test(progByMod.pronunciation.meta),
+  ok(!!progByMod.pronunciation && /^(\d+ mastered|\d+ dominados|20\+ (sounds|sonidos))$/.test(progByMod.pronunciation.meta),
      "Pronunciation shows what you've mastered (" + progByMod.pronunciation.meta + ")");
   ok(!progByMod.pronunciation.fill, "…and no bar: its questions have no fixed denominator");
 

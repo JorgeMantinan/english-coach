@@ -144,7 +144,7 @@ window.Games = (function () {
         a.type = "button";
         a.className = "btn-opt-audio";
         a.title = "Escuchar / Listen";
-        a.setAttribute("aria-label", "Listen to this option");
+        a.setAttribute("aria-label", Lang.s("Listen to this option", "Escuchar esta opción"));
         a.innerHTML = SPEAKER_SVG;
         a.dataset.say = say; // what it actually says — reported as-is if it differs
         a.addEventListener("click", e => {
@@ -262,9 +262,10 @@ window.Games = (function () {
     const options = shuffle([{ text: correctText, correct: true }, ...distractors]);
     return {
       type: "mc",
-      prompt: `What does “${item.verb || item.term || item.connector}” mean?`,
+      prompt: Lang.s(`What does “${item.verb || item.term || item.connector}” mean?`,
+                     `¿Qué significa “${item.verb || item.term || item.connector}”?`),
       optionsLang: "es",
-      sub: sourceName === "connectors" ? `Function: ${item.function || ""}` : "",
+      sub: sourceName === "connectors" ? Lang.s(`Function: ${item.function || ""}`, `Función: ${item.function || ""}`) : "",
       options,
       answerText: correctText,
       explanation: item.example ? `“${item.example}”` : "",
@@ -292,7 +293,8 @@ window.Games = (function () {
       type: "mc",
       // strip the term itself out of the meaning: "MVP, producto mínimo viable"
       // would name the option "MVP"
-      prompt: `Which one means: “${stripHeadword(item.meaning || item.es, correct)}”?`,
+      prompt: Lang.s(`Which one means: “${stripHeadword(item.meaning || item.es, correct)}”?`,
+                     `¿Cuál significa: “${stripHeadword(item.meaning || item.es, correct)}”?`),
       optionsLang: "en",
       // no example here: the sentence contains the very phrase to be chosen
       options,
@@ -321,7 +323,7 @@ window.Games = (function () {
       const blanked = full.replace(re, "_____");
       return {
         type: "fill",
-        prompt: "Fill in the blank",
+        prompt: Lang.s("Fill in the blank", "Completa el espacio en blanco"),
         sentence: blanked,
         answer: last,
         accept: [last, phrase],
@@ -335,7 +337,7 @@ window.Games = (function () {
     const blanked = full.replace(re, "_____");
     return {
       type: "fill",
-      prompt: "Fill in the blank",
+      prompt: Lang.s("Fill in the blank", "Completa el espacio en blanco"),
       sentence: blanked,
       answer: phrase,
       accept: [phrase, ...words],
@@ -356,7 +358,9 @@ window.Games = (function () {
     const blanked = item.example ? item.example.replace(re, "_____") : "";
     // only show the example when the term was really removed from it —
     // otherwise the example would display the very answer to type
-    const examplePart = blanked.indexOf("_____") !== -1 ? `\n\nExample: “${blanked}”` : "";
+    const examplePart = blanked.indexOf("_____") !== -1
+      ? Lang.s(`\n\nExample: “${blanked}”`, `\n\nEjemplo: “${blanked}”`)
+      : "";
     // the Spanish hint itself can BE the answer (cognates: "variable", "SSO",
     // "postmortem") → ask for it in context, where the term is gapped out
     if (normalize(en).length >= 3 && normalize(es).indexOf(normalize(en)) !== -1) {
@@ -366,14 +370,16 @@ window.Games = (function () {
     }
     return {
       type: "fill",
-      prompt: "Type the English",
+      prompt: Lang.s("Type the English", "Escribe la palabra en inglés"),
       sentence: es + examplePart,
       answer: en,
       accept: [en],
       itemId: item.id,
       explanation: item.example || "",
       explanationEs: item.es || item.meaning || "",
-      hint: en.split(" ").length > 1 ? `${en.split(" ").length} words` : `${en.length} letters`
+      hint: en.split(" ").length > 1
+        ? Lang.s(`${en.split(" ").length} words`, `${en.split(" ").length} palabras`)
+        : Lang.s(`${en.length} letters`, `${en.length} letras`)
     };
   }
 
@@ -389,7 +395,7 @@ window.Games = (function () {
     }
     return {
       type: "listen-mc",
-      prompt: "What do you hear?",
+      prompt: Lang.s("What do you hear?", "¿Qué oyes?"),
       optionsLang: "en",
       text: phrase.text,
       options: shuffle([{ text: phrase.text, correct: true }, ...distractors]),
@@ -402,7 +408,7 @@ window.Games = (function () {
   function qListenType(phrase) {
     return {
       type: "listen-type",
-      prompt: "Type what you hear",
+      prompt: Lang.s("Type what you hear", "Escribe lo que oyes"),
       text: phrase.text,
       answer: phrase.text,
       itemId: phrase.id,
@@ -418,7 +424,7 @@ window.Games = (function () {
     const right = shuffle(five.map(i => ({ id: i.id, text: i.meaning || i.es })));
     return {
       type: "match",
-      prompt: "Match the pairs",
+      prompt: Lang.s("Match the pairs", "Empareja las parejas"),
       left: shuffle(left),
       right,
       itemId: "match-" + sourceName + "-" + Date.now()
@@ -455,7 +461,7 @@ window.Games = (function () {
     return {
       type: "mc",
       prompt: q.q,
-      sub: `Scenario: ${dialogue.title}`,
+      sub: Lang.s(`Scenario: ${dialogue.title}`, `Escenario: ${dialogue.title}`),
       optionsLang: "en",
       options: shuffle(q.options.map((t, i) => ({ text: t, correct: i === q.answer }))),
       answerText: q.options[q.answer],
@@ -674,7 +680,7 @@ window.Games = (function () {
     const options = shuffle(item.options.map(o => ({ text: o, correct: o === item.answer })));
     let prompt = item.prompt;
     let sub = item.topic ? item.topic.replace(/-/g, " ") : "";
-    if (promptNamesOption(prompt, item.options)) prompt = "Complete the sentence";
+    if (promptNamesOption(prompt, item.options)) prompt = Lang.s("Complete the sentence", "Completa la frase");
     if (subNamesOption(sub, item.options)) sub = "";
     return {
       type: "mc",
@@ -723,11 +729,13 @@ window.Games = (function () {
     const options = shuffle([{ text: esText(item), correct: true }, ...distractors]);
     return {
       type: "mc",
-      prompt: `What does “${item.en}” really mean?`,
-      sub: `Beware: in Spanish you might think “${item.commonMistake}”`,
+      prompt: Lang.s(`What does “${item.en}” really mean?`, `¿Qué significa realmente “${item.en}”?`),
+      sub: Lang.s(`Beware: in Spanish you might think “${item.commonMistake}”`,
+                  `Ojo: en español podrías pensar “${item.commonMistake}”`),
       optionsLang: "es",
       options,
-      answerText: item.en + " = " + esText(item) + " (NOT " + item.commonMistake + ")",
+      answerText: Lang.s(`${item.en} = ${esText(item)} (NOT ${item.commonMistake})`,
+                         `${item.en} = ${esText(item)} (NO ${item.commonMistake})`),
       explanation: item.explanation || "",
       itemId: item.id,
       speak: item.en
@@ -757,7 +765,7 @@ window.Games = (function () {
     if (!matched) return qFalseFriendMeaning(item);
     return {
       type: "fill",
-      prompt: "Type the correct word",
+      prompt: Lang.s("Type the correct word", "Escribe la palabra correcta"),
       sentence: example.replace(new RegExp("\\b" + esc(matched), "i"), "_____"),
       answer: matched,
       accept: [matched],
@@ -787,7 +795,8 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `What does the idiom “${item.idiom}” mean?`,
+      prompt: Lang.s(`What does the idiom “${item.idiom}” mean?`,
+                     `¿Qué significa la expresión “${item.idiom}”?`),
       optionsLang: "es",
       options: shuffle([{ text: item.es, correct: true }, ...distractors]),
       answerText: item.idiom + " = " + item.es,
@@ -812,7 +821,7 @@ window.Games = (function () {
     }
     return {
       type: "fill",
-      prompt: "Complete the idiom",
+      prompt: Lang.s("Complete the idiom", "Completa la expresión"),
       sentence: blanked,
       answer: item.idiom,
       accept: [item.idiom, ...words],
@@ -841,7 +850,8 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `Complete the collocation: “${item.second}”`,
+      prompt: Lang.s(`Complete the collocation: “${item.second}”`,
+                     `Completa la colocación: “${item.second}”`),
       optionsLang: "en",
       sub: item.es,
       sentence: item.example.replace(new RegExp("\\b" + item.first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "i"), "_____"),
@@ -871,7 +881,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `Which phrase fits: ${item.es}?`,
+      prompt: Lang.s(`Which phrase fits: ${item.es}?`, `¿Qué frase encaja con ${item.es}?`),
       optionsLang: "en",
       sub: item.category + " · " + item.when,
       options: shuffle([{ text: item.phrase, correct: true }, ...distractors]),
@@ -890,7 +900,7 @@ window.Games = (function () {
     if (!re.test(item.phrase)) return qEmailPhrase(item);
     return {
       type: "fill",
-      prompt: "Complete the phrase",
+      prompt: Lang.s("Complete the phrase", "Completa la frase"),
       sentence: item.phrase.replace(re, "_____") + "\n\n(" + item.es + ")",
       answer: keyWord,
       accept: [keyWord],
@@ -945,7 +955,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `What does “${item.term}” mean?`,
+      prompt: Lang.s(`What does “${item.term}” mean?`, `¿Qué significa “${item.term}”?`),
       sub: item.when,
       optionsLang: "es",
       sentence: item.example,
@@ -964,7 +974,7 @@ window.Games = (function () {
     if (!re.test(item.example)) return qHRMeaning(item);
     return {
       type: "fill",
-      prompt: "Complete the term",
+      prompt: Lang.s("Complete the term", "Completa el término"),
       sentence: item.example.replace(re, "_____"),
       answer: key,
       accept: [key],
@@ -987,8 +997,12 @@ window.Games = (function () {
     const distractors = pick(sameKind.length >= 3 ? sameKind : all.filter(x => x.id !== item.id), 3);
     return {
       type: "mc",
-      prompt: `How do you say “${item.written}” out loud?`,
-      sub: item.kind === "number" ? "Number" : item.kind === "time" ? "Time" : item.kind === "date" ? "Date" : "Other",
+      prompt: Lang.s(`How do you say “${item.written}” out loud?`,
+                     `¿Cómo se dice “${item.written}” en voz alta?`),
+      sub: item.kind === "number" ? Lang.s("Number", "Número")
+        : item.kind === "time" ? Lang.s("Time", "Hora")
+        : item.kind === "date" ? Lang.s("Date", "Fecha")
+        : Lang.s("Other", "Otro"),
       optionsLang: "en",
       options: shuffle([
         { text: item.spoken, correct: true },
@@ -1005,7 +1019,7 @@ window.Games = (function () {
     const distractors = pick(all.filter(x => x.id !== item.id && x.written !== item.written), 3);
     return {
       type: "mc",
-      prompt: `Which number is: “${item.spoken}”?`,
+      prompt: Lang.s(`Which number is: “${item.spoken}”?`, `¿Qué número es: “${item.spoken}”?`),
       optionsLang: "en",
       sub: item.es,
       options: shuffle([
@@ -1021,8 +1035,8 @@ window.Games = (function () {
   function qNumberDateListen(item) {
     return {
       type: "mc",
-      prompt: "Listen and pick what you hear",
-      sub: "Say it out loud first, then check",
+      prompt: Lang.s("Listen and pick what you hear", "Escucha y elige lo que oyes"),
+      sub: Lang.s("Say it out loud first, then check", "Primero dilo en voz alta y luego comprueba"),
       optionsLang: "en",
       options: shuffle([
         { text: item.written + " — " + item.spoken, correct: true },
@@ -1057,7 +1071,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `What does “${item.term}” mean?`,
+      prompt: Lang.s(`What does “${item.term}” mean?`, `¿Qué significa “${item.term}”?`),
       sub: item.cat + " · " + item.why,
       optionsLang: "es",
       sentence: item.example,
@@ -1080,7 +1094,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `Which term means: “${item.es}”?`,
+      prompt: Lang.s(`Which term means: “${item.es}”?`, `¿Qué término significa: “${item.es}”?`),
       sub: item.cat,
       optionsLang: "en",
       sentence: item.example,
@@ -1099,7 +1113,7 @@ window.Games = (function () {
     if (!re.test(item.example)) return qTechStackMeaning(item);
     return {
       type: "fill",
-      prompt: "Complete the term in context",
+      prompt: Lang.s("Complete the term in context", "Completa el término en contexto"),
       sentence: item.example.replace(re, "_____"),
       answer: key,
       accept: [key],
@@ -1131,7 +1145,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `How do you say this in English?`,
+      prompt: Lang.s(`How do you say this in English?`, `¿Cómo se dice esto en inglés?`),
       optionsLang: "en",
       sub: item.topic + " · " + item.when,
       sentence: item.es,
@@ -1154,7 +1168,7 @@ window.Games = (function () {
     }
     return {
       type: "mc",
-      prompt: `What does this mean?`,
+      prompt: Lang.s(`What does this mean?`, `¿Qué significa esto?`),
       optionsLang: "es",
       sub: item.topic + " · " + item.when,
       sentence: item.phrase,
@@ -1168,7 +1182,7 @@ window.Games = (function () {
   function qDailyListen(item) {
     return {
       type: "mc",
-      prompt: "Listen and pick what you hear",
+      prompt: Lang.s("Listen and pick what you hear", "Escucha y elige lo que oyes"),
       sub: item.topic + " · " + item.when,
       optionsLang: "en",
       options: shuffle([
@@ -1197,7 +1211,8 @@ window.Games = (function () {
     const distractors = pick(others, 3).map(r => ({ text: r.informal, correct: false }));
     return {
       type: "mc",
-      prompt: `In fast speech, how do Americans say “${item.formal}”?`,
+      prompt: Lang.s(`In fast speech, how do Americans say “${item.formal}”?`,
+                     `En habla rápida, ¿cómo dicen los estadounidenses “${item.formal}”?`),
       optionsLang: "en",
       options: shuffle([{ text: item.informal, correct: true }, ...distractors]),
       answerText: item.informal,
@@ -1213,7 +1228,8 @@ window.Games = (function () {
     const distractors = pick(others, 3).map(r => ({ text: r.formal, correct: false }));
     return {
       type: "mc",
-      prompt: `Which one is the written form of “${item.informal}”?`,
+      prompt: Lang.s(`Which one is the written form of “${item.informal}”?`,
+                     `¿Cuál es la forma escrita de “${item.informal}”?`),
       optionsLang: "en",
       options: shuffle([{ text: item.formal, correct: true }, ...distractors]),
       answerText: item.formal,
@@ -1231,7 +1247,7 @@ window.Games = (function () {
     if (!re.test(ex)) return qReductionPick(item); // nothing to gap
     return {
       type: "fill",
-      prompt: "Complete the informal version",
+      prompt: Lang.s("Complete the informal version", "Completa la versión informal"),
       sentence: ex.replace(re, (all, pre, post) => pre + "_____" + post),
       answer: item.informal,
       accept: [item.informal],
@@ -1308,14 +1324,15 @@ window.Games = (function () {
     const note = DW_NOTES[item.en] || "";
     return {
       type: "fill",
-      prompt: "Type the meaning in Spanish",
+      prompt: Lang.s("Type the meaning in Spanish", "Escribe el significado en español"),
       sentence: item.en, // keepSentence: blanking it would hide the word itself
       keepSentence: true,
       noTranslate: true, // a 🌐 on the word would print the very answer
       answer: item.es,
       accept: dwAccepts(item),
-      placeholder: "Escribe el significado en español…",
-      hint: `${item.posEs} · ${item.en.length} ${item.en.length === 1 ? "letra" : "letras"} · empieza por “${item.en.charAt(0)}”`,
+      placeholder: Lang.s("Type the meaning in Spanish…", "Escribe el significado en español…"),
+      hint: Lang.s(`${item.posEs} · ${item.en.length} ${item.en.length === 1 ? "letter" : "letters"} · starts with “${item.en.charAt(0)}”`,
+                   `${item.posEs} · ${item.en.length} ${item.en.length === 1 ? "letra" : "letras"} · empieza por “${item.en.charAt(0)}”`),
       explanation: "",
       explanationEs: item.posEs + (item.work ? " · palabra de trabajo" : "") + (note ? " — " + note : ""),
       itemId: item.id,
@@ -1470,10 +1487,10 @@ window.Games = (function () {
 
   function placementResult(score, total) {
     const pct = total ? (score / total) * 100 : 0;
-    if (pct < 40) return { level: "A2", label: "Elementary", advice: "Focus on basic grammar, articles, and everyday vocabulary. Your foundation needs work before B1." };
-    if (pct < 60) return { level: "B1", label: "Intermediate", advice: "You can handle everyday situations. Now strengthen grammar precision and expand idiomatic vocabulary." };
-    if (pct < 80) return { level: "B2", label: "Upper-Intermediate", advice: "Good level! Work on nuances, phrasal verbs in depth, and professional communication." };
-    return { level: "C1", label: "Advanced", advice: "Excellent! Focus on idioms, advanced grammar, and near-native fluency." };
+    if (pct < 40) return { level: "A2", label: Lang.s("Elementary", "Elemental"), advice: Lang.s("Focus on basic grammar, articles, and everyday vocabulary. Your foundation needs work before B1.", "Concéntrate en la gramática básica, los artículos y el vocabulario cotidiano. Necesitas reforzar las bases antes de B1.") };
+    if (pct < 60) return { level: "B1", label: Lang.s("Intermediate", "Intermedio"), advice: Lang.s("You can handle everyday situations. Now strengthen grammar precision and expand idiomatic vocabulary.", "Puedes manejar situaciones cotidianas. Ahora refuerza la precisión gramatical y amplía el vocabulario idiomático.") };
+    if (pct < 80) return { level: "B2", label: Lang.s("Upper-Intermediate", "Intermedio alto"), advice: Lang.s("Good level! Work on nuances, phrasal verbs in depth, and professional communication.", "¡Buen nivel! Trabaja los matices, los phrasal verbs a fondo y la comunicación profesional.") };
+    return { level: "C1", label: Lang.s("Advanced", "Avanzado"), advice: Lang.s("Excellent! Focus on idioms, advanced grammar, and near-native fluency.", "¡Excelente! Concéntrate en los modismos, la gramática avanzada y la fluidez casi nativa.") };
   }
 
   // ---------- rendering ----------
@@ -1488,7 +1505,7 @@ window.Games = (function () {
         <div class="q-prompt">📖 ${d.title}</div>
         <div class="q-sub">${d.context}</div>
         <div class="dialogue-box" id="dialogue-box"></div>
-        <button class="btn-check" id="btn-start-dialogue" style="margin-top:16px">Start dialogue</button>
+        <button class="btn-check" id="btn-start-dialogue" style="margin-top:16px">${Lang.s("Start dialogue", "Empezar el diálogo")}</button>
       `;
       bodyEl.appendChild(wrap);
       const box = wrap.querySelector("#dialogue-box");
@@ -1498,7 +1515,7 @@ window.Games = (function () {
         div.innerHTML = `
           <span class="dialogue-speaker">${line.speaker}</span>
           <span class="dialogue-text">${line.text}</span>
-          <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}" title="Listen">🔊</button>
+          <button class="btn-play-line" data-say="${line.text.replace(/"/g, "&quot;")}" title="${Lang.s("Listen", "Escuchar")}">🔊</button>
         `;
         box.appendChild(div);
         attachDialogueTranslate(div, line.text);
@@ -1518,13 +1535,13 @@ window.Games = (function () {
       wrap.innerHTML = `
         <div class="q-prompt">📄 ${question.passageTitle}</div>
         <div class="dialogue-box" style="white-space:pre-wrap;font-size:15px;line-height:1.6;max-height:340px;overflow-y:auto">${question.passage}</div>
-        <button class="btn-check" id="btn-start-reading" style="margin-top:16px">I've read it — ask me questions</button>
+        <button class="btn-check" id="btn-start-reading" style="margin-top:16px">${Lang.s("I've read it — ask me questions", "Ya lo leí, hazme preguntas")}</button>
       `;
       bodyEl.appendChild(wrap);
       const playBtn = document.createElement("button");
       playBtn.className = "btn-play-line";
       playBtn.style.cssText = "margin-top:10px";
-      playBtn.textContent = "🔊 Read it aloud";
+      playBtn.textContent = Lang.s("🔊 Read it aloud", "🔊 Léelo en voz alta");
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
       if (window.Translate && typeof window.Translate.button === "function") {
         const tr = window.Translate.button(question.passage, { from: "en", to: "es" });
@@ -1550,7 +1567,7 @@ window.Games = (function () {
       const playBtn = document.createElement("button");
       playBtn.className = "btn-play-line";
       playBtn.style.cssText = "margin-bottom:12px";
-      playBtn.textContent = "🔊 Read passage aloud";
+      playBtn.textContent = Lang.s("🔊 Read passage aloud", "🔊 Lee el texto en voz alta");
       playBtn.addEventListener("click", () => Speech.speak(question.passage.replace(/\n+/g, ". ")));
       if (window.Translate && typeof window.Translate.button === "function") {
         const tr = window.Translate.button(question.passage, { from: "en", to: "es" });
@@ -1618,12 +1635,12 @@ window.Games = (function () {
         const wrap = document.createElement("div");
         wrap.className = "text-center mb-2";
         if (question.listenWord) {
-          wrap.innerHTML = `<button class="btn-listen" id="btn-play" title="Listen again">🔊</button>
-            <button class="btn-slow" id="btn-slow">🐢 Slow</button>`;
+          wrap.innerHTML = `<button class="btn-listen" id="btn-play" title="${Lang.s("Listen again", "Escuchar de nuevo")}">🔊</button>
+            <button class="btn-slow" id="btn-slow">${Lang.s("🐢 Slow", "🐢 Lento")}</button>`;
           wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(playSay));
           wrap.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(playSay));
         } else {
-          wrap.innerHTML = `<button class="btn-listen" style="width:56px;height:56px;font-size:22px" title="Listen">🔊</button>`;
+          wrap.innerHTML = `<button class="btn-listen" style="width:56px;height:56px;font-size:22px" title="${Lang.s("Listen", "Escuchar")}">🔊</button>`;
           wrap.querySelector("button").addEventListener("click", () => Speech.speak(playSay));
         }
         wrap.querySelector(".btn-listen").dataset.say = playSay;
@@ -1657,8 +1674,8 @@ window.Games = (function () {
         line.className = "dw-line";
         const audio = document.createElement("div");
         audio.className = "dw-audio";
-        audio.innerHTML = `<button class="btn-listen" id="btn-play" title="Listen">🔊</button>
-          <button class="btn-slow" id="btn-slow">🐢 Slow</button>`;
+        audio.innerHTML = `<button class="btn-listen" id="btn-play" title="${Lang.s("Listen", "Escuchar")}">🔊</button>
+          <button class="btn-slow" id="btn-slow">${Lang.s("🐢 Slow", "🐢 Lento")}</button>`;
         audio.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.sentence));
         audio.querySelector("#btn-slow").addEventListener("click", () => Speech.speakSlow(question.sentence));
         audio.querySelector(".btn-listen").dataset.say = question.sentence;
@@ -1670,7 +1687,7 @@ window.Games = (function () {
       }
       const input = document.createElement("input");
       input.className = "fill-input";
-      input.placeholder = question.placeholder || "Type the missing word...";
+      input.placeholder = question.placeholder || Lang.s("Type the missing word...", "Escribe la palabra que falta…");
       input.autocomplete = "off";
       input.autocapitalize = "off";
       input.spellcheck = false;
@@ -1679,7 +1696,7 @@ window.Games = (function () {
         const h = document.createElement("div");
         h.className = "q-sub";
         h.style.marginTop = "10px";
-        h.textContent = "Hint: " + question.hint;
+        h.textContent = Lang.s("Hint: " + question.hint, "Pista: " + question.hint);
         bodyEl.appendChild(h);
       }
       // Daily words: "I don't know it" — skips without typing junk just to
@@ -1689,8 +1706,9 @@ window.Games = (function () {
         skip.type = "button";
         skip.id = "btn-dw-skip";
         skip.className = "dw-skip";
-        skip.textContent = "⏭ Saltar palabra";
-        skip.title = "No la sé: se anota como fallada y te enseña el significado";
+        skip.textContent = Lang.s("⏭ Skip word", "⏭ Saltar palabra");
+        skip.title = Lang.s("I don't know it: it counts as wrong and shows you the meaning",
+                            "No la sé: se anota como fallada y te enseña el significado");
         bodyEl.appendChild(skip);
       }
       setTimeout(() => input.focus(), 100);
@@ -1717,7 +1735,7 @@ window.Games = (function () {
       wrap.className = "listen-btn-wrap";
       wrap.innerHTML = `
         <button class="btn-listen" id="btn-play">🔊</button>
-        <button class="btn-slow" id="btn-slow">🐢 Slow</button>
+        <button class="btn-slow" id="btn-slow">${Lang.s("🐢 Slow", "🐢 Lento")}</button>
       `;
       bodyEl.appendChild(wrap);
       wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.text));
@@ -1738,7 +1756,7 @@ window.Games = (function () {
       wrap.className = "listen-btn-wrap";
       wrap.innerHTML = `
         <button class="btn-listen" id="btn-play">🔊</button>
-        <button class="btn-slow" id="btn-slow">🐢 Slow</button>
+        <button class="btn-slow" id="btn-slow">${Lang.s("🐢 Slow", "🐢 Lento")}</button>
       `;
       bodyEl.appendChild(wrap);
       wrap.querySelector("#btn-play").addEventListener("click", () => Speech.speak(question.text));
@@ -1746,7 +1764,7 @@ window.Games = (function () {
       setTimeout(() => Speech.speak(question.text), 300);
       const input = document.createElement("input");
       input.className = "fill-input";
-      input.placeholder = "Type what you hear...";
+      input.placeholder = Lang.s("Type what you hear...", "Escribe lo que oyes…");
       input.autocomplete = "off";
       input.spellcheck = false;
       bodyEl.appendChild(input);
@@ -1812,7 +1830,7 @@ window.Games = (function () {
             matched++;
             selLeft = selRight = null;
             if (matched === total) {
-              onAnswerReady({ correct: true, answerText: "All pairs matched!" });
+              onAnswerReady({ correct: true, answerText: Lang.s("All pairs matched!", "¡Has emparejado todas las parejas!") });
             }
           } else {
             const l = selLeft, r = selRight;
@@ -1838,7 +1856,7 @@ window.Games = (function () {
           <div class="flashcard-face">
             <div class="flashcard-term">${question.term}</div>
             <button class="btn-listen" style="width:48px;height:48px;font-size:18px;margin-top:8px" id="flash-say">🔊</button>
-            <div class="flashcard-hint">Tap the card to flip</div>
+            <div class="flashcard-hint">${Lang.s("Tap the card to flip", "Toca la tarjeta para girarla")}</div>
           </div>
           <div class="flashcard-face flashcard-back">
             <div class="flashcard-meaning">${question.meaning}</div>
@@ -1857,8 +1875,8 @@ window.Games = (function () {
       const actions = document.createElement("div");
       actions.className = "flash-actions";
       actions.innerHTML = `
-        <button class="btn-dunno" id="flash-no">❌ Still learning</button>
-        <button class="btn-know" id="flash-yes">✅ Got it</button>
+        <button class="btn-dunno" id="flash-no">${Lang.s("❌ Still learning", "❌ Lo estoy aprendiendo")}</button>
+        <button class="btn-know" id="flash-yes">${Lang.s("✅ Got it", "✅ ¡Ya lo sé!")}</button>
       `;
       bodyEl.appendChild(actions);
       actions.querySelector("#flash-yes").addEventListener("click", () => {
@@ -1881,7 +1899,7 @@ window.Games = (function () {
       bodyEl.appendChild(es);
       const btn = document.createElement("button");
       btn.className = "btn-check";
-      btn.textContent = "Show model answer";
+      btn.textContent = Lang.s("Show model answer", "Ver respuesta modelo");
       btn.style.marginTop = "16px";
       bodyEl.appendChild(btn);
       btn.addEventListener("click", () => {
@@ -1890,9 +1908,9 @@ window.Games = (function () {
         ans.className = "card";
         ans.style.marginTop = "12px";
         ans.innerHTML = `
-          <div style="font-weight:800;margin-bottom:8px;color:var(--green-dark)">Model answer</div>
+          <div style="font-weight:800;margin-bottom:8px;color:var(--green-dark)">${Lang.s("Model answer", "Respuesta modelo")}</div>
           <p style="line-height:1.6;margin-bottom:12px">${question.answer}</p>
-          <div style="font-weight:800;margin-bottom:4px;color:var(--blue-dark)">💡 Tip</div>
+          <div style="font-weight:800;margin-bottom:4px;color:var(--blue-dark)">${Lang.s("💡 Tip", "💡 Consejo")}</div>
           <p style="font-size:14px;color:var(--gray-text)">${question.tips}</p>
         `;
         bodyEl.appendChild(ans);

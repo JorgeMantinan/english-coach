@@ -8,16 +8,16 @@ window.Reports = (function () {
   const FILENAME = "informes-english-coach.md";
 
   const CATEGORIES = [
-    { id: "traduccion", label: "🌐 Traducción" },
-    { id: "audio", label: "🔊 Audio ≠ texto" },
-    { id: "contenido", label: "❌ Respuesta / contenido" },
-    { id: "ui", label: "🎨 Interfaz" },
-    { id: "otro", label: "⚠️ Otro" }
+    { id: "traduccion", label: "🌐 Translation", labelEs: "🌐 Traducción" },
+    { id: "audio", label: "🔊 Audio ≠ text", labelEs: "🔊 Audio ≠ texto" },
+    { id: "contenido", label: "❌ Answer / content", labelEs: "❌ Respuesta / contenido" },
+    { id: "ui", label: "🎨 Interface", labelEs: "🎨 Interfaz" },
+    { id: "otro", label: "⚠️ Other", labelEs: "⚠️ Otro" }
   ];
 
   function labelFor(id) {
     const c = CATEGORIES.find(x => x.id === id);
-    return c ? c.label : "⚠️ Otro";
+    return c ? Lang.s(c.label, c.labelEs) : Lang.s("⚠️ Other", "⚠️ Otro");
   }
 
   function load() {
@@ -134,38 +134,44 @@ window.Reports = (function () {
   // ---------- Markdown export ----------
   function toMarkdown(list) {
     const lines = [
-      "# Informes — English Coach",
+      Lang.s("# Reports — English Coach", "# Informes — English Coach"),
       "",
-      `Exportados: ${new Date().toLocaleString()} · total **${list.length}**`,
+      Lang.s(`Exported: ${new Date().toLocaleString()} · total **${list.length}**`,
+             `Exportados: ${new Date().toLocaleString()} · total **${list.length}**`),
       "",
-      "> Cada bloque lleva el enunciado, las opciones, **lo escrito y lo que suena** para comparar audio y texto, más la traducción mostrada.",
+      Lang.s("> Each block carries the statement, the options, **what is written and what is heard** so audio and text can be compared, plus the translation shown.",
+             "> Cada bloque lleva el enunciado, las opciones, **lo escrito y lo que suena** para comparar audio y texto, más la traducción mostrada."),
       ""
     ];
     list.slice().reverse().forEach((r, i) => {
       const n = list.length - i;
       lines.push(`## [${n}] ${String(r.ts || "").replace("T", " ").slice(0, 16)} — ${labelFor(r.category)}`);
-      if (r.note) lines.push("", `**Nota:** ${r.note}`);
+      if (r.note) lines.push("", Lang.s(`**Note:** ${r.note}`, `**Nota:** ${r.note}`));
       const c = r.ctx || {};
       lines.push("");
-      lines.push(`- **Pantalla:** ${c.view || "?"}${c.progress ? " · progreso " + c.progress : ""}`);
+      lines.push(Lang.s(`- **Screen:** ${c.view || "?"}${c.progress ? " · progress " + c.progress : ""}`,
+                        `- **Pantalla:** ${c.view || "?"}${c.progress ? " · progreso " + c.progress : ""}`));
       lines.push(`- **URL:** ${c.url || ""}`);
-      lines.push(`- **Tema:** ${c.theme || "?"} · **Navegador:** ${c.ua || ""}`);
-      if (c.session) lines.push(`- **Sesión:** pregunta ${c.session.idx} de ${c.session.total} · tipo \`${c.session.type}\``);
-      if (c.prompt) lines.push("", `**Enunciado:** ${c.prompt}`);
-      if (c.sentence) lines.push(`**Frase:** ${c.sentence}`);
-      if (c.sub) lines.push(`**Subtítulo:** ${c.sub}`);
+      lines.push(Lang.s(`- **Theme:** ${c.theme || "?"} · **Browser:** ${c.ua || ""}`,
+                        `- **Tema:** ${c.theme || "?"} · **Navegador:** ${c.ua || ""}`));
+      if (c.session) lines.push(Lang.s(`- **Session:** question ${c.session.idx} of ${c.session.total} · type \`${c.session.type}\``,
+                                       `- **Sesión:** pregunta ${c.session.idx} de ${c.session.total} · tipo \`${c.session.type}\``));
+      if (c.prompt) lines.push("", Lang.s(`**Statement:** ${c.prompt}`, `**Enunciado:** ${c.prompt}`));
+      if (c.sentence) lines.push(Lang.s(`**Sentence:** ${c.sentence}`, `**Frase:** ${c.sentence}`));
+      if (c.sub) lines.push(Lang.s(`**Subtitle:** ${c.sub}`, `**Subtítulo:** ${c.sub}`));
       if (c.options && c.options.length) {
-        lines.push("", "**Opciones** (escrito → lo que suena):");
+        lines.push("", Lang.s("**Options** (written → what is heard):", "**Opciones** (escrito → lo que suena):"));
         c.options.forEach(o => {
           const diff = o.say && o.say !== o.text;
-          lines.push(`- “${o.text}”${diff ? `  🔊 dice: “${o.say}”` : ""}`);
+          lines.push(`- “${o.text}”${diff ? `  🔊 ${Lang.s("says", "dice")}: “${o.say}”` : ""}`);
         });
       }
-      if (c.feedback) lines.push("", `**Resultado:** ${c.feedback}`);
+      if (c.feedback) lines.push("", Lang.s(`**Result:** ${c.feedback}`, `**Resultado:** ${c.feedback}`));
       if (c.spoken && c.spoken.length) {
-        lines.push("", `**Audios disponibles:** ${c.spoken.map(s => `“${s}”`).join(" · ")}`);
+        lines.push("", Lang.s(`**Available audio:** ${c.spoken.map(s => `“${s}”`).join(" · ")}`,
+                              `**Audios disponibles:** ${c.spoken.map(s => `“${s}”`).join(" · ")}`));
       }
-      if (c.viewText && !c.prompt) lines.push("", `**Vista:** ${c.viewText}`);
+      if (c.viewText && !c.prompt) lines.push("", Lang.s(`**View:** ${c.viewText}`, `**Vista:** ${c.viewText}`));
       lines.push("");
     });
     return lines.join("\n");
@@ -216,23 +222,23 @@ window.Reports = (function () {
     const overlay = document.createElement("div");
     overlay.className = "report-overlay";
     overlay.innerHTML = `
-      <div class="report-modal" role="dialog" aria-modal="true" aria-label="Report a problem">
+      <div class="report-modal" role="dialog" aria-modal="true" aria-label="${Lang.s("Report a problem", "Reportar un problema")}">
         <div class="report-head">
-          <span class="report-title">⚠️ Report a problem</span>
-          <button class="btn-close" data-act="cancel" title="Close">✕</button>
+          <span class="report-title">⚠️ ${Lang.s("Report a problem", "Reportar un problema")}</span>
+          <button class="btn-close" data-act="cancel" title="${Lang.s("Close", "Cerrar")}">✕</button>
         </div>
         <div class="report-chips">
-          ${CATEGORIES.map(c => `<button class="report-chip ${c.id === category ? "active" : ""}" data-cat="${c.id}">${c.label}</button>`).join("")}
+          ${CATEGORIES.map(c => `<button class="report-chip ${c.id === category ? "active" : ""}" data-cat="${c.id}">${Lang.s(c.label, c.labelEs)}</button>`).join("")}
         </div>
         <div class="report-ctx-wrap">
-          <div class="report-ctx-label">Lo que vas a reportar</div>
+          <div class="report-ctx-label">${Lang.s("What you're reporting", "Lo que vas a reportar")}</div>
           <pre class="report-ctx"></pre>
         </div>
-        <textarea class="report-note" rows="3" placeholder="¿Qué ocurre? (opcional si ya has elegido una categoría)"></textarea>
+        <textarea class="report-note" rows="3" placeholder="${Lang.s("What's happening? (optional if you already picked a category)", "¿Qué ocurre? (opcional si ya has elegido una categoría)")}"></textarea>
         <div class="report-actions">
-          <button class="report-btn ghost" data-act="cancel">Cancelar</button>
-          <button class="report-btn" data-act="save">Guardar</button>
-          <button class="report-btn primary" data-act="save-dl">Guardar y descargar .md</button>
+          <button class="report-btn ghost" data-act="cancel">${Lang.s("Cancel", "Cancelar")}</button>
+          <button class="report-btn" data-act="save">${Lang.s("Save", "Guardar")}</button>
+          <button class="report-btn primary" data-act="save-dl">${Lang.s("Save and download .md", "Guardar y descargar .md")}</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
@@ -243,17 +249,17 @@ window.Reports = (function () {
     const noteEl = overlay.querySelector(".report-note");
     const preview = ctx;
     ctxEl.textContent = [
-      preview.prompt ? "Enunciado: " + preview.prompt : "",
-      preview.sentence ? "Frase: " + preview.sentence : "",
-      preview.sub ? "Subtítulo: " + preview.sub : "",
+      preview.prompt ? Lang.s("Statement: ", "Enunciado: ") + preview.prompt : "",
+      preview.sentence ? Lang.s("Sentence: ", "Frase: ") + preview.sentence : "",
+      preview.sub ? Lang.s("Subtitle: ", "Subtítulo: ") + preview.sub : "",
       ...(preview.options || []).map(o => {
         const diff = o.say && o.say !== o.text;
-        return `Opción: “${o.text}”${diff ? `  🔊 dice: “${o.say}”` : ""}`;
+        return Lang.s(`Option: “${o.text}”`, `Opción: “${o.text}”`) + (diff ? `  🔊 ${Lang.s("says", "dice")}: “${o.say}”` : "");
       }),
-      preview.feedback ? "Resultado: " + preview.feedback : "",
+      preview.feedback ? Lang.s("Result: ", "Resultado: ") + preview.feedback : "",
       "URL: " + (preview.url || ""),
-      "Pantalla: " + (preview.view || "") + (preview.session ? ` (pregunta ${preview.session.idx}/${preview.session.total})` : "")
-    ].filter(Boolean).join("\n") || "(sin contexto de pregunta)";
+      Lang.s("Screen: ", "Pantalla: ") + (preview.view || "") + (preview.session ? ` (${Lang.s("question", "pregunta")} ${preview.session.idx}/${preview.session.total})` : "")
+    ].filter(Boolean).join("\n") || Lang.s("(no question context)", "(sin contexto de pregunta)");
 
     overlay.querySelectorAll(".report-chip").forEach(b => {
       b.addEventListener("click", () => {
@@ -283,8 +289,8 @@ window.Reports = (function () {
         if (act === "save-dl") downloadAll();
         close();
         toast(act === "save-dl"
-          ? `✓ Informe guardado · ${total} en total · archivo descargado`
-          : `✓ Informe guardado (${total})`);
+          ? Lang.s(`✓ Report saved · ${total} in total · file downloaded`, `✓ Informe guardado · ${total} en total · archivo descargado`)
+          : Lang.s(`✓ Report saved (${total})`, `✓ Informe guardado (${total})`));
         if (opts.onSaved) opts.onSaved(entry, total);
       }
     });

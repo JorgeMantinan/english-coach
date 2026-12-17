@@ -271,7 +271,7 @@ for (const m of ["phrasal", "connectors", "tech", "listening", "grammar", "false
     Games.buildModule(m, 8).forEach(q => {
       if (q.type !== "fill") return;
       const s = q.sentence || "";
-      if (!/_{3,}/.test(s) && q.prompt !== "Type the English") gaplessFill.push(m + ":" + q.itemId);
+      if (!/_{3,}/.test(s) && q.prompt !== Lang.s("Type the English", "Escribe la palabra en inglés")) gaplessFill.push(m + ":" + q.itemId);
       const a = Games.normalize(q.answer);
       const fixed = Games.hideAnswerFromGap(q.sentence, q.answer);
       const wordRe = a ? new RegExp("(^|[^a-z])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)") : null;

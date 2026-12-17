@@ -97,7 +97,7 @@ window.Notes = (function () {
     if (!box) return;
     const list = load().slice().reverse(); // newest first
     if (!list.length) {
-      box.innerHTML = `<p class="notes-empty">Aún no hay notas — escribe una arriba.</p>`;
+      box.innerHTML = `<p class="notes-empty">${Lang.s("No notes yet — write one above.", "Aún no hay notas — escribe una arriba.")}</p>`;
       return;
     }
     box.innerHTML = list.map(n => `
@@ -105,8 +105,8 @@ window.Notes = (function () {
         <div class="note-text"></div>
         <div class="note-meta"></div>
         <div class="note-acts">
-          <button class="note-btn" data-act="edit" data-id="${n.id}">✏️ Editar</button>
-          <button class="note-btn danger" data-act="del" data-id="${n.id}">🗑 Borrar</button>
+          <button class="note-btn" data-act="edit" data-id="${n.id}">✏️ ${Lang.s("Edit", "Editar")}</button>
+          <button class="note-btn danger" data-act="del" data-id="${n.id}">🗑 ${Lang.s("Delete", "Borrar")}</button>
         </div>
       </div>`).join("");
     // textContent, never innerHTML: notes are the learner's own words
@@ -123,18 +123,18 @@ window.Notes = (function () {
     const overlay = document.createElement("div");
     overlay.className = "report-overlay";
     overlay.innerHTML = `
-      <div class="report-modal notes-modal" role="dialog" aria-modal="true" aria-label="Notas">
+      <div class="report-modal notes-modal" role="dialog" aria-modal="true" aria-label="${Lang.s("Notes", "Notas")}">
         <div class="report-head">
-          <span class="report-title">📝 Notas</span>
-          <button class="btn-close" data-act="close" title="Close">✕</button>
+          <span class="report-title">📝 ${Lang.s("Notes", "Notas")}</span>
+          <button class="btn-close" data-act="close" title="${Lang.s("Close", "Cerrar")}">✕</button>
         </div>
         <p style="font-size:13px;color:var(--gray-text);margin-bottom:8px">
-          Anota palabras o frases para repasar por tu cuenta.
+          ${Lang.s("Jot down words or phrases to review on your own.", "Anota palabras o frases para repasar por tu cuenta.")}
         </p>
         <textarea class="report-note" id="note-new" rows="2"
           placeholder="though - Nota: se dice douh"></textarea>
         <div class="report-actions">
-          <button class="report-btn primary" data-act="add">Guardar nota</button>
+          <button class="report-btn primary" data-act="add">${Lang.s("Save note", "Guardar nota")}</button>
         </div>
         <div class="notes-list"></div>
       </div>`;
@@ -164,7 +164,7 @@ window.Notes = (function () {
         add(text);
         ta.value = "";
         ta.classList.remove("error");
-        afterChange("✓ Nota guardada");
+        afterChange(Lang.s("✓ Note saved", "✓ Nota guardada"));
         ta.focus();
         return;
       }
@@ -176,8 +176,8 @@ window.Notes = (function () {
         item.innerHTML = `
           <textarea class="report-note" rows="2"></textarea>
           <div class="note-acts">
-            <button class="note-btn" data-act="save" data-id="${id}">Guardar</button>
-            <button class="note-btn danger" data-act="cancel" data-id="${id}">Cancelar</button>
+            <button class="note-btn" data-act="save" data-id="${id}">${Lang.s("Save", "Guardar")}</button>
+            <button class="note-btn danger" data-act="cancel" data-id="${id}">${Lang.s("Cancel", "Cancelar")}</button>
           </div>`;
         const ta = item.querySelector("textarea");
         ta.value = note.text;
@@ -189,7 +189,7 @@ window.Notes = (function () {
         const text = ta ? ta.value.trim() : "";
         if (!text) { if (ta) ta.classList.add("error"); return; }
         update(id, text);
-        afterChange("✓ Nota actualizada");
+        afterChange(Lang.s("✓ Note updated", "✓ Nota actualizada"));
         return;
       }
       if (act === "cancel") { renderList(overlay); return; }
@@ -197,14 +197,14 @@ window.Notes = (function () {
         // asked through the app's own dialog (the native confirm() cannot be
         // styled) — everything else in this handler stays synchronous
         Dialog.confirm({
-          title: "¿Borrar esta nota?",
-          message: "¿Borrar esta nota? No se puede deshacer.",
-          okLabel: "Borrar",
-          cancelLabel: "Cancelar"
+          title: Lang.s("Delete this note?", "¿Borrar esta nota?"),
+          message: Lang.s("Delete this note? This cannot be undone.", "¿Borrar esta nota? No se puede deshacer."),
+          okLabel: Lang.s("Delete", "Borrar"),
+          cancelLabel: Lang.s("Cancel", "Cancelar")
         }).then(go => {
           if (!go) return;
           remove(id);
-          afterChange("✓ Nota borrada");
+          afterChange(Lang.s("✓ Note deleted", "✓ Nota borrada"));
         });
         return;
       }

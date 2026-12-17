@@ -9,6 +9,7 @@ window.Profiles = (function () {
       name: "Developer",
       icon: "💻",
       desc: "Programming, meetings and tech work — the original focus.",
+      descEs: "Programación, reuniones y mundo tech — el enfoque original.",
       hidden: [],
       convTopics: null // null = every topic
     },
@@ -16,6 +17,7 @@ window.Profiles = (function () {
       name: "Travel",
       icon: "✈️",
       desc: "English for trips: airports, hotels, restaurants and getting around.",
+      descEs: "Inglés para viajes: aeropuertos, hoteles, restaurantes y moverte por ahí.",
       hidden: ["tech", "tech-stack", "meetings", "interview", "business-email",
         "collocations", "reading", "hr-vocab", "listening", "oral-exam"],
       convTopics: ["small talk", "travel"]
@@ -24,6 +26,7 @@ window.Profiles = (function () {
       name: "General",
       icon: "🌐",
       desc: "Everyday and workplace English, no tech background needed.",
+      descEs: "Inglés cotidiano y laboral, sin necesidad de fondo técnico.",
       hidden: ["tech", "tech-stack", "meetings", "interview", "oral-exam"],
       convTopics: ["small talk", "career", "client"]
     }

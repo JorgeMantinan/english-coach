@@ -15,6 +15,46 @@
   // Long lists show this many rows first; "See more" appends the next page.
   const LIST_PAGE = 60;
 
+  // ---------- nav bar labels (emoji, English, Spanish) ----------
+  const NAV_LABELS = {
+    home: ["🏠", "Home", "Inicio"],
+    lessons: ["📚", "Lessons", "Lecciones"],
+    dict: ["📖", "Dict", "Diccionario"],
+    practice: ["🎯", "Practice", "Práctica"],
+    words: ["📆", "Words", "Palabras"],
+    sounds: ["🔊", "Sounds", "Sonidos"],
+    exams: ["📝", "Exams", "Exámenes"],
+    level: ["📈", "Level", "Nivel"],
+    review: ["🔁", "Review", "Repaso"],
+    stats: ["📊", "Stats", "Estadísticas"],
+    notes: ["🗒️", "Notes", "Notas"]
+  };
+  function applyNavLabels() {
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      const d = NAV_LABELS[b.dataset.view];
+      if (d) b.textContent = d[0] + " " + Lang.s(d[1], d[2]);
+    });
+    // session-header labels (static in index.html)
+    const rep = document.querySelector("#btn-report .rep-label");
+    if (rep) rep.textContent = Lang.s("Report", "Reportar");
+    const nt = document.querySelector("#btn-notes .rep-label");
+    if (nt) nt.textContent = Lang.s("Notes", "Notas");
+    const quit = document.getElementById("btn-close-session");
+    if (quit) quit.title = Lang.s("Quit session", "Salir de la sesión");
+    const prev = document.getElementById("btn-prev");
+    if (prev) {
+      prev.title = Lang.s("Previous question", "Pregunta anterior");
+      prev.setAttribute("aria-label", prev.title);
+    }
+  }
+
+  // English names for the part-of-speech codes of the daily words deck
+  const POS_EN = {
+    art: "article", det: "determiner", pron: "pronoun", prep: "preposition",
+    conj: "conjunction", n: "noun", v: "verb", adj: "adjective",
+    adv: "adverb", num: "number", interj: "interjection"
+  };
+
   // Append-only pagination: rows are never re-rendered, so the scroll
   // position and the already-bound 🔊 buttons stay where the reader left them.
   // opts: { list, listId, shownId, moreId, doneId, pagerId, total, start, render, onAppend }
@@ -28,7 +68,7 @@
     const sync = () => {
       if (pager) pager.hidden = shownCount >= total;
       if (shown) shown.textContent = shownCount < total
-        ? `${shownCount} of ${total} shown` : "";
+        ? Lang.s(`${shownCount} of ${total} shown`, `${shownCount} de ${total} mostrados`) : "";
       if (done) done.style.display = shownCount >= total ? "" : "none";
       if (more) more.hidden = shownCount >= total;
     };
@@ -90,101 +130,103 @@
     const data = Storage.load();
     main.innerHTML = `
       <div class="daily-card" id="daily-card">
-        <h2>${done ? "🎉 Daily lesson complete!" : "Daily Lesson"}</h2>
+        <h2>${done ? Lang.s("🎉 Daily lesson complete!", "🎉 ¡Lección diaria completada!") : Lang.s("Daily Lesson", "Lección diaria")}</h2>
         <p>${done
-          ? "You already finished today's lesson. Practice more below or review your weak spots."
-          : "A short mixed session: phrasal verbs, connectors, tech vocab, listening & matching."}</p>
-        <button class="btn-start">${done ? "Practice extra" : "Start lesson"}</button>
-        ${data.streak > 0 ? `<div style="margin-top:12px;font-weight:700;opacity:.9">🔥 ${data.streak}-day streak — keep it up!</div>` : ""}
-        ${Storage.studySeconds() > 0 ? `<div style="margin-top:8px;font-weight:700;opacity:.9">⏱ ${Storage.formatStudyTime(Storage.studySeconds())} studying</div>` : ""}
+          ? Lang.s("You already finished today's lesson. Practice more below or review your weak spots.",
+                   "Ya terminaste la lección de hoy. Practica más abajo o repasa tus puntos flojos.")
+          : Lang.s("A short mixed session: phrasal verbs, connectors, tech vocab, listening & matching.",
+                   "Una sesión corta y variada: verbos frasales, conectores, vocabulario técnico, listening y emparejar.")}</p>
+        <button class="btn-start">${done ? Lang.s("Practice extra", "Practicar más") : Lang.s("Start lesson", "Empezar lección")}</button>
+        ${data.streak > 0 ? `<div style="margin-top:12px;font-weight:700;opacity:.9">🔥 ${Lang.s(`${data.streak}-day streak — keep it up!`, `Racha de ${data.streak} días — ¡sigue así!`)}</div>` : ""}
+        ${Storage.studySeconds() > 0 ? `<div style="margin-top:8px;font-weight:700;opacity:.9">⏱ ${Storage.formatStudyTime(Storage.studySeconds())} ${Lang.s("studying", "estudiando")}</div>` : ""}
       </div>
       <div class="card" id="potd-card" style="border-color:var(--gold);cursor:default">
-        <div style="font-weight:800;margin-bottom:8px;color:var(--orange)">✨ Phrase of the day</div>
+        <div style="font-weight:800;margin-bottom:8px;color:var(--orange)">✨ ${Lang.s("Phrase of the day", "Frase del día")}</div>
         <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:6px" id="potd-en">${potd.en}</div>
         <div style="color:var(--gray-text);margin-bottom:10px" id="potd-es">${potd.es}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="btn-slow" id="potd-listen" style="margin:0">🔊 Listen</button>
+          <button class="btn-slow" id="potd-listen" style="margin:0">🔊 ${Lang.s("Listen", "Escuchar")}</button>
           <span id="potd-tr-slot"></span>
-          <button class="report-btn ghost" id="potd-report" style="margin-left:auto" title="Reportar un error en la frase del día">⚠️ Report</button>
+          <button class="report-btn ghost" id="potd-report" style="margin-left:auto" title="${Lang.s("Report an error in the phrase of the day", "Reportar un error en la frase del día")}">⚠️ ${Lang.s("Report", "Avisar")}</button>
         </div>
       </div>
-      <div class="section-title">Quick practice</div>
+      <div class="section-title">${Lang.s("Quick practice", "Práctica rápida")}</div>
       <div class="practice-grid">
         <button class="practice-option" data-mod="grammar">
           <span class="p-icon">📐</span>
-          <span><span class="p-title">Grammar</span><span class="p-desc">${window.GRAMMAR.length} exercises · tenses, articles, prepositions...</span></span>
+          <span><span class="p-title">Grammar</span><span class="p-desc">${Lang.s(`${window.GRAMMAR.length} exercises · tenses, articles, prepositions...`, `${window.GRAMMAR.length} ejercicios · tiempos, artículos, preposiciones...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="false-friends">
           <span class="p-icon">⚠️</span>
-          <span><span class="p-title">False Friends</span><span class="p-desc">${window.FALSE_FRIENDS.length} traps · actually, realize, sensible...</span></span>
+          <span><span class="p-title">False Friends</span><span class="p-desc">${Lang.s(`${window.FALSE_FRIENDS.length} traps · actually, realize, sensible...`, `${window.FALSE_FRIENDS.length} trampas · actually, realize, sensible...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="reductions">
           <span class="p-icon">🗣️</span>
-          <span><span class="p-title">Fast speech</span><span class="p-desc">${window.REDUCTIONS.length} changes · gonna, wanna, lemme, workin'...</span></span>
+          <span><span class="p-title">Fast speech</span><span class="p-desc">${Lang.s(`${window.REDUCTIONS.length} changes · gonna, wanna, lemme, workin'...`, `${window.REDUCTIONS.length} cambios · gonna, wanna, lemme, workin'...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="phrasal">
           <span class="p-icon">🔗</span>
-          <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${window.PHRASAL_VERBS.length} verbs · figure out, wrap up...</span></span>
+          <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${Lang.s(`${window.PHRASAL_VERBS.length} verbs · figure out, wrap up...`, `${window.PHRASAL_VERBS.length} verbos · figure out, wrap up...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="tech">
           <span class="p-icon">💻</span>
-          <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${window.TECH_VOCAB.length} terms · deploy, sprint, API...</span></span>
+          <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${Lang.s(`${window.TECH_VOCAB.length} terms · deploy, sprint, API...`, `${window.TECH_VOCAB.length} términos · deploy, sprint, API...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="tech-stack">
           <span class="p-icon">⚙️</span>
-          <span><span class="p-title">Your Stack</span><span class="p-desc">${window.TECH_STACK.length} terms · Next.js, NestJS, Prisma, Redis, Stripe...</span></span>
+          <span><span class="p-title">Your Stack</span><span class="p-desc">${Lang.s(`${window.TECH_STACK.length} terms · Next.js, NestJS, Prisma, Redis, Stripe...`, `${window.TECH_STACK.length} términos · Next.js, NestJS, Prisma, Redis, Stripe...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="daily-life">
           <span class="p-icon">🏙️</span>
-          <span><span class="p-title">Daily Life US</span><span class="p-desc">${window.DAILY_LIFE.length} phrases · renting, banking, small talk...</span></span>
+          <span><span class="p-title">Daily Life US</span><span class="p-desc">${Lang.s(`${window.DAILY_LIFE.length} phrases · renting, banking, small talk...`, `${window.DAILY_LIFE.length} frases · alquiler, banca, small talk...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="listening">
           <span class="p-icon">🎧</span>
-          <span><span class="p-title">Listening</span><span class="p-desc">${window.LISTENING.length} phrases · US workplace English</span></span>
+          <span><span class="p-title">Listening</span><span class="p-desc">${Lang.s(`${window.LISTENING.length} phrases · US workplace English`, `${window.LISTENING.length} frases · inglés laboral de EE. UU.`)}</span></span>
         </button>
         <button class="practice-option" data-mod="meetings">
           <span class="p-icon">🗣️</span>
-          <span><span class="p-title">Meeting Dialogues</span><span class="p-desc">${window.MEETINGS.length} scenarios · standup, 1:1, retro...</span></span>
+          <span><span class="p-title">Meeting Dialogues</span><span class="p-desc">${Lang.s(`${window.MEETINGS.length} scenarios · standup, 1:1, retro...`, `${window.MEETINGS.length} escenarios · standup, 1:1, retro...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="interview">
           <span class="p-icon">🎤</span>
-          <span><span class="p-title">Interview Prep</span><span class="p-desc">${window.INTERVIEW.length} questions · model answers</span></span>
+          <span><span class="p-title">Interview Prep</span><span class="p-desc">${Lang.s(`${window.INTERVIEW.length} questions · model answers`, `${window.INTERVIEW.length} preguntas · respuestas modelo`)}</span></span>
         </button>
         <button class="practice-option" data-mod="idioms">
           <span class="p-icon">💬</span>
-          <span><span class="p-title">Idioms</span><span class="p-desc">${window.IDIOMS.length} idioms · bite the bullet, hit the nail...</span></span>
+          <span><span class="p-title">Idioms</span><span class="p-desc">${Lang.s(`${window.IDIOMS.length} idioms · bite the bullet, hit the nail...`, `${window.IDIOMS.length} modismos · bite the bullet, hit the nail...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="collocations">
           <span class="p-icon">🧱</span>
-          <span><span class="p-title">Collocations</span><span class="p-desc">${window.COLLOCATIONS.length} pairs · make a decision, do homework...</span></span>
+          <span><span class="p-title">Collocations</span><span class="p-desc">${Lang.s(`${window.COLLOCATIONS.length} pairs · make a decision, do homework...`, `${window.COLLOCATIONS.length} combinaciones · make a decision, do homework...`)}</span></span>
         </button>
         <button class="practice-option" data-mod="pronunciation">
           <span class="p-icon">🔊</span>
-          <span><span class="p-title">Sounds</span><span class="p-desc">Vowels, consonants, minimal pairs · US pronunciation</span></span>
+          <span><span class="p-title">Sounds</span><span class="p-desc">${Lang.s("Vowels, consonants, minimal pairs · US pronunciation", "Vocales, consonantes, pares mínimos · pronunciación de EE. UU.")}</span></span>
         </button>
         <button class="practice-option" data-mod="business-email">
           <span class="p-icon">📧</span>
-          <span><span class="p-title">Business Email</span><span class="p-desc">${window.BUSINESS_EMAIL.length} phrases · professional writing</span></span>
+          <span><span class="p-title">Business Email</span><span class="p-desc">${Lang.s(`${window.BUSINESS_EMAIL.length} phrases · professional writing`, `${window.BUSINESS_EMAIL.length} frases · redacción profesional`)}</span></span>
         </button>
         <button class="practice-option" data-mod="reading">
           <span class="p-icon">📄</span>
-          <span><span class="p-title">Reading</span><span class="p-desc">${window.READING.length} workplace texts · emails, Slack, tickets</span></span>
+          <span><span class="p-title">Reading</span><span class="p-desc">${Lang.s(`${window.READING.length} workplace texts · emails, Slack, tickets`, `${window.READING.length} textos laborales · correos, Slack, tickets`)}</span></span>
         </button>
         <button class="practice-option" data-mod="numbers-dates">
           <span class="p-icon">🔢</span>
-          <span><span class="p-title">Numbers & Dates</span><span class="p-desc">${window.NUMBERS_DATES.length} · how Americans say them</span></span>
+          <span><span class="p-title">Numbers & Dates</span><span class="p-desc">${Lang.s(`${window.NUMBERS_DATES.length} · how Americans say them`, `${window.NUMBERS_DATES.length} · cómo los dicen los estadounidenses`)}</span></span>
         </button>
         <button class="practice-option" data-mod="hr-vocab">
           <span class="p-icon">💼</span>
-          <span><span class="p-title">HR Vocabulary</span><span class="p-desc">${window.HR_VOCAB.length} · PTO, 401k, benefits, vesting</span></span>
+          <span><span class="p-title">HR Vocabulary</span><span class="p-desc">${Lang.s(`${window.HR_VOCAB.length} · PTO, 401k, benefits, vesting`, `${window.HR_VOCAB.length} · PTO, 401k, prestaciones, antigüedad`)}</span></span>
         </button>
         <button class="practice-option" data-mod="flashcards">
           <span class="p-icon">🃏</span>
-          <span><span class="p-title">Flashcards</span><span class="p-desc">All vocabulary · flip & learn</span></span>
+          <span><span class="p-title">Flashcards</span><span class="p-desc">${Lang.s("All vocabulary · flip & learn", "Todo el vocabulario · gira y aprende")}</span></span>
         </button>
       </div>
       <div class="card text-center" style="margin-top:16px;padding:12px">
-        <span style="font-size:12px;color:var(--gray-text)">⌨️ Shortcuts: <b>Enter</b> check/continue · <b>1-4</b> pick option · <b>Space</b> replay audio</span>
+        <span style="font-size:12px;color:var(--gray-text)">⌨️ ${Lang.s("Shortcuts: ", "Atajos: ")}<b>Enter</b> ${Lang.s("check/continue", "comprobar/continuar")} · <b>1-4</b> ${Lang.s("pick option", "elegir opción")} · <b>Space</b> ${Lang.s("replay audio", "repetir audio")}</span>
       </div>
     `;
     document.getElementById("daily-card").addEventListener("click", () => {
@@ -204,7 +246,7 @@
     const potdReport = document.getElementById("potd-report");
     if (potdReport) potdReport.addEventListener("click", () => {
       const ctx = Reports.capture();
-      ctx.prompt = "Phrase of the day: " + potd.en;
+      ctx.prompt = Lang.s("Phrase of the day: ", "Frase del día: ") + potd.en;
       ctx.sentence = potd.es;
       ctx.feedback = "";
       ctx.options = [];
@@ -271,7 +313,7 @@
         return {
           pct: ofPool([...window.PHRASAL_VERBS, ...window.TECH_VOCAB,
             ...window.CONNECTORS, ...window.LISTENING]),
-          meta: weak ? weak + " weak spots" : null
+          meta: weak ? Lang.s(`${weak} weak spots`, `${weak} puntos flojos`) : null
         };
       }
       case "speak": {
@@ -281,7 +323,7 @@
         const said = keys.filter(k => stats[k] && (stats[k].correct + stats[k].wrong) > 0).length;
         return {
           pct: keys.length ? Math.round((keys.filter(mastered).length / keys.length) * 100) : null,
-          meta: said + " of " + keys.length + " said"
+          meta: Lang.s(`${said} of ${keys.length} said`, `${said} de ${keys.length} dichas`)
         };
       }
       case "pronunciation": {
@@ -289,7 +331,7 @@
         // denominator to divide by, so no bar — only what you've mastered
         const done = Object.keys(stats)
           .filter(k => k.indexOf("pv-") === 0 && stats[k].correct > stats[k].wrong).length;
-        return { pct: null, meta: done ? done + " mastered" : null };
+        return { pct: null, meta: done ? Lang.s(`${done} mastered`, `${done} dominados`) : null };
       }
       case "tenses": return { pct: null }; // reference view: nothing to answer
       default: return { pct: pools[id] ? ofPool(pools[id]) : null };
@@ -299,8 +341,8 @@
   function viewLessons() {
     const modules = [
       { id: "grammar", icon: "📐", name: "Grammar", count: window.GRAMMAR.length, color: "#58cc02" },
-      { id: "tenses", icon: "⏰", name: "Verb tenses", count: (window.VERB_TENSES || []).length + " tenses", color: "#58cc02" },
-      { id: "pronunciation", icon: "🔊", name: "Sounds", count: "20+ sounds", color: "#1cb0f6" },
+      { id: "tenses", icon: "⏰", name: "Verb tenses", count: Lang.s(`${(window.VERB_TENSES || []).length} tenses`, `${(window.VERB_TENSES || []).length} tiempos`), color: "#58cc02" },
+      { id: "pronunciation", icon: "🔊", name: "Sounds", count: Lang.s("20+ sounds", "20+ sonidos"), color: "#1cb0f6" },
       { id: "false-friends", icon: "⚠️", name: "False Friends", count: window.FALSE_FRIENDS.length, color: "#ff4b4b" },
       { id: "reductions", icon: "🗣️", name: "Fast speech", count: window.REDUCTIONS.length, color: "#ce82ff" },
       { id: "phrasal", icon: "🔗", name: "Phrasal Verbs", count: window.PHRASAL_VERBS.length, color: "#58cc02" },
@@ -316,9 +358,9 @@
       { id: "numbers-dates", icon: "🔢", name: "Numbers & Dates", count: window.NUMBERS_DATES.length, color: "#ff9600" },
       { id: "hr-vocab", icon: "💼", name: "HR Vocabulary", count: window.HR_VOCAB.length, color: "#ce82ff" },
       { id: "listening", icon: "🎧", name: "Listening", count: window.LISTENING.length, color: "#ff9600" },
-      { id: "speak", icon: "🎙️", name: "Speak", count: SpeechPractice.PROMPTS.length + " sentences", color: "#ce82ff" },
-      { id: "conversation", icon: "🗣️", name: "Conversation", count: (window.CONVERSATIONS || []).length + " topics", color: "#1cb0f6" },
-      { id: "oral-exam", icon: "🎤", name: "Oral exam", count: (window.ORAL_EXAM || []).length + " questions · AI", color: "#ff4b4b" },
+      { id: "speak", icon: "🎙️", name: "Speak", count: Lang.s(`${SpeechPractice.PROMPTS.length} sentences`, `${SpeechPractice.PROMPTS.length} frases`), color: "#ce82ff" },
+      { id: "conversation", icon: "🗣️", name: "Conversation", count: Lang.s(`${(window.CONVERSATIONS || []).length} topics`, `${(window.CONVERSATIONS || []).length} temas`), color: "#1cb0f6" },
+      { id: "oral-exam", icon: "🎤", name: "Oral exam", count: Lang.s(`${(window.ORAL_EXAM || []).length} questions · AI`, `${(window.ORAL_EXAM || []).length} preguntas · IA`), color: "#ff4b4b" },
       { id: "meetings", icon: "🗣️", name: "Meeting Dialogues", count: window.MEETINGS.length, color: "#ff4b4b" },
       { id: "interview", icon: "🎤", name: "Interview Prep", count: window.INTERVIEW.length, color: "#ffc800" },
       { id: "flashcards", icon: "🃏", name: "Flashcards", count: "∞", color: "#1cb0f6" },
@@ -334,19 +376,19 @@
     const profDef = (window.Profiles && Profiles.DEFS[prof]) || null;
     const chips = window.Profiles ? `
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px">
-        <span style="font-size:13px;color:var(--gray-text);font-weight:700">Profile:</span>
+        <span style="font-size:13px;color:var(--gray-text);font-weight:700">${Lang.s("Profile:", "Perfil:")}</span>
         ${Object.keys(Profiles.DEFS).map(id => {
           const d = Profiles.DEFS[id];
           const on = id === prof;
           return `<button type="button" class="profile-chip" data-profile="${id}" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid ${on ? "var(--blue,#2563eb)" : "var(--border,#ddd)"};background:${on ? "var(--blue,#2563eb)" : "transparent"};color:${on ? "#fff" : "inherit"}">${d.icon} ${esc(d.name)}</button>`;
         }).join("")}
       </div>
-      ${profDef ? `<div style="font-size:12.5px;color:var(--gray-text);margin:-2px 0 10px">${esc(profDef.desc)}</div>` : ""}` : "";
-    main.innerHTML = `<div class="section-title">Lessons</div>${chips}<div class="module-grid">
+      ${profDef ? `<div style="font-size:12.5px;color:var(--gray-text);margin:-2px 0 10px">${esc(Lang.s(profDef.desc, profDef.descEs || profDef.desc))}</div>` : ""}` : "";
+    main.innerHTML = `<div class="section-title">${Lang.s("Lessons", "Lecciones")}</div>${chips}<div class="module-grid">
       ${visible.map(m => {
         const prog = moduleProgress(m.id, stats);
         const meta = prog.meta ||
-          (m.count ? (typeof m.count === "string" ? m.count : m.count + " items") : "Adaptive");
+          (m.count ? (typeof m.count === "string" ? m.count : Lang.s(`${m.count} items`, `${m.count} elementos`)) : Lang.s("Adaptive", "Adaptativo"));
         return `
         <div class="module-card" data-mod="${m.id}">
           <span class="module-icon">${m.icon}</span>
@@ -383,13 +425,15 @@
     const list = window.VERB_TENSES || [];
     const globe = window.Translate ? window.Translate.GLOBE_SVG : "";
     main.innerHTML = `
-      <div class="section-title">⏰ Verb tenses</div>
+      <div class="section-title">⏰ ${Lang.s("Verb tenses", "Tiempos verbales")}</div>
       <div class="card" style="padding:14px">
-        <div style="font-weight:800;margin-bottom:6px">When do I use each one?</div>
+        <div style="font-weight:800;margin-bottom:6px">${Lang.s("When do I use each one?", "¿Cuándo uso cada uno?")}</div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6;margin:0">
-          ${list.length} tiempos, cada uno con su forma, <b>cuándo se usa</b>, la trampa
+          ${Lang.s(
+            `${list.length} tenses, each with its form, <b>when to use it</b>, the usual trap and 4 examples from <b>programming and meetings</b>. Tap 🔊 to listen, 🐢 for slower and 🌐 to translate.`,
+            `${list.length} tiempos, cada uno con su forma, <b>cuándo se usa</b>, la trampa
           típica y 4 ejemplos de <b>programación y reuniones</b>.
-          Toca 🔊 para escuchar, 🐢 más despacio y 🌐 para traducir.
+          Toca 🔊 para escuchar, 🐢 más despacio y 🌐 para traducir.`)}
         </p>
       </div>
       ${list.map(t => `
@@ -398,7 +442,7 @@
             <span class="tense-name">${esc(t.name)}</span>
             <span class="tense-form">${esc(t.form)}</span>
           </div>
-          <div class="tense-when"><b>Cuándo se usa:</b> ${esc(t.whenEs)}</div>
+          <div class="tense-when"><b>${Lang.s("When to use it:", "Cuándo se usa:")}</b> ${esc(t.whenEs)}</div>
           <div class="tense-trap">⚠️ ${esc(t.trapEs)}</div>
           <div class="tense-exs">
             ${(t.examples || []).map(ex => `
@@ -460,7 +504,7 @@
       head: i => i.term, sub: i => i.category, es: i => i.es, ex: i => i.example },
     { id: "reductions", name: "Fast speech", icon: "🗣️", mod: "reductions",
       items: () => window.REDUCTIONS,
-      head: i => i.formal, sub: i => "en habla rápida: " + i.informal, es: i => i.es, ex: i => i.example }
+      head: i => i.formal, sub: i => Lang.s("in fast speech: ", "en habla rápida: ") + i.informal, es: i => i.es, ex: i => i.example }
   ];
 
   let dictCat = "phrasal";
@@ -519,7 +563,7 @@
   function viewDict() {
     const cat = DICT.find(c => c.id === dictCat) || DICT[0];
     main.innerHTML = `
-      <div class="section-title">📖 Dictionary</div>
+      <div class="section-title">📖 ${Lang.s("Dictionary", "Diccionario")}</div>
       <div class="card" style="padding:14px">
         <div class="dict-filters">
           ${DICT.map(c => `<button class="sound-filter ${c.id === dictCat ? "active" : ""}" data-cat="${c.id}">${c.icon} ${c.name} <b>${c.items().length}</b></button>`).join("")}
@@ -553,26 +597,26 @@
 
   function viewPractice() {
     const options = [
-      { id: "mixed", icon: "🎲", title: "Mixed Practice", desc: "Random questions from all modules" },
-      { id: "grammar", icon: "📐", title: "Grammar only", desc: "10 exercises on tenses, articles, prepositions" },
-      { id: "pronunciation", icon: "🔊", title: "Sounds / Pronunciation", desc: "10 exercises: vowels, consonants, minimal pairs" },
-      { id: "false-friends", icon: "⚠️", title: "False Friends only", desc: "10 traps that trick Spanish speakers" },
-      { id: "reductions", icon: "🗣️", title: "Fast speech", desc: "gonna, wanna, lemme, workin' — how Americans really talk" },
-      { id: "phrasal", icon: "🔗", title: "Phrasal Verbs only", desc: "10 questions" },
-      { id: "connectors", icon: "🧩", title: "Connectors only", desc: "10 questions" },
-      { id: "tech", icon: "💻", title: "Tech Vocabulary only", desc: "10 questions" },
-      { id: "tech-stack", icon: "⚙️", title: "Your Stack only", desc: "Next.js, NestJS, Prisma, Redis, Stripe" },
-      { id: "daily-life", icon: "🏙️", title: "Daily Life US only", desc: "Renting, banking, small talk, errands" },
-      { id: "idioms", icon: "💬", title: "Idioms only", desc: "10 idioms with meanings" },
-      { id: "collocations", icon: "🧱", title: "Collocations only", desc: "10 word partnerships" },
-      { id: "business-email", icon: "📧", title: "Business Email only", desc: "10 professional phrases" },
-      { id: "reading", icon: "📄", title: "Reading comprehension", desc: "Workplace texts: emails, Slack, tickets" },
-      { id: "numbers-dates", icon: "🔢", title: "Numbers & Dates", desc: "How Americans say them out loud" },
-      { id: "hr-vocab", icon: "💼", title: "HR Vocabulary", desc: "PTO, 401k, benefits, vesting" },
-      { id: "listening", icon: "🎧", title: "Listening only", desc: "10 phrases with audio" },
-      { id: "flashcards", icon: "🃏", title: "Flashcards", desc: "Flip through vocabulary" }
+      { id: "mixed", icon: "🎲", title: "Mixed Practice", desc: Lang.s("Random questions from all modules", "Preguntas al azar de todos los módulos") },
+      { id: "grammar", icon: "📐", title: "Grammar only", desc: Lang.s("10 exercises on tenses, articles, prepositions", "10 ejercicios sobre tiempos, artículos y preposiciones") },
+      { id: "pronunciation", icon: "🔊", title: "Sounds / Pronunciation", desc: Lang.s("10 exercises: vowels, consonants, minimal pairs", "10 ejercicios: vocales, consonantes, pares mínimos") },
+      { id: "false-friends", icon: "⚠️", title: "False Friends only", desc: Lang.s("10 traps that trick Spanish speakers", "10 trampas que engañan a los hispanohablantes") },
+      { id: "reductions", icon: "🗣️", title: "Fast speech", desc: Lang.s("gonna, wanna, lemme, workin' — how Americans really talk", "gonna, wanna, lemme, workin' — así hablan de verdad los estadounidenses") },
+      { id: "phrasal", icon: "🔗", title: "Phrasal Verbs only", desc: Lang.s("10 questions", "10 preguntas") },
+      { id: "connectors", icon: "🧩", title: "Connectors only", desc: Lang.s("10 questions", "10 preguntas") },
+      { id: "tech", icon: "💻", title: "Tech Vocabulary only", desc: Lang.s("10 questions", "10 preguntas") },
+      { id: "tech-stack", icon: "⚙️", title: "Your Stack only", desc: Lang.s("Next.js, NestJS, Prisma, Redis, Stripe", "Next.js, NestJS, Prisma, Redis, Stripe") },
+      { id: "daily-life", icon: "🏙️", title: "Daily Life US only", desc: Lang.s("Renting, banking, small talk, errands", "Alquiler, banca, small talk, mandados") },
+      { id: "idioms", icon: "💬", title: "Idioms only", desc: Lang.s("10 idioms with meanings", "10 modismos con sus significados") },
+      { id: "collocations", icon: "🧱", title: "Collocations only", desc: Lang.s("10 word partnerships", "10 combinaciones de palabras") },
+      { id: "business-email", icon: "📧", title: "Business Email only", desc: Lang.s("10 professional phrases", "10 frases profesionales") },
+      { id: "reading", icon: "📄", title: "Reading comprehension", desc: Lang.s("Workplace texts: emails, Slack, tickets", "Textos laborales: correos, Slack, tickets") },
+      { id: "numbers-dates", icon: "🔢", title: "Numbers & Dates", desc: Lang.s("How Americans say them out loud", "Cómo los dicen en voz alta los estadounidenses") },
+      { id: "hr-vocab", icon: "💼", title: "HR Vocabulary", desc: Lang.s("PTO, 401k, benefits, vesting", "PTO, 401k, prestaciones, antigüedad") },
+      { id: "listening", icon: "🎧", title: "Listening only", desc: Lang.s("10 phrases with audio", "10 frases con audio") },
+      { id: "flashcards", icon: "🃏", title: "Flashcards", desc: Lang.s("Flip through vocabulary", "Repasa el vocabulario") }
     ];
-    main.innerHTML = `<div class="section-title">Practice</div><div class="practice-grid">
+    main.innerHTML = `<div class="section-title">${Lang.s("Practice", "Práctica")}</div><div class="practice-grid">
       ${options.map(o => `
         <button class="practice-option" data-mod="${o.id}">
           <span class="p-icon">${o.icon}</span>
@@ -605,33 +649,36 @@
     const lastResult = localStorage.getItem("englishCoach.lastPlacement");
     const parsed = lastResult ? JSON.parse(lastResult) : null;
     main.innerHTML = `
-      <div class="section-title">Level Test</div>
+      <div class="section-title">${Lang.s("Level Test", "Test de nivel")}</div>
       <div class="card" style="text-align:center;padding:32px">
         <div style="font-size:48px;margin-bottom:12px">📈</div>
-        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Estimate your CEFR level</div>
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">${Lang.s("Estimate your CEFR level", "Estima tu nivel MCER")}</div>
         <p style="color:var(--gray-text);margin-bottom:20px;line-height:1.6">
-          15 questions mixing easy → hard, covering grammar, vocabulary and false friends.
-          Get your estimated level (A2 / B1 / B2 / C1) with a study plan.
+          ${Lang.s(
+            `15 questions mixing easy → hard, covering grammar, vocabulary and false friends.
+          Get your estimated level (A2 / B1 / B2 / C1) with a study plan.`,
+            `15 preguntas de fácil a difícil, con gramática, vocabulario y falsos amigos.
+          Descubre tu nivel estimado (A2 / B1 / B2 / C1) con un plan de estudio.`)}
         </p>
         ${parsed ? `
           <div style="background:var(--gray-bg);border-radius:12px;padding:16px;margin-bottom:20px">
             <div style="font-size:32px;font-weight:800;color:var(--green)">${parsed.level}</div>
             <div style="font-weight:700;margin:4px 0">${parsed.label}</div>
-            <div style="font-size:13px;color:var(--gray-text)">Last test: ${parsed.score}/${parsed.total} · ${parsed.date}</div>
+            <div style="font-size:13px;color:var(--gray-text)">${Lang.s(`Last test: ${parsed.score}/${parsed.total}`, `Último test: ${parsed.score}/${parsed.total}`)} · ${parsed.date}</div>
           </div>
           <p style="font-size:14px;color:var(--gray-text);margin-bottom:20px">${parsed.advice}</p>
         ` : ""}
         <button class="btn-start" id="btn-placement" style="background:var(--green);color:#fff">
-          ${parsed ? "Retake test" : "Start level test"}
+          ${parsed ? Lang.s("Retake test", "Repetir test") : Lang.s("Start level test", "Empezar test de nivel")}
         </button>
       </div>
       <div class="card">
-        <div style="font-weight:800;margin-bottom:12px">💡 How this works</div>
+        <div style="font-weight:800;margin-bottom:12px">💡 ${Lang.s("How this works", "Cómo funciona")}</div>
         <ul style="padding-left:20px;line-height:1.8;color:var(--gray-text);font-size:14px">
-          <li><b>A2 (Elementary):</b> you understand basic phrases but struggle with grammar structure.</li>
-          <li><b>B1 (Intermediate):</b> you can handle everyday conversations but make frequent errors.</li>
-          <li><b>B2 (Upper-Intermediate):</b> you interact fluently with some mistakes in complex topics.</li>
-          <li><b>C1 (Advanced):</b> you use English flexibly for professional and social purposes.</li>
+          <li>${Lang.s("<b>A2 (Elementary):</b> you understand basic phrases but struggle with grammar structure.", "<b>A2 (Elementary):</b> entiendes frases básicas pero te cuesta la estructura gramatical.")}</li>
+          <li>${Lang.s("<b>B1 (Intermediate):</b> you can handle everyday conversations but make frequent errors.", "<b>B1 (Intermediate):</b> te manejas en conversaciones cotidianas pero cometes errores frecuentes.")}</li>
+          <li>${Lang.s("<b>B2 (Upper-Intermediate):</b> you interact fluently with some mistakes in complex topics.", "<b>B2 (Upper-Intermediate):</b> interactúas con fluidez, con algunos errores en temas complejos.")}</li>
+          <li>${Lang.s("<b>C1 (Advanced):</b> you use English flexibly for professional and social purposes.", "<b>C1 (Advanced):</b> usas el inglés con flexibilidad para fines profesionales y sociales.")}</li>
         </ul>
       </div>
     `;
@@ -681,46 +728,56 @@
     const seenOnce = practiced.filter(x => !weak.includes(x) && !mastered.includes(x));
 
     const list = filter === "weak" ? weak : filter === "mastered" ? mastered : practiced;
-    const titleMap = { weak: "❌ Weak spots", mastered: "✅ Mastered", all: "📋 All practiced" };
+    const titleMap = {
+      weak: Lang.s("❌ Weak spots", "❌ Puntos flojos"),
+      mastered: Lang.s("✅ Mastered", "✅ Dominado"),
+      all: Lang.s("📋 All practiced", "📋 Todo lo practicado")
+    };
     const descMap = {
-      weak: "Items you've gotten wrong more than right. Re-practice these first.",
-      mastered: "Items you've aced (70%+ accuracy, 2+ correct). Re-test yourself to keep them fresh.",
-      all: "Everything you've practiced, sorted by weakest first."
+      weak: Lang.s("Items you've gotten wrong more than right. Re-practice these first.",
+                   "Elementos que has fallado más veces que acertado. Practícalos primero."),
+      mastered: Lang.s("Items you've aced (70%+ accuracy, 2+ correct). Re-test yourself to keep them fresh.",
+                       "Elementos que dominas (70%+ de aciertos, 2+ correctos). Reprobarte los mantiene frescos."),
+      all: Lang.s("Everything you've practiced, sorted by weakest first.",
+                  "Todo lo que has practicado, ordenado por lo más débil primero.")
     };
 
     const totalCount = practiced.length;
     if (totalCount === 0) {
       main.innerHTML = `
-        <div class="section-title">Review</div>
+        <div class="section-title">${Lang.s("Review", "Repaso")}</div>
         <div class="card text-center" style="padding:40px">
           <div style="font-size:48px;margin-bottom:12px">✨</div>
-          <div style="font-weight:800;font-size:18px;margin-bottom:8px">Nothing to review yet</div>
-          <p style="color:var(--gray-text)">Complete a few lessons and everything you practice will appear here — split into weak spots and mastered items you can re-test.</p>
+          <div style="font-weight:800;font-size:18px;margin-bottom:8px">${Lang.s("Nothing to review yet", "Nada que repasar todavía")}</div>
+          <p style="color:var(--gray-text)">${Lang.s("Complete a few lessons and everything you practice will appear here — split into weak spots and mastered items you can re-test.",
+                                                     "Completa unas lecciones y todo lo que practiques aparecerá aquí — separado en puntos flojos y elementos dominados que puedes volver a evaluar.")}</p>
         </div>`;
       return;
     }
 
     const sortedList = list.slice().sort((a, b) => a.acc - b.acc);
     main.innerHTML = `
-      <div class="section-title">Review</div>
+      <div class="section-title">${Lang.s("Review", "Repaso")}</div>
       <div class="practice-grid" style="margin-bottom:16px">
         <button class="practice-option review-tab ${filter === "weak" ? "active-tab" : ""}" data-filter="weak">
           <span class="p-icon">❌</span>
-          <span><span class="p-title">Weak spots</span><span class="p-desc">${weak.length} items to fix</span></span>
+          <span><span class="p-title">${Lang.s("Weak spots", "Puntos flojos")}</span><span class="p-desc">${Lang.s(`${weak.length} items to fix`, `${weak.length} elementos por corregir`)}</span></span>
         </button>
         <button class="practice-option review-tab ${filter === "mastered" ? "active-tab" : ""}" data-filter="mastered">
           <span class="p-icon">✅</span>
-          <span><span class="p-title">Mastered</span><span class="p-desc">${mastered.length} items you know</span></span>
+          <span><span class="p-title">${Lang.s("Mastered", "Dominado")}</span><span class="p-desc">${Lang.s(`${mastered.length} items you know`, `${mastered.length} elementos que sabes`)}</span></span>
         </button>
         <button class="practice-option review-tab ${filter === "all" ? "active-tab" : ""}" data-filter="all">
           <span class="p-icon">📋</span>
-          <span><span class="p-title">All practiced</span><span class="p-desc">${totalCount} total items</span></span>
+          <span><span class="p-title">${Lang.s("All practiced", "Todo lo practicado")}</span><span class="p-desc">${Lang.s(`${totalCount} total items`, `${totalCount} elementos en total`)}</span></span>
         </button>
       </div>
       <div class="card">
         <div style="font-weight:800;margin-bottom:4px">${titleMap[filter]}</div>
         <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">${descMap[filter]}</p>
-        ${sortedList.length === 0 ? `<p style="color:var(--gray-text);padding:20px 0;text-align:center">Nothing here yet — ${filter === "weak" ? "great job, no weak spots!" : "practice more to build this list."}</p>` : `
+        ${sortedList.length === 0 ? `<p style="color:var(--gray-text);padding:20px 0;text-align:center">${Lang.s(
+          `Nothing here yet — ${filter === "weak" ? "great job, no weak spots!" : "practice more to build this list."}`,
+          `Nada por aquí todavía — ${filter === "weak" ? "¡buen trabajo, sin puntos flojos!" : "practica más para llenar esta lista."}`)}</p>` : `
         <ul class="weak-list cols-3" style="max-height:400px;overflow-y:auto">
           ${sortedList.slice(0, 60).map(it => `
             <li>
@@ -735,9 +792,9 @@
             </li>`).join("")}
         </ul>`}
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-          ${weak.length > 0 ? `<button class="btn-start" id="btn-practice-weak" style="background:var(--red);color:#fff;flex:1;min-width:140px">Practice ${weak.length} weak</button>` : ""}
-          ${mastered.length > 0 ? `<button class="btn-start" id="btn-practice-mastered" style="background:var(--green);color:#fff;flex:1;min-width:140px">Re-test ${mastered.length} mastered</button>` : ""}
-          ${filter === "all" && practiced.length > 0 ? `<button class="btn-start" id="btn-practice-all" style="background:var(--blue);color:#fff;flex:1;min-width:140px">Practice all</button>` : ""}
+          ${weak.length > 0 ? `<button class="btn-start" id="btn-practice-weak" style="background:var(--red);color:#fff;flex:1;min-width:140px">${Lang.s(`Practice ${weak.length} weak`, `Practicar ${weak.length} flojos`)}</button>` : ""}
+          ${mastered.length > 0 ? `<button class="btn-start" id="btn-practice-mastered" style="background:var(--green);color:#fff;flex:1;min-width:140px">${Lang.s(`Re-test ${mastered.length} mastered`, `Reevaluar ${mastered.length} dominados`)}</button>` : ""}
+          ${filter === "all" && practiced.length > 0 ? `<button class="btn-start" id="btn-practice-all" style="background:var(--blue);color:#fff;flex:1;min-width:140px">${Lang.s("Practice all", "Practicar todo")}</button>` : ""}
         </div>
       </div>`;
 
@@ -752,8 +809,9 @@
       const qs = buildPracticeFromIds(mastered.map(x => x.id));
       if (qs.length) startSession(qs, false);
       else Dialog.alert({
-        title: "Not enough mastered items yet",
-        message: "Answer a few more questions — mastered items show up here once you have them."
+        title: Lang.s("Not enough mastered items yet", "Aún no hay suficientes elementos dominados"),
+        message: Lang.s("Answer a few more questions — mastered items show up here once you have them.",
+                        "Responde unas preguntas más — los elementos dominados aparecerán aquí cuando los tengas.")
       });
     });
     const btnAll = document.getElementById("btn-practice-all");
@@ -793,35 +851,40 @@
 
   function viewSounds() {
     main.innerHTML = `
-      <div class="section-title">🔊 Sounds & Pronunciation</div>
+      <div class="section-title">🔊 ${Lang.s("Sounds & Pronunciation", "Sonidos y pronunciación")}</div>
       <div class="daily-card" id="sounds-daily" style="background:linear-gradient(135deg,#1cb0f6,#1899d6);cursor:pointer">
-        <h2>Ear Training</h2>
-        <p>10 exercises: minimal pairs, vowel sounds, letter rules, odd-one-out. Hear the difference.</p>
-        <button class="btn-start">Start training</button>
+        <h2>${Lang.s("Ear Training", "Entrenamiento auditivo")}</h2>
+        <p>${Lang.s("10 exercises: minimal pairs, vowel sounds, letter rules, odd-one-out. Hear the difference.",
+                    "10 ejercicios: pares mínimos, sonidos vocálicos, reglas de letras, el que sobra. Escucha la diferencia.")}</p>
+        <button class="btn-start">${Lang.s("Start training", "Empezar entrenamiento")}</button>
       </div>
 
       ${Pron.soundChartHTML()}
 
       <div class="card" style="margin-top:16px">
-        <div style="font-weight:800;margin-bottom:8px">🎯 The 3 hardest for Spanish speakers</div>
+        <div style="font-weight:800;margin-bottom:8px">🎯 ${Lang.s("The 3 hardest for Spanish speakers", "Los 3 más difíciles para los hispanohablantes")}</div>
         <ol style="padding-left:20px;line-height:2;font-size:14px">
-          <li><b>/ʌ/ (but, cup, sun)</b> — suena a 'a' de casa, NO a 'u'. Practica: <i>but, cut, gut, hut, nut</i>.</li>
-          <li><b>/æ/ (cat, bad, man)</b> — la 'a' más americana. Boca MUY abierta. Practica: <i>cat, bat, hat, mat, sat</i>.</li>
-          <li><b>/ɪ/ vs /iː/ (ship vs sheep)</b> — corta/relajada vs larga/tensa. Practica pares: <i>ship/sheep, live/leave, bit/beat</i>.</li>
+          <li>${Lang.s(`<b>/ʌ/ (but, cup, sun)</b> — sounds like the 'a' in casa, NOT like 'u'. Practice: <i>but, cut, gut, hut, nut</i>.`,
+                       `<b>/ʌ/ (but, cup, sun)</b> — suena a 'a' de casa, NO a 'u'. Practica: <i>but, cut, gut, hut, nut</i>.`)}</li>
+          <li>${Lang.s(`<b>/æ/ (cat, bad, man)</b> — the most American 'a'. Mouth VERY open. Practice: <i>cat, bat, hat, mat, sat</i>.`,
+                       `<b>/æ/ (cat, bad, man)</b> — la 'a' más americana. Boca MUY abierta. Practica: <i>cat, bat, hat, mat, sat</i>.`)}</li>
+          <li>${Lang.s(`<b>/ɪ/ vs /iː/ (ship vs sheep)</b> — short/relaxed vs long/tense. Practice pairs: <i>ship/sheep, live/leave, bit/beat</i>.`,
+                       `<b>/ɪ/ vs /iː/ (ship vs sheep)</b> — corta/relajada vs larga/tensa. Practica pares: <i>ship/sheep, live/leave, bit/beat</i>.`)}</li>
         </ol>
       </div>
 
       <div class="card" style="margin-top:16px">
-        <div style="font-weight:800;margin-bottom:8px">📖 Letter rules (same letter, different sound)</div>
-        <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">Position rules: the same letter sounds different depending on where it is. Tap 🔊 to hear every example.</p>
+        <div style="font-weight:800;margin-bottom:8px">📖 ${Lang.s("Letter rules (same letter, different sound)", "Reglas de letras (misma letra, distinto sonido)")}</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:12px">${Lang.s("Position rules: the same letter sounds different depending on where it is. Tap 🔊 to hear every example.",
+                                                                                     "Reglas de posición: la misma letra suena distinto según dónde esté. Toca 🔊 para oír cada ejemplo.")}</p>
         <ul class="weak-list cols-3">
           ${(window.PRON.letterRules || []).map(r => {
             const ex = (window.Pron && window.Pron.ruleExamples) ? window.Pron.ruleExamples(r) : ["example"];
             return `
             <li style="flex-direction:column;align-items:flex-start;gap:4px">
               <span><b>${r.letter}</b> ${r.when} → <b>${r.sound}</b> · ${r.es}</span>
-              <span style="font-size:13px;color:var(--gray-text)">Examples: ${ex.slice(0, 4).join(", ")}
-                <button class="btn-play-line" data-say="${ex.join(", ")}" style="margin-left:6px">🔊 all</button>
+              <span style="font-size:13px;color:var(--gray-text)">${Lang.s("Examples:", "Ejemplos:")} ${ex.slice(0, 4).join(", ")}
+                <button class="btn-play-line" data-say="${ex.join(", ")}" style="margin-left:6px">🔊 ${Lang.s("all", "todos")}</button>
               </span>
               ${r.trap ? `<span style="font-size:12px;color:var(--red)">⚠️ ${r.trap}</span>` : ""}
             </li>`;
@@ -864,7 +927,7 @@
         if (!el) return;
         const nowHidden = el.classList.toggle("hidden");
         const n = el.querySelectorAll(".sound-word").length;
-        btn.textContent = nowHidden ? `+ ${n} more` : "Show less";
+        btn.textContent = nowHidden ? Lang.s(`+ ${n} more`, `+ ${n} más`) : Lang.s("Show less", "Mostrar menos");
       });
     });
 
@@ -882,11 +945,11 @@
   function viewSpeak() {
     const supported = SpeechPractice.isSupported();
     main.innerHTML = `
-      <div class="section-title">🎙️ Speak & be understood</div>
+      <div class="section-title">🎙️ ${Lang.s("Speak & be understood", "Habla y hazte entender")}</div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div style="font-weight:800">${Lang.s("How it works", "Cómo funciona")}</div>
-          <button class="report-btn ghost" id="btn-speak-report" title="Reportar un fallo de Speak">⚠️ Report</button>
+          <button class="report-btn ghost" id="btn-speak-report" title="${Lang.s("Report a problem in Speak", "Reportar un fallo de Speak")}">⚠️ ${Lang.s("Report", "Reportar")}</button>
         </div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
           ${Lang.s(
@@ -906,7 +969,7 @@
       </div>
       ${supported ? `
       <div class="card" id="speak-card" style="text-align:center;padding:28px 20px">
-        <div style="font-size:13px;color:var(--gray-text);margin-bottom:8px" id="speak-focus">Loading…</div>
+        <div style="font-size:13px;color:var(--gray-text);margin-bottom:8px" id="speak-focus">${Lang.s("Loading…", "Cargando…")}</div>
         <div style="font-size:22px;font-weight:800;line-height:1.6;margin-bottom:6px" id="speak-target"></div>
         <div style="font-size:14px;color:var(--gray-text);margin-bottom:10px" id="speak-es"></div>
         <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:16px">
@@ -946,11 +1009,11 @@
     document.getElementById("btn-speak-report").addEventListener("click", () => {
       const target = prompts[idx].text;
       const ctx = Reports.capture();
-      ctx.prompt = "Speak — Target: " + target;
-      ctx.sentence = lastHeard ? "Heard: “" + lastHeard + "”" : "Todavía no se ha grabado nada";
+      ctx.prompt = Lang.s("Speak — Target: ", "Speak — Frase objetivo: ") + target;
+      ctx.sentence = lastHeard ? Lang.s(`Heard: “${lastHeard}”`, `Oído: “${lastHeard}”`) : Lang.s("Nothing recorded yet", "Todavía no se ha grabado nada");
       ctx.feedback = lastScore == null ? ""
         : lastScore + "/100" + (lastAlts.length > 1
-          ? " · alternativas: " + lastAlts.map(a => "“" + a + "”").join(" / ")
+          ? Lang.s(" · alternatives: ", " · alternativas: ") + lastAlts.map(a => "“" + a + "”").join(" / ")
           : "");
       ctx.session = { idx: idx + 1, total: prompts.length, type: "speak", itemId: "" };
       ctx.options = [];
@@ -1011,7 +1074,9 @@
       const result = document.getElementById("speak-result");
       const diff = SpeechPractice.wordDiff(target, res.text);
       const color = score >= 85 ? "var(--green)" : score >= 60 ? "var(--orange)" : "var(--red)";
-      const verdict = score >= 85 ? "Excellent!" : score >= 60 ? "Good — keep going" : "Needs work — listen and repeat";
+      const verdict = score >= 85 ? Lang.s("Excellent!", "¡Excelente!")
+        : score >= 60 ? Lang.s("Good — keep going", "Bien — sigue así")
+        : Lang.s("Needs work — listen and repeat", "Repasa — escucha y repite");
       const line = (label, text) => `
         <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
           <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>${label}:</b> ${esc(text)}</span>
@@ -1022,18 +1087,18 @@
       result.innerHTML = `
         <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${score}/100</div>
         <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
-        ${line("Target", target)}
-        ${line("Heard", res.text)}
+        ${line(Lang.s("Target", "Objetivo"), target)}
+        ${line(Lang.s("Heard", "Oído"), res.text)}
         <div style="font-size:13.5px;margin-top:6px">
-          ${diff.missing.length ? `<b style="color:var(--red)">Not heard:</b> ${esc(diff.missing.join(", "))} ` : ""}
+          ${diff.missing.length ? `<b style="color:var(--red)">${Lang.s("Not heard:", "No oído:")}</b> ${esc(diff.missing.join(", "))} ` : ""}
           ${diff.extra.length ? `<b style="color:var(--orange)">Extra:</b> ${esc(diff.extra.join(", "))} ` : ""}
-          <span style="color:var(--gray-text)">${diff.matched}/${diff.total} words matched</span>
+          <span style="color:var(--gray-text)">${Lang.s(`${diff.matched}/${diff.total} words matched`, `${diff.matched}/${diff.total} palabras coinciden`)}</span>
           ${!diff.missing.length && !diff.extra.length
-            ? `<div style="color:var(--green-dark);font-weight:700">✓ Every word matched</div>` : ""}
+            ? `<div style="color:var(--green-dark);font-weight:700">✓ ${Lang.s("Every word matched", "Todas las palabras coincidieron")}</div>` : ""}
         </div>
-        ${alt ? `<div style="font-size:12.5px;color:var(--gray-text);margin-top:6px">The engine also heard: “${esc(alt)}”</div>` : ""}
+        ${alt ? `<div style="font-size:12.5px;color:var(--gray-text);margin-top:6px">${Lang.s("The engine also heard", "El motor también oyó")} “${esc(alt)}”</div>` : ""}
         <div style="margin-top:10px">
-          <button class="report-btn ghost" id="btn-result-report" title="Reportar un fallo de esta frase">⚠️ Report</button>
+          <button class="report-btn ghost" id="btn-result-report" title="${Lang.s("Report a problem with this phrase", "Reportar un fallo de esta frase")}">⚠️ ${Lang.s("Report", "Reportar")}</button>
         </div>`;
       result.querySelectorAll("[data-say-line]").forEach(b => {
         b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
@@ -1067,8 +1132,8 @@
         Storage.recordAnswer("speak:" + target, score >= 85);
         renderResult(target, res, score);
       } catch (e) {
-        result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${e.message}</div>
-          <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
+        result.innerHTML = `<div style="color:var(--red);font-weight:700">${Lang.s("Could not hear you", "No pude oírte")}: ${esc(e.message)}</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-top:6px">${Lang.s("Check your microphone permissions.", "Revisa los permisos de tu micrófono.")}</div>`;
       }
       rec.disabled = false;
       rec.textContent = "🎙️ Record";
@@ -1101,11 +1166,11 @@
         <button class="btn-start" id="btn-conv-goto-sounds" style="margin-top:16px;background:var(--blue);color:#fff">Go to Sounds</button>
       </div>`;
     main.innerHTML = `
-      <div class="section-title">🗣️ Conversation</div>
+      <div class="section-title">🗣️ ${Lang.s("Conversation", "Conversación")}</div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div style="font-weight:800">${Lang.s("How it works", "Cómo funciona")}</div>
-          <button class="report-btn ghost" id="btn-conv-report" title="Reportar un fallo de Conversation">⚠️ Report</button>
+          <button class="report-btn ghost" id="btn-conv-report" title="${Lang.s("Report a problem in Conversation", "Reportar un fallo de Conversation")}">⚠️ ${Lang.s("Report", "Reportar")}</button>
         </div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
           ${Lang.s("The app <b>asks you a question out loud</b> and you answer out loud. The score counts the <b>key points</b> of a model answer that you actually said — the free rehearsal of the 🎤 oral exam.",
@@ -1128,11 +1193,11 @@
           <span id="conv-tr-slot"></span>
         </div>
         <div style="margin-bottom:16px">
-          <button class="btn-check" id="btn-conv-record" style="background:var(--red);max-width:240px;margin:0 auto">🎙️ Answer</button>
+          <button class="btn-check" id="btn-conv-record" style="background:var(--red);max-width:240px;margin:0 auto">${Lang.s("🎙️ Answer", "🎙️ Responder")}</button>
         </div>
         <div id="conv-result" style="min-height:60px"></div>
         <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <button class="btn-check" id="btn-conv-next" style="background:var(--green);max-width:180px">Next question →</button>
+          <button class="btn-check" id="btn-conv-next" style="background:var(--green);max-width:180px">${Lang.s("Next question →", "Siguiente pregunta →")}</button>
         </div>
       </div>` : fallback}
     `;
@@ -1151,8 +1216,8 @@
     function openReport() {
       const it = set[idx];
       const ctx = Reports.capture();
-      ctx.prompt = "Conversation — " + (it ? it.question : "");
-      ctx.sentence = lastHeard ? "Heard: “" + lastHeard + "”" : "Todavía no se ha grabado nada";
+      ctx.prompt = Lang.s("Conversation — ", "Conversación — ") + (it ? it.question : "");
+      ctx.sentence = lastHeard ? Lang.s(`Heard: “${lastHeard}”`, `Oído: “${lastHeard}”`) : Lang.s("Nothing recorded yet", "Todavía no se ha grabado nada");
       ctx.feedback = lastScore == null ? "" : lastScore + "/100 (key points)";
       ctx.session = { idx: idx + 1, total: set.length, type: "conversation", itemId: it ? it.id : "" };
       ctx.options = [];
@@ -1183,7 +1248,7 @@
       }
       const rec = document.getElementById("btn-conv-record");
       rec.disabled = false;
-      rec.textContent = "🎙️ Answer";
+      rec.textContent = Lang.s("🎙️ Answer", "🎙️ Responder");
       rec.style.background = "var(--red)";
       lastHeard = "";
       lastScore = null;
@@ -1192,7 +1257,9 @@
     function renderResult(it, heard, sc) {
       const result = document.getElementById("conv-result");
       const color = sc.score >= 85 ? "var(--green)" : sc.score >= 60 ? "var(--orange)" : "var(--red)";
-      const verdict = sc.score >= 85 ? "Excellent!" : sc.score >= 60 ? "Good — keep going" : "Needs work — listen and try again";
+      const verdict = sc.score >= 85 ? Lang.s("Excellent!", "¡Excelente!")
+        : sc.score >= 60 ? Lang.s("Good — keep going", "Bien — sigue así")
+        : Lang.s("Needs work — listen and try again", "Repasa — escucha y vuelve a intentarlo");
       const line = (label, text) => `
         <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
           <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>${label}:</b> ${esc(text)}</span>
@@ -1203,15 +1270,15 @@
         <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:6px">${sc.score}/100</div>
         <div style="font-weight:700;color:${color};margin-bottom:12px">${verdict}</div>
         <div style="font-size:13.5px;margin-bottom:10px">
-          <b style="color:${sc.missing.length ? "var(--orange)" : "var(--green-dark)"}">Key points:</b>
-          ${sc.hit.length}/${it.keys.length} said
+          <b style="color:${sc.missing.length ? "var(--orange)" : "var(--green-dark)"}">${Lang.s("Key points:", "Puntos clave:")}</b>
+          ${Lang.s(`${sc.hit.length}/${it.keys.length} said`, `${sc.hit.length}/${it.keys.length} dichos`)}
           ${sc.missing.length ? `· missing: <span style="color:var(--orange)">${esc(sc.missing.join(", "))}</span>`
             : `· <span style="color:var(--green-dark)">all of them ✓</span>`}
         </div>
-        ${line("Heard", heard)}
-        ${line("Model answer", it.modelAnswer)}
+        ${line(Lang.s("Heard", "Oído"), heard)}
+        ${line(Lang.s("Model answer", "Respuesta modelo"), it.modelAnswer)}
         <div style="margin-top:10px">
-          <button class="report-btn ghost" id="btn-conv-result-report" title="Reportar un fallo de esta respuesta">⚠️ Report</button>
+          <button class="report-btn ghost" id="btn-conv-result-report" title="${Lang.s("Report a problem with this answer", "Reportar un fallo de esta respuesta")}">⚠️ ${Lang.s("Report", "Reportar")}</button>
         </div>`;
       result.querySelectorAll("[data-say-line]").forEach(b => {
         b.addEventListener("click", () => Speech.speak(b.dataset.sayLine));
@@ -1228,27 +1295,27 @@
       const dieWith = (err) => {
         recHandle = null;
         rec.disabled = false;
-        rec.textContent = "🎙️ Answer";
+        rec.textContent = Lang.s("🎙️ Answer", "🎙️ Responder");
         rec.style.background = "var(--red)";
         result.innerHTML =
-          `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(err)}</div>` +
-          '<div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>';
+          `<div style="color:var(--red);font-weight:700">${Lang.s("Could not hear you", "No pude oírte")}: ${esc(err)}</div>` +
+          `<div style="font-size:13px;color:var(--gray-text);margin-top:6px">${Lang.s("Check your microphone permissions.", "Revisa los permisos de tu micrófono.")}</div>`;
       };
       if (recHandle) {
         // manual stop: the learner decides when the answer is over
         const h = recHandle;
         recHandle = null;
         rec.disabled = true;
-        rec.textContent = "⏹ Stopping…";
+        rec.textContent = Lang.s("⏹ Stopping…", "⏹ Parando…");
         const res = await h.stop();
         rec.disabled = false;
-        rec.textContent = "🎙️ Answer";
+        rec.textContent = Lang.s("🎙️ Answer", "🎙️ Responder");
         rec.style.background = "var(--red)";
         if (res && res.error) { dieWith(res.error); return; }
         const heard = (res && res.text) || "";
         if (!heard.trim()) {
           result.innerHTML =
-            '<div style="color:var(--red);font-weight:700">No te he oído — pulsa Answer e inténtalo otra vez</div>';
+            `<div style="color:var(--red);font-weight:700">${Lang.s("I couldn't hear you — press Answer and try again", "No te he oído — pulsa Responder e inténtalo otra vez")}</div>`;
           return;
         }
         const it = set[idx];
@@ -1263,7 +1330,7 @@
       const handle = SpeechPractice.beginRecording("en-US",
         (live) => {
           result.innerHTML =
-            '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>' +
+            `<div style="color:var(--gray-text);font-size:14px"><b>${Lang.s("Listening…", "Escuchando…")}</b> ${Lang.s("speak naturally; press", "habla con naturalidad; pulsa")} <b>${Lang.s("Stop", "Parar")}</b> ${Lang.s("when you're done.", "cuando termines.")}</div>` +
             '<div style="font-size:15px;margin-top:6px;color:var(--text)">' + esc(live) + "</div>";
         },
         dieWith);
@@ -1273,10 +1340,10 @@
         return;
       }
       recHandle = handle;
-      rec.textContent = "⏹ Stop";
+      rec.textContent = Lang.s("⏹ Stop", "⏹ Parar");
       rec.style.background = "var(--orange)";
       result.innerHTML =
-        '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>';
+        `<div style="color:var(--gray-text);font-size:14px"><b>${Lang.s("Listening…", "Escuchando…")}</b> ${Lang.s("speak naturally; press", "habla con naturalidad; pulsa")} <b>${Lang.s("Stop", "Parar")}</b> ${Lang.s("when you're done.", "cuando termines.")}</div>`;
     });
 
     document.getElementById("btn-conv-next").addEventListener("click", () => {
@@ -1308,7 +1375,7 @@
     const saveHist = h => { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-10))); } catch (e) {} };
 
     main.innerHTML = `
-      <div class="section-title">🎤 Oral exam — US job readiness</div>
+      <div class="section-title">🎤 ${Lang.s("Oral exam — US job readiness", "Examen oral — preparación laboral en EE. UU.")}</div>
       <div class="card">
         <div style="font-weight:800;margin-bottom:6px">${Lang.s("What it measures", "Qué mide")}</div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
@@ -1344,7 +1411,9 @@
     let saved = false;
 
     const cefrOf = s => (s >= 85 ? "C1" : s >= 70 ? "B2" : s >= 55 ? "B1" : "A2");
-    const verdictOf = s => (s >= 85 ? "Ready for US interviews" : s >= 70 ? "Close — keep practicing" : "Not yet — keep drilling");
+    const verdictOf = s => (s >= 85 ? Lang.s("Ready for US interviews", "Listo para entrevistas en EE. UU.")
+      : s >= 70 ? Lang.s("Close — keep practicing", "Casi — sigue practicando")
+      : Lang.s("Not yet — keep drilling", "Todavía no — sigue entrenando"));
 
     function gradeError(title, detail, retry) {
       document.getElementById("exam-answer").innerHTML = `
@@ -1361,8 +1430,8 @@
     function openReport() {
       const it = items[i];
       const ctx = Reports.capture();
-      ctx.prompt = "Oral exam — " + (it ? it.question : "");
-      ctx.sentence = heard ? "Heard: “" + heard + "”" : "Todavía no se ha grabado nada";
+      ctx.prompt = Lang.s("Oral exam — ", "Examen oral — ") + (it ? it.question : "");
+      ctx.sentence = heard ? Lang.s(`Heard: “${heard}”`, `Oído: “${heard}”`) : Lang.s("Nothing recorded yet", "Todavía no se ha grabado nada");
       ctx.feedback = results[i] && results[i].score != null ? results[i].score + "/100" : "";
       ctx.session = { idx: i + 1, total: items.length, type: "oral-exam", itemId: it ? it.id : "" };
       ctx.options = [];
@@ -1384,12 +1453,12 @@
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:28px 20px">
           <div style="font-size:40px;margin-bottom:8px">🔒</div>
-          <div style="font-weight:800;margin-bottom:6px">Private exam</div>
-          <p style="color:var(--gray-text);font-size:13.5px;margin-bottom:14px">${esc(msg || "Enter your passphrase to unlock the exam.")}</p>
+          <div style="font-weight:800;margin-bottom:6px">${Lang.s("Private exam", "Examen privado")}</div>
+          <p style="color:var(--gray-text);font-size:13.5px;margin-bottom:14px">${esc(msg || Lang.s("Enter your passphrase to unlock the exam.", "Escribe tu frase de paso para desbloquear el examen."))}</p>
           <input type="password" id="exam-pass" placeholder="Passphrase"
             style="max-width:260px;width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border,#ddd);margin-bottom:12px;font-size:15px">
           <br>
-          <button class="btn-check" id="btn-unlock" style="background:var(--green);max-width:200px">Unlock exam</button>
+          <button class="btn-check" id="btn-unlock" style="background:var(--green);max-width:200px">${Lang.s("Unlock exam", "Desbloquear examen")}</button>
           <div id="unlock-msg" style="color:var(--red);font-weight:700;font-size:13.5px;margin-top:10px"></div>
         </div>`;
       const input = document.getElementById("exam-pass");
@@ -1397,13 +1466,13 @@
       const go = async () => {
         const msg2 = document.getElementById("unlock-msg");
         btn.disabled = true;
-        btn.textContent = "Checking…";
-        const back = t => { btn.disabled = false; btn.textContent = "Unlock exam"; if (msg2) msg2.textContent = t; };
+        btn.textContent = Lang.s("Checking…", "Comprobando…");
+        const back = t => { btn.disabled = false; btn.textContent = Lang.s("Unlock exam", "Desbloquear examen"); if (msg2) msg2.textContent = t; };
         try {
           const res = await api({ ping: true }, input.value);
           if (res.status === 200 && res.body.ok) {
             if (!res.body.configured) {
-              back("The AI keys are not configured yet — the exam opens once they are added.");
+              back(Lang.s("The AI keys are not configured yet — the exam opens once they are added.", "Las claves de IA aún no están configuradas — el examen se abrirá cuando se añadan."));
               return;
             }
             setPass(input.value);
@@ -1411,12 +1480,12 @@
             i = 0; results.length = 0; saved = false;
             renderQuestion();
           } else if (res.status === 401) {
-            back("Wrong passphrase.");
+            back(Lang.s("Wrong passphrase.", "Frase de paso incorrecta."));
           } else {
-            back("Could not check the passphrase (" + res.status + "). Try again.");
+            back(Lang.s("Could not check the passphrase (" + res.status + "). Try again.", "No se pudo comprobar la frase (" + res.status + "). Inténtalo otra vez."));
           }
         } catch (e) {
-          back("Network error — check your connection.");
+          back(Lang.s("Network error — check your connection.", "Error de red — revisa tu conexión."));
         }
       };
       btn.addEventListener("click", go);
@@ -1429,7 +1498,7 @@
       if (recHandle) { recHandle.stop(); recHandle = null; } // never leak the mic
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:26px 20px">
-          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">${esc(it.category)} · Question ${i + 1} of ${items.length}</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">${esc(it.category)} · ${Lang.s(`Question ${i + 1} of ${items.length}`, `Pregunta ${i + 1} de ${items.length}`)}</div>
           <div style="font-size:20px;font-weight:800;line-height:1.6;margin-bottom:8px" id="exam-question">${esc(it.question)}</div>
           <div style="font-size:14px;color:var(--gray-text);margin-bottom:12px">${esc(it.es)}</div>
           <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px">
@@ -1438,7 +1507,7 @@
             ${trPlaceholder(it.question, "en")}
           </div>
           <div style="margin-bottom:14px">
-            <button class="btn-check" id="btn-exam-record" style="background:var(--red);max-width:260px;margin:0 auto">🎙️ Answer</button>
+            <button class="btn-check" id="btn-exam-record" style="background:var(--red);max-width:260px;margin:0 auto">${Lang.s("🎙️ Answer", "🎙️ Responder")}</button>
           </div>
           <div id="exam-answer" style="min-height:40px"></div>
         </div>`;
@@ -1448,17 +1517,17 @@
       const rec = document.getElementById("btn-exam-record");
       const liveBox = (live) => {
         document.getElementById("exam-answer").innerHTML =
-          '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>' +
+          `<div style="color:var(--gray-text);font-size:14px"><b>${Lang.s("Listening…", "Escuchando…")}</b> ${Lang.s("speak naturally; press", "habla con naturalidad; pulsa")} <b>${Lang.s("Stop", "Parar")}</b> ${Lang.s("when you're done.", "cuando termines.")}</div>` +
           '<div style="font-size:15px;margin-top:6px;color:var(--text)">' + esc(live) + "</div>";
       };
       const dieWith = (err) => {
         recHandle = null;
         rec.disabled = false;
-        rec.textContent = "🎙️ Answer";
+        rec.textContent = Lang.s("🎙️ Answer", "🎙️ Responder");
         rec.style.background = "var(--red)";
         document.getElementById("exam-answer").innerHTML =
-          `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(err)}</div>` +
-          '<div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>';
+          `<div style="color:var(--red);font-weight:700">${Lang.s("Could not hear you", "No pude oírte")}: ${esc(err)}</div>` +
+          `<div style="font-size:13px;color:var(--gray-text);margin-top:6px">${Lang.s("Check your microphone permissions.", "Revisa los permisos de tu micrófono.")}</div>`;
       };
       rec.addEventListener("click", async () => {
         if (recHandle) {
@@ -1466,16 +1535,16 @@
           const h = recHandle;
           recHandle = null;
           rec.disabled = true;
-          rec.textContent = "⏹ Stopping…";
+          rec.textContent = Lang.s("⏹ Stopping…", "⏹ Parando…");
           const res = await h.stop();
           rec.disabled = false;
-          rec.textContent = "🎙️ Answer";
+          rec.textContent = Lang.s("🎙️ Answer", "🎙️ Responder");
           rec.style.background = "var(--red)";
           if (res && res.error) { dieWith(res.error); return; }
           heard = (res && res.text) || "";
           if (!heard.trim()) {
             document.getElementById("exam-answer").innerHTML =
-              '<div style="color:var(--red);font-weight:700">No te he oído — pulsa Answer e inténtalo otra vez</div>';
+              `<div style="color:var(--red);font-weight:700">${Lang.s("I couldn't hear you — press Answer and try again", "No te he oído — pulsa Responder e inténtalo otra vez")}</div>`;
             return;
           }
           renderHeard();
@@ -1485,11 +1554,11 @@
         const handle = SpeechPractice.beginRecording("en-US", liveBox, dieWith);
         if (!handle) {
           document.getElementById("exam-answer").innerHTML =
-            '<div style="color:var(--red);font-weight:700">Voice recognition is not available in this browser.</div>';
+            `${Lang.s("Voice recognition is not available in this browser.", "El reconocimiento de voz no está disponible en este navegador.")}`;
           return;
         }
         recHandle = handle;
-        rec.textContent = "⏹ Stop";
+        rec.textContent = Lang.s("⏹ Stop", "⏹ Parar");
         rec.style.background = "var(--orange)";
         liveBox("");
       });
@@ -1499,13 +1568,13 @@
       const panel = document.getElementById("exam-answer");
       panel.innerHTML = `
         <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
-          <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>Heard:</b> “${esc(heard)}”</span>
+          <span style="font-size:14px;color:var(--gray-text);text-align:left"><b>${Lang.s("Heard:", "Oído:")}</b> “${esc(heard)}”</span>
           <button type="button" class="btn-opt-audio" data-say-line="${esc(heard)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
           ${trPlaceholder(heard, "en")}
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <button class="btn-check" id="btn-exam-submit" style="background:var(--green);max-width:220px">Submit for grading</button>
-          <button class="btn-check" id="btn-exam-again" style="background:var(--blue);max-width:160px">🎙️ Try again</button>
+          <button class="btn-check" id="btn-exam-submit" style="background:var(--green);max-width:220px">${Lang.s("Submit for grading", "Enviar a calificar")}</button>
+          <button class="btn-check" id="btn-exam-again" style="background:var(--blue);max-width:160px">🎙️ ${Lang.s("Try again", "Reintentar")}</button>
         </div>`;
       bindTranslateButtons(panel, { from: "en", to: "es" });
       panel.querySelectorAll("[data-say-line]").forEach(b => {
@@ -1521,7 +1590,7 @@
     async function grade() {
       const it = items[i];
       const panel = document.getElementById("exam-answer");
-      panel.innerHTML = '<div style="color:var(--gray-text)">Grading with AI…</div>';
+      panel.innerHTML = `<div style="color:var(--gray-text)">${Lang.s("Grading with AI…", "Calificando con la IA…")}</div>`;
       try {
         const res = await api({
           question: it.question,
@@ -1537,19 +1606,24 @@
           return;
         }
         if (res.status === 429) {
-          gradeError("Today's limit is used up", (res.body && res.body.detail) || "Try again tomorrow.", false);
+          gradeError(Lang.s("Today's limit is used up", "Se agotó el límite de hoy"),
+            (res.body && res.body.detail) || Lang.s("Try again tomorrow.", "Inténtalo mañana."), false);
           return;
         }
         if (res.status !== 200 || res.body.score == null) {
-          gradeError("The AI could not grade right now",
-            res.status === 503 ? "The AI service is unavailable or not configured. Try again in a few minutes."
-                                : "Unexpected answer from the server (" + res.status + ").", true);
+          gradeError(Lang.s("The AI could not grade right now", "La IA no pudo calificar ahora"),
+            res.status === 503
+              ? Lang.s("The AI service is unavailable or not configured. Try again in a few minutes.",
+                       "El servicio de IA no está disponible o no está configurado. Inténtalo en unos minutos.")
+              : Lang.s("Unexpected answer from the server (" + res.status + ").",
+                       "Respuesta inesperada del servidor (" + res.status + ")."), true);
           return;
         }
         results[i] = res.body;
         renderGrade(it, res.body);
       } catch (e) {
-        gradeError("Network error", "Check your connection and try again.", true);
+        gradeError(Lang.s("Network error", "Error de red"),
+          Lang.s("Check your connection and try again.", "Revisa tu conexión e inténtalo otra vez."), true);
       }
     }
 
@@ -1562,23 +1636,23 @@
       const last = i === items.length - 1;
       document.getElementById("exam-answer").innerHTML = `
         <div style="font-size:40px;font-weight:900;color:${color};margin-bottom:2px">${g.score}/100</div>
-        <div style="font-weight:700;color:${color};margin-bottom:10px">${g.cefr || cefrOf(g.score)} · ${g.score >= 85 ? "Strong answer" : g.score >= 60 ? "Good, tighten it up" : "Needs work — study the model"}</div>
+        <div style="font-weight:700;color:${color};margin-bottom:10px">${g.cefr || cefrOf(g.score)} · ${g.score >= 85 ? Lang.s("Strong answer", "Respuesta fuerte") : g.score >= 60 ? Lang.s("Good, tighten it up", "Bien, apriétala un poco") : Lang.s("Needs work — study the model", "Repasa — estudia la respuesta modelo")}</div>
         <div style="max-width:340px;margin:0 auto 10px;text-align:left">
-          ${crit("Grammar", g.grammar)}${crit("Vocabulary", g.vocabulary)}${crit("Fluency", g.fluency)}${crit("Relevance", g.relevance)}
+          ${crit(Lang.s("Grammar", "Gramática"), g.grammar)}${crit(Lang.s("Vocabulary", "Vocabulario"), g.vocabulary)}${crit(Lang.s("Fluency", "Fluidez"), g.fluency)}${crit(Lang.s("Relevance", "Relevancia"), g.relevance)}
         </div>
         ${g.feedbackEs ? `<div style="font-size:13.5px;color:var(--gray-text);margin-bottom:8px;text-align:left">${esc(g.feedbackEs)}</div>` : ""}
         ${(g.corrections || []).length ? `
           <div style="font-size:13px;margin-bottom:8px;text-align:left">
-            <b style="color:var(--orange)">Fix:</b>
+            <b style="color:var(--orange)">${Lang.s("Fix:", "Corrige:")}</b>
             ${g.corrections.map(c => `<div style="margin-top:2px">“${esc(c.got)}” → <span style="color:var(--green-dark)">${esc(c.fix)}</span></div>`).join("")}
           </div>` : ""}
         <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
-          <span style="font-size:13.5px;color:var(--gray-text);text-align:left"><b>Model answer:</b> ${esc(g.betterAnswer || it.modelAnswer)}</span>
+          <span style="font-size:13.5px;color:var(--gray-text);text-align:left"><b>${Lang.s("Model answer:", "Respuesta modelo:")}</b> ${esc(g.betterAnswer || it.modelAnswer)}</span>
           <button type="button" class="btn-opt-audio" data-say-line="${esc(g.betterAnswer || it.modelAnswer)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>
           ${trPlaceholder(g.betterAnswer || it.modelAnswer, "en")}
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <button class="btn-check" id="btn-exam-next" style="background:var(--green);max-width:220px">${last ? "See your result →" : "Next question →"}</button>
+          <button class="btn-check" id="btn-exam-next" style="background:var(--green);max-width:220px">${last ? Lang.s("See your result →", "Ver tu resultado →") : Lang.s("Next question →", "Siguiente pregunta →")}</button>
           <button class="report-btn ghost" id="btn-exam-report">⚠️ Report</button>
         </div>`;
       const panel = document.getElementById("exam-answer");
@@ -1609,10 +1683,10 @@
       const color = avg >= 85 ? "var(--green)" : avg >= 70 ? "var(--orange)" : "var(--red)";
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:28px 20px">
-          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">Your result — ${scores.length} answers graded</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">${Lang.s(`Your result — ${scores.length} answers graded`, `Tu resultado — ${scores.length} respuestas calificadas`)}</div>
           <div style="font-size:52px;font-weight:900;color:${color};margin-bottom:4px">${avg}/100</div>
           <div style="font-weight:800;color:${color};margin-bottom:4px">${cefrOf(avg)} · ${verdictOf(avg)}</div>
-          <div style="font-size:13px;color:var(--gray-text);margin-bottom:14px">Saved on this device</div>
+          <div style="font-size:13px;color:var(--gray-text);margin-bottom:14px">${Lang.s("Saved on this device", "Guardado en este dispositivo")}</div>
           <div style="max-width:360px;margin:0 auto 14px;text-align:left">
             ${items.map((it, k) => `
               <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.15)">
@@ -1622,12 +1696,12 @@
           </div>
           ${hist.length > 1 ? `
           <div style="font-size:13px;color:var(--gray-text);margin-bottom:12px;text-align:left;max-width:360px;margin-left:auto;margin-right:auto">
-            <b>Attempts:</b>
+            <b>${Lang.s("Attempts:", "Intentos:")}</b>
             ${hist.map(h => `<div>${esc(h.date)} — ${h.score}/100 (${esc(h.cefr)})</div>`).join("")}
           </div>` : ""}
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-            <button class="btn-check" id="btn-exam-retake" style="background:var(--blue);max-width:180px">🔁 Retake</button>
-            <button class="btn-check" id="btn-exam-lessons" style="background:var(--green);max-width:180px">Back to Lessons</button>
+            <button class="btn-check" id="btn-exam-retake" style="background:var(--blue);max-width:180px">🔁 ${Lang.s("Retake", "Repetir")}</button>
+            <button class="btn-check" id="btn-exam-lessons" style="background:var(--green);max-width:180px">${Lang.s("Back to Lessons", "Volver a Lessons")}</button>
           </div>
         </div>`;
       document.getElementById("btn-exam-retake").addEventListener("click", () => {
@@ -1641,8 +1715,8 @@
       // verify the stored passphrase before showing anything else
       api({ ping: true }).then(res => {
         if (res.status === 200 && res.body.ok && res.body.configured) renderQuestion();
-        else if (res.status === 401) { clearPass(); pass = ""; renderGate("Wrong passphrase."); }
-        else if (res.status === 200 && res.body.ok) renderGate("The AI keys are not configured yet — the exam opens once they are added.");
+        else if (res.status === 401) { clearPass(); pass = ""; renderGate(Lang.s("Wrong passphrase.", "Frase de paso incorrecta.")); }
+        else if (res.status === 200 && res.body.ok) renderGate(Lang.s("The AI keys are not configured yet — the exam opens once they are added.", "Las claves de IA aún no están configuradas — el examen se abrirá cuando se añadan."));
         else renderGate();
       }).catch(() => renderGate("Could not reach the server — check your connection."));
     } else {
@@ -1663,42 +1737,50 @@
         <span class="p-icon">${ex.icon}</span>
         <span>
           <span class="p-title">${ex.title}</span>
-          <span class="p-desc">${ex.count} questions · ${ex.minutes} min · pass: ${ex.pass}</span>
+          <span class="p-desc">${Lang.s(`${ex.count} questions · ${ex.minutes} min · pass: ${ex.pass}`, `${ex.count} preguntas · ${ex.minutes} min · aprueba con ${ex.pass}`)}</span>
           ${ex.desc ? `<span class="p-desc">${ex.desc}</span>` : ""}
           ${(() => { const last = history.filter(h => h.id === ex.id).pop();
-            return last ? `<span class="p-desc" style="color:${last.passed ? "var(--green)" : "var(--red)"}">Last: ${last.score}/${last.total} ${last.passed ? "✅" : "❌"}</span>` : ""; })()}
+            return last ? `<span class="p-desc" style="color:${last.passed ? "var(--green)" : "var(--red)"}">${Lang.s(`Last: ${last.score}/${last.total}`, `Último: ${last.score}/${last.total}`)} ${last.passed ? "✅" : "❌"}</span>` : ""; })()}
         </span>
       </button>`;
     main.innerHTML = `
-      <div class="section-title">Exams</div>
-      <p style="color:var(--gray-text);margin-bottom:16px;font-size:14px">Timed tests with deferred feedback — no hints, no explanations until the end. Pass to earn your certificate.</p>
+      <div class="section-title">${Lang.s("Exams", "Exámenes")}</div>
+      <p style="color:var(--gray-text);margin-bottom:16px;font-size:14px">${Lang.s("Timed tests with deferred feedback — no hints, no explanations until the end. Pass to earn your certificate.",
+                                                                                  "Tests con cronómetro y retroalimentación diferida — sin pistas ni explicaciones hasta el final. Aprueba para obtener tu certificado.")}</p>
 
       <div class="card" style="margin-bottom:16px">
-        <div style="font-weight:800;margin-bottom:8px">🧭 What these levels mean</div>
+        <div style="font-weight:800;margin-bottom:8px">🧭 ${Lang.s("What these levels mean", "Qué significan estos niveles")}</div>
         <p style="font-size:13.5px;color:var(--gray-text);line-height:1.5;margin-bottom:8px">
-          These are <b>practice tests, not official exams</b>. The level tags (A1–B2) follow the
+          ${Lang.s(
+            `These are <b>practice tests, not official exams</b>. The level tags (A1–B2) follow the
           <b>CEFR</b>, the European scale for language levels, which is also the scale many
           international English tests report on. Questions are drawn from
           items in this app tagged with that level, so the difficulty is similar to it,
-          but no certificate here is officially recognised.
+          but no certificate here is officially recognized.`,
+            `Son <b>tests de práctica, no exámenes oficiales</b>. Las etiquetas de nivel (A1–B2) siguen el
+          <b>MCER</b>, la escala europea de niveles de idiomas, que también usan muchos
+          exámenes internacionales de inglés. Las preguntas salen de
+          elementos de esta app marcados con ese nivel, así que la dificultad es parecida,
+          pero ningún certificado de aquí está oficialmente reconocido.`)}
         </p>
-        <p style="font-size:13px;color:var(--gray-text)">We only offer levels we can back with tagged questions: A1, A2, B1 and B2. No C1/C2 yet — there aren't enough tagged items to make them honest.</p>
+        <p style="font-size:13px;color:var(--gray-text)">${Lang.s("We only offer levels we can back with tagged questions: A1, A2, B1 and B2. No C1/C2 yet — there aren't enough tagged items to make them honest.",
+                                                                  "Solo ofrecemos niveles que podemos respaldar con preguntas etiquetadas: A1, A2, B1 y B2. Todavía no hay C1/C2 — no hay suficientes elementos etiquetados para hacerlos honestos.")}</p>
       </div>
 
       ${levels.length ? `
-      <div style="font-weight:800;margin:0 0 10px">🎯 Level practice</div>
+      <div style="font-weight:800;margin:0 0 10px">🎯 ${Lang.s("Level practice", "Práctica por niveles")}</div>
       <div class="practice-grid" id="exams-levels">
         ${levels.map(card).join("")}
       </div>` : ""}
 
-      <div style="font-weight:800;margin:16px 0 10px">🧪 Topic tests</div>
+      <div style="font-weight:800;margin:16px 0 10px">🧪 ${Lang.s("Topic tests", "Tests por tema")}</div>
       <div class="practice-grid" id="exams-topics">
         ${topics.map(card).join("")}
       </div>
 
       ${history.length > 0 ? `
       <div class="card" style="margin-top:16px">
-        <div style="font-weight:800;margin-bottom:12px">📜 Exam history</div>
+        <div style="font-weight:800;margin-bottom:12px">📜 ${Lang.s("Exam history", "Historial de exámenes")}</div>
         <ul class="weak-list cols-3">
           ${history.slice(-10).reverse().map(h => `
             <li>
@@ -1714,9 +1796,10 @@
         if (!exam) return;
         const go = await Dialog.confirm({
           title: exam.title,
-          message: `${exam.count} questions · ${exam.minutes} minutes\nPass score: ${exam.pass}/${exam.count}\n\nTimer starts immediately. No feedback until the end.`,
-          okLabel: "Start",
-          cancelLabel: "Cancel"
+          message: Lang.s(`${exam.count} questions · ${exam.minutes} minutes\nPass score: ${exam.pass}/${exam.count}\n\nTimer starts immediately. No feedback until the end.`,
+                          `${exam.count} preguntas · ${exam.minutes} minutos\nNota de aprobado: ${exam.pass}/${exam.count}\n\nEl cronómetro empieza ya. Sin retroalimentación hasta el final.`),
+          okLabel: Lang.s("Start", "Empezar"),
+          cancelLabel: Lang.s("Cancel", "Cancelar")
         });
         if (go) startSession(Games.buildExam(exam.id), false, { isExam: true, exam });
       });
@@ -1759,7 +1842,8 @@
       }
       const cls = isFuture ? "hm-cell hm-future" : active ? "hm-cell hm-on" : isToday ? "hm-cell hm-today" : "hm-cell hm-off";
       const mins = daySecs > 0 ? Storage.formatStudyTime(daySecs) : "";
-      cells += `<div class="${cls}" title="${iso}${active ? " — studied" : ""}${mins ? " · " + mins : ""}"></div>`;
+      const studiedLabel = Lang.s(" — studied", " — estudiado");
+      cells += `<div class="${cls}" title="${iso}${active ? studiedLabel : ""}${mins ? " · " + mins : ""}"></div>`;
     }
     const monthRow = Array.from({ length: weeks }, (_, w) => `<div class="hm-month">${monthLabels[w] || ""}</div>`).join("");
     const todayIso = today.toISOString().slice(0, 10);
@@ -1769,12 +1853,12 @@
         <div class="hm-months">${monthRow}</div>
         <div class="hm-grid">${cells}</div>
         <div class="hm-legend">
-          <span>Less</span>
+          <span>${Lang.s("Less", "Menos")}</span>
           <span class="hm-cell hm-off"></span>
           <span class="hm-cell hm-on"></span>
-          <span>More</span>
+          <span>${Lang.s("More", "Más")}</span>
         </div>
-        ${todaySecs > 0 ? `<div class="hm-today-time">⏱ Today: ${Storage.formatStudyTime(todaySecs)}</div>` : ""}
+        ${todaySecs > 0 ? `<div class="hm-today-time">${Lang.s(`⏱ Today: ${Storage.formatStudyTime(todaySecs)}`, `⏱ Hoy: ${Storage.formatStudyTime(todaySecs)}`)}</div>` : ""}
       </div>`;
   }
 
@@ -1799,18 +1883,18 @@
     // Asked on an earlier day too → ❗ so the learner can see why the app is
     // repeating a word (report [9]: "esta palabra te la pregunté ya ayer").
     const repeatMark = id => st[id] && st[id].prevLast
-      ? ` <span title="Ya te la preguntaron el ${st[id].prevLast} — no la tenías sabida">❗</span>`
+      ? ` <span title="${Lang.s(`Already asked on ${st[id].prevLast} — you didn't know it yet`, `Ya te la preguntaron el ${st[id].prevLast} — no la tenías sabida`)}">❗</span>`
       : "";
     const lockedRow = `
       <li class="dw-hidden">
-        <span>🔒 Palabra de hoy · oculta hasta responderla</span>
+        <span>${Lang.s("🔒 Word of the day · hidden until you answer it", "🔒 Palabra de hoy · oculta hasta responderla")}</span>
         <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:var(--gray-text)">⏳</span>
       </li>`;
     const wordRow = (w, showFails) => pendingToday(w.id) ? lockedRow : `
       <li>
         <span>
-          <b>${w.en}</b><button type="button" class="btn-opt-audio dw-say" data-say="${esc(w.en)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>${w.work ? ` <span title="palabra de trabajo">💼</span>` : ""}
-          <span style="font-size:12px;color:var(--gray-text)"> · ${w.posEs}</span>
+          <b>${w.en}</b><button type="button" class="btn-opt-audio dw-say" data-say="${esc(w.en)}" title="Escuchar / Listen">${Games.SPEAKER_SVG}</button>${w.work ? ` <span title="${Lang.s("work word", "palabra de trabajo")}">💼</span>` : ""}
+          <span style="font-size:12px;color:var(--gray-text)"> · ${Lang.s(POS_EN[w.pos] || w.posEs, w.posEs)}</span>
           <br><span style="color:var(--green-dark);font-weight:700">${w.es}</span>
         </span>
         <span style="text-align:right;white-space:nowrap;font-size:13px;font-weight:800;color:${
@@ -1824,62 +1908,82 @@
       </li>`;
 
     main.innerHTML = `
-      <div class="section-title">📆 Daily words</div>
+      <div class="section-title">📆 ${Lang.s("Daily words", "Palabras del día")}</div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
-            <div style="font-weight:800;font-size:17px">Día ${plan.dayNum}</div>
-            <div style="color:var(--gray-text);font-size:14px">${plan.known} sabidas de ${plan.deckSize} · ${plan.asked} preguntadas</div>
+            <div style="font-weight:800;font-size:17px">${Lang.s(`Day ${plan.dayNum}`, `Día ${plan.dayNum}`)}</div>
+            <div style="color:var(--gray-text);font-size:14px">${Lang.s(`${plan.known} known of ${plan.deckSize} · ${plan.asked} asked`, `${plan.known} sabidas de ${plan.deckSize} · ${plan.asked} preguntadas`)}</div>
           </div>
-          <div style="color:var(--gray-text);font-size:14px;text-align:right">Mañana: ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas</div>
+          <div style="color:var(--gray-text);font-size:14px;text-align:right">${Lang.s(`Tomorrow: ${plan.tomorrowFailed} failed + ${plan.tomorrowNew} new`, `Mañana: ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas`)}</div>
         </div>
         <div style="background:var(--gray-border,#eee);border-radius:8px;height:10px;margin-top:12px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:var(--green);border-radius:8px"></div>
         </div>
-        <div style="font-size:12px;color:var(--gray-text);margin-top:6px">${pct}% sabido · aciertas → se olvida para siempre; fallas → se anota y vuelve mañana</div>
+        <div style="font-size:12px;color:var(--gray-text);margin-top:6px">${Lang.s(
+          `${pct}% known · right answer → forgotten forever; wrong → noted and back tomorrow`,
+          `${pct}% sabido · aciertas → se olvida para siempre; fallas → se anota y vuelve mañana`)}</div>
       </div>
 
       ${!done ? `
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">🎯</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${pending} ${pending === 1 ? "palabra" : "palabras"} ${pending === 1 ? "te espera" : "te esperan"}</div>
-        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">Sin trampas: las de hoy salen aquí abajo cerradas —sin palabra ni significado— hasta que respondas cada una en el test. Teclea el significado en español.</p>
-        <button class="btn-start" id="btn-dw-start" style="margin:0 auto">Empezar</button>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${Lang.s(
+          `${pending} ${pending === 1 ? "word" : "words"} ${pending === 1 ? "is waiting" : "are waiting"} for you`,
+          `${pending} ${pending === 1 ? "palabra" : "palabras"} ${pending === 1 ? "te espera" : "te esperan"}`)}</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">${Lang.s(
+          "No tricks: today's words show up below locked — no word, no meaning — until you answer each one in the test. Type the Spanish meaning.",
+          "Sin trampas: las de hoy salen aquí abajo cerradas —sin palabra ni significado— hasta que respondas cada una en el test. Teclea el significado en español.")}</p>
+        <button class="btn-start" id="btn-dw-start" style="margin:0 auto">${Lang.s("Start", "Empezar")}</button>
       </div>` : `
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">✅</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Las de hoy completadas</div>
-        <p style="color:var(--gray-text);font-size:14px">Mañana tocan ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas. ¡Buen trabajo!</p>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${Lang.s("Today's words completed", "Las de hoy completadas")}</div>
+        <p style="color:var(--gray-text);font-size:14px">${Lang.s(
+          `Tomorrow: ${plan.tomorrowFailed} failed + ${plan.tomorrowNew} new. Great job!`,
+          `Mañana tocan ${plan.tomorrowFailed} falladas + ${plan.tomorrowNew} nuevas. ¡Buen trabajo!`)}</p>
       </div>`}
 
       <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">🎯 Las de hoy</div>
+        <div style="font-weight:800;margin-bottom:4px">🎯 ${Lang.s("Today's words", "Las de hoy")}</div>
         ${done
-          ? `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">Las de hoy ya respondidas: aquí puedes repasarlas con su significado.</p>`
-          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${pending} sin responder de ${todayWords.length}. Cada una aparece oculta y se descubre al responderla en el test.</p>`}
+          ? `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${Lang.s(
+              "Today's words already answered: you can review them here with their meaning.",
+              "Las de hoy ya respondidas: aquí puedes repasarlas con su significado.")}</p>`
+          : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${Lang.s(
+              `${pending} of ${todayWords.length} unanswered. Each one shows up hidden and is revealed when you answer it in the test.`,
+              `${pending} sin responder de ${todayWords.length}. Cada una aparece oculta y se descubre al responderla en el test.`)}</p>`}
         <ul class="weak-list cols-3" id="dw-today-list">${todayWords.map(w => wordRow(w, false)).join("")}</ul>
       </div>
 
       <div class="card text-center" style="padding:24px">
         <div style="font-size:34px;margin-bottom:6px">♾️</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Práctica infinita</div>
-        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">De la palabra más usada a la menos, hasta que te canses. Las que aciertas desaparecen para siempre; las que fallas se anotan. Pulsa ✕ cuando quieras parar — te llevas tu XP.</p>
-        ${Storage.infiniteCount() > 0 ? `<div style="font-size:13.5px;margin:-8px 0 16px;color:var(--gray-text)">Llevas <b style="color:var(--purple)">♾️ ${Storage.infiniteCount()}</b> palabras practicadas — el contador no se reinicia al salir.</div>` : ""}
-        <button class="btn-start" id="btn-dw-infinite" style="margin:0 auto;background:var(--purple)">Seguir con palabras</button>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${Lang.s("Endless practice", "Práctica infinita")}</div>
+        <p style="color:var(--gray-text);font-size:14px;margin-bottom:16px">${Lang.s(
+          "From the most used word to the least, until you get tired. The ones you get right disappear forever; the ones you miss are noted. Press ✕ whenever you want to stop — you keep your XP.",
+          "De la palabra más usada a la menos, hasta que te canses. Las que aciertas desaparecen para siempre; las que fallas se anotan. Pulsa ✕ cuando quieras parar — te llevas tu XP.")}</p>
+        ${Storage.infiniteCount() > 0 ? `<div style="font-size:13.5px;margin:-8px 0 16px;color:var(--gray-text)">${Lang.s(
+          `You have <b style="color:var(--purple)">♾️ ${Storage.infiniteCount()}</b> words practiced — the counter does not reset when you leave.`,
+          `Llevas <b style="color:var(--purple)">♾️ ${Storage.infiniteCount()}</b> palabras practicadas — el contador no se reinicia al salir.`)}</div>` : ""}
+        <button class="btn-start" id="btn-dw-infinite" style="margin:0 auto;background:var(--purple)">${Lang.s("Keep going with words", "Seguir con palabras")}</button>
       </div>
 
       <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">🔁 Palabras de días anteriores</div>
+        <div style="font-weight:800;margin-bottom:4px">🔁 ${Lang.s("Words from earlier days", "Palabras de días anteriores")}</div>
         ${failedWords.length === 0
-          ? `<p style="color:var(--gray-text);font-size:13.5px">Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉</p>`
+          ? `<p style="color:var(--gray-text);font-size:13.5px">${Lang.s(
+              "None missed: everything you have touched you already know. 🎉",
+              "Ninguna fallada: todo lo que has tocado ya lo sabes. 🎉")}</p>`
           : `<p style="color:var(--gray-text);font-size:13.5px;margin-bottom:10px">${done
-              ? "Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas."
-              : `${plan.failedIds.length} anotadas. Las de días anteriores ya se ven; las de hoy siguen ocultas hasta el test.`}</p>
+              ? Lang.s("You still don't know these: they come back tomorrow and you can study them here.",
+                       "Estas todavía no te las sabes: vuelven mañana y aquí puedes estudiarlas.")
+              : Lang.s(`${plan.failedIds.length} noted. Earlier days are already visible; today's stay hidden until the test.`,
+                       `${plan.failedIds.length} anotadas. Las de días anteriores ya se ven; las de hoy siguen ocultas hasta el test.`)}</p>
              <ul class="weak-list cols-3" id="dw-failed-list"></ul>
              <div class="dw-pager" id="dw-failed-pager" hidden>
-               <button class="btn-more" id="dw-failed-more">⬇️ See more</button>
+               <button class="btn-more" id="dw-failed-more">⬇️ ${Lang.s("See more", "Ver más")}</button>
                <span id="dw-failed-shown" style="font-size:12.5px;color:var(--gray-text)"></span>
-               <span id="dw-failed-done" style="display:none;font-size:12.5px;color:var(--gray-text)">✅ No more words</span>
+               <span id="dw-failed-done" style="display:none;font-size:12.5px;color:var(--gray-text)">✅ ${Lang.s("No more words", "No hay más palabras")}</span>
              </div>`}
       </div>
     `;
@@ -1917,8 +2021,9 @@
       const qs = Games.buildDailyWordsFromIds(Storage.dwNextBatch(5));
       if (!qs.length) {
         Dialog.alert({
-          title: "Nothing to practice today",
-          message: "No quedan palabras por preguntar hoy: vuelve mañana."
+          title: Lang.s("Nothing to practice today", "Nada que practicar hoy"),
+          message: Lang.s("No words left to ask today: come back tomorrow.",
+                          "No quedan palabras por preguntar hoy: vuelve mañana.")
         });
         return;
       }
@@ -1934,39 +2039,40 @@
     const acc = totalAnswers ? Math.round((totalCorrect / totalAnswers) * 100) : 0;
     const isAdm = !!(CloudSync.isAdmin && CloudSync.isAdmin());
     main.innerHTML = `
-      <div class="section-title">Your stats</div>
+      <div class="section-title">${Lang.s("Your stats", "Tus estadísticas")}</div>
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-value">${data.xp || 0}</div><div class="stat-label">Total XP</div></div>
-        <div class="stat-card"><div class="stat-value">🔥 ${data.streak || 0}</div><div class="stat-label">Day streak</div></div>
-        <div class="stat-card"><div class="stat-value">${data.lessonsCompleted || 0}</div><div class="stat-label">Lessons done</div></div>
-        <div class="stat-card"><div class="stat-value">${data.practicedCount || 0}</div><div class="stat-label">Practice sessions</div></div>
-        <div class="stat-card"><div class="stat-value">${totalAnswers}</div><div class="stat-label">Total answers</div></div>
-        <div class="stat-card"><div class="stat-value">${acc}%</div><div class="stat-label">Accuracy</div></div>
-        <div class="stat-card"><div class="stat-value" style="font-size:24px">⏱ ${Storage.formatStudyTime(Storage.studySeconds(), { short: true })}</div><div class="stat-label">Study time</div></div>
+        <div class="stat-card"><div class="stat-value">${data.xp || 0}</div><div class="stat-label">${Lang.s("Total XP", "XP total")}</div></div>
+        <div class="stat-card"><div class="stat-value">🔥 ${data.streak || 0}</div><div class="stat-label">${Lang.s("Day streak", "Racha de días")}</div></div>
+        <div class="stat-card"><div class="stat-value">${data.lessonsCompleted || 0}</div><div class="stat-label">${Lang.s("Lessons done", "Lecciones hechas")}</div></div>
+        <div class="stat-card"><div class="stat-value">${data.practicedCount || 0}</div><div class="stat-label">${Lang.s("Practice sessions", "Sesiones de práctica")}</div></div>
+        <div class="stat-card"><div class="stat-value">${totalAnswers}</div><div class="stat-label">${Lang.s("Total answers", "Respuestas totales")}</div></div>
+        <div class="stat-card"><div class="stat-value">${acc}%</div><div class="stat-label">${Lang.s("Accuracy", "Precisión")}</div></div>
+        <div class="stat-card"><div class="stat-value" style="font-size:24px">⏱ ${Storage.formatStudyTime(Storage.studySeconds(), { short: true })}</div><div class="stat-label">${Lang.s("Study time", "Tiempo de estudio")}</div></div>
       </div>
       <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">📅 Study activity</div>
-        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px">Last 20 weeks. Each square is a day — darker = you studied.</p>
+        <div style="font-weight:800;margin-bottom:4px">📅 ${Lang.s("Study activity", "Actividad de estudio")}</div>
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px">${Lang.s("Last 20 weeks. Each square is a day — darker = you studied.",
+                                                                                    "Últimas 20 semanas. Cada cuadrado es un día — más oscuro = estudiaste.")}</p>
         ${heatmapHTML()}
       </div>
       <div class="card">
-        <div style="font-weight:800;margin-bottom:12px">Content loaded</div>
+        <div style="font-weight:800;margin-bottom:12px">${Lang.s("Content loaded", "Contenido cargado")}</div>
         <ul class="weak-list cols-3">
-          <li><span>Grammar exercises</span><span>${window.GRAMMAR.length}</span></li>
-          <li><span>False friends</span><span>${window.FALSE_FRIENDS.length}</span></li>
-          <li><span>Phrasal verbs</span><span>${window.PHRASAL_VERBS.length}</span></li>
-          <li><span>Connectors</span><span>${window.CONNECTORS.length}</span></li>
-          <li><span>Tech vocabulary</span><span>${window.TECH_VOCAB.length}</span></li>
-          <li><span>Your Stack (Next/Nest/Prisma/Stripe)</span><span>${window.TECH_STACK.length}</span></li>
-          <li><span>Daily Life US</span><span>${window.DAILY_LIFE.length}</span></li>
-          <li><span>Meeting dialogues</span><span>${window.MEETINGS.length}</span></li>
-          <li><span>Listening phrases</span><span>${window.LISTENING.length}</span></li>
-          <li><span>Interview questions</span><span>${window.INTERVIEW.length}</span></li>
-          <li><span>Reading texts</span><span>${window.READING.length}</span></li>
-          <li><span>Numbers/dates</span><span>${window.NUMBERS_DATES.length}</span></li>
-          <li><span>HR vocabulary</span><span>${window.HR_VOCAB.length}</span></li>
-          <li><span>Pronunciation sounds</span><span>${window.PRON.vowels.length + window.PRON.consonants.length}</span></li>
-          <li><span>Fast speech (gonna, wanna…)</span><span>${window.REDUCTIONS.length}</span></li>
+          <li><span>${Lang.s("Grammar exercises", "Ejercicios de gramática")}</span><span>${window.GRAMMAR.length}</span></li>
+          <li><span>${Lang.s("False friends", "Falsos amigos")}</span><span>${window.FALSE_FRIENDS.length}</span></li>
+          <li><span>${Lang.s("Phrasal verbs", "Verbos frasales")}</span><span>${window.PHRASAL_VERBS.length}</span></li>
+          <li><span>${Lang.s("Connectors", "Conectores")}</span><span>${window.CONNECTORS.length}</span></li>
+          <li><span>${Lang.s("Tech vocabulary", "Vocabulario técnico")}</span><span>${window.TECH_VOCAB.length}</span></li>
+          <li><span>${Lang.s("Your Stack (Next/Nest/Prisma/Stripe)", "Tu stack (Next/Nest/Prisma/Stripe)")}</span><span>${window.TECH_STACK.length}</span></li>
+          <li><span>${Lang.s("Daily Life US", "Daily Life US")}</span><span>${window.DAILY_LIFE.length}</span></li>
+          <li><span>${Lang.s("Meeting dialogues", "Diálogos de reuniones")}</span><span>${window.MEETINGS.length}</span></li>
+          <li><span>${Lang.s("Listening phrases", "Frases de listening")}</span><span>${window.LISTENING.length}</span></li>
+          <li><span>${Lang.s("Interview questions", "Preguntas de entrevista")}</span><span>${window.INTERVIEW.length}</span></li>
+          <li><span>${Lang.s("Reading texts", "Textos de lectura")}</span><span>${window.READING.length}</span></li>
+          <li><span>${Lang.s("Numbers/dates", "Números/fechas")}</span><span>${window.NUMBERS_DATES.length}</span></li>
+          <li><span>${Lang.s("HR vocabulary", "Vocabulario de RR. HH.")}</span><span>${window.HR_VOCAB.length}</span></li>
+          <li><span>${Lang.s("Pronunciation sounds", "Sonidos de pronunciación")}</span><span>${window.PRON.vowels.length + window.PRON.consonants.length}</span></li>
+          <li><span>${Lang.s("Fast speech (gonna, wanna…)", "Habla rápida (gonna, wanna…)")}</span><span>${window.REDUCTIONS.length}</span></li>
         </ul>
       </div>
       ${isAdm ? `
@@ -2006,7 +2112,7 @@
         `}
       </div>
       <div class="card text-center">
-        <button class="btn-check" id="btn-reset" style="background:var(--red);max-width:240px;margin:0 auto">Reset progress</button>
+        <button class="btn-check" id="btn-reset" style="background:var(--red);max-width:240px;margin:0 auto">${Lang.s("Reset progress", "Reiniciar progreso")}</button>
       </div>
     `;
     const repCount = document.getElementById("rep-count");
@@ -2020,26 +2126,27 @@
     }));
     const repDl = document.getElementById("rep-dl");
     if (repDl) repDl.addEventListener("click", () => {
-      if (Reports.downloadAll()) Reports.toast("✓ Archivo descargado: " + Reports.FILENAME);
-      else Reports.toast("Todavía no hay informes");
+      if (Reports.downloadAll()) Reports.toast(Lang.s("✓ File downloaded: ", "✓ Archivo descargado: ") + Reports.FILENAME);
+      else Reports.toast(Lang.s("No reports yet", "Todavía no hay informes"));
     });
     const repClear = document.getElementById("rep-clear");
     if (repClear) repClear.addEventListener("click", async () => {
       if (!Reports.count()) { Reports.toast("No hay informes"); return; }
       const go = await Dialog.confirm({
-        title: "Delete all saved reports",
-        message: "Delete all saved reports? They are removed from this device and from the cloud on the next sync.",
-        okLabel: "Delete",
-        cancelLabel: "Cancel"
+        title: Lang.s("Delete all saved reports", "Borrar todos los reportes guardados"),
+        message: Lang.s("Delete all saved reports? They are removed from this device and from the cloud on the next sync.",
+                        "¿Borrar todos los reportes guardados? Se eliminan de este dispositivo y de la nube en la próxima sincronización."),
+        okLabel: Lang.s("Delete", "Borrar"),
+        cancelLabel: Lang.s("Cancel", "Cancelar")
       });
       if (go) { Reports.clear(); viewStats(); }
     });
     document.getElementById("btn-reset").addEventListener("click", async () => {
       const go = await Dialog.confirm({
-        title: "Reset progress",
-        message: "Reset all XP, streak and stats?",
-        okLabel: "Reset",
-        cancelLabel: "Cancel"
+        title: Lang.s("Reset progress", "Reiniciar progreso"),
+        message: Lang.s("Reset all XP, streak and stats?", "¿Reiniciar todo el XP, la racha y las estadísticas?"),
+        okLabel: Lang.s("Reset", "Reiniciar"),
+        cancelLabel: Lang.s("Cancel", "Cancelar")
       });
       if (go) {
         Storage.reset();
@@ -2082,16 +2189,18 @@
           const payload = JSON.parse(reader.result);
           if (payload.app !== "english-coach" || !payload.progress) {
             await Dialog.alert({
-              title: "Not a progress file",
-              message: "This doesn't look like a valid English Coach progress file."
+              title: Lang.s("Not a progress file", "No es un archivo de progreso"),
+              message: Lang.s("This doesn't look like a valid English Coach progress file.",
+                              "Esto no parece un archivo de progreso válido de English Coach.")
             });
             return;
           }
           const go = await Dialog.confirm({
-            title: "Import progress",
-            message: "Import progress? This will REPLACE your current progress on this device.",
-            okLabel: "Import",
-            cancelLabel: "Cancel"
+            title: Lang.s("Import progress", "Importar progreso"),
+            message: Lang.s("Import progress? This will REPLACE your current progress on this device.",
+                            "¿Importar progreso? Esto REEMPLAZA tu progreso actual en este dispositivo."),
+            okLabel: Lang.s("Import", "Importar"),
+            cancelLabel: Lang.s("Cancel", "Cancelar")
           });
           if (!go) return;
           localStorage.setItem("englishCoach.v1", JSON.stringify(payload.progress));
@@ -2101,8 +2210,9 @@
           applyTheme();
           refreshHeader();
           await Dialog.alert({
-            title: "Progress imported",
-            message: "Progress imported! XP: " + (payload.progress.xp || 0) + " · Streak: " + (payload.progress.streak || 0)
+            title: Lang.s("Progress imported", "Progreso importado"),
+            message: Lang.s(`Progress imported! XP: ${payload.progress.xp || 0} · Streak: ${payload.progress.streak || 0}`,
+                            `¡Progreso importado! XP: ${payload.progress.xp || 0} · Racha: ${payload.progress.streak || 0}`)
           });
           // push the import to the account right away — don't wait for the
           // next page load's boot sync
@@ -2111,7 +2221,8 @@
           }
           viewStats();
         } catch (err) {
-          await Dialog.alert({ title: "Could not read the file", message: "Could not read the file: " + err.message });
+          await Dialog.alert({ title: Lang.s("Could not read the file", "No se pudo leer el archivo"),
+            message: Lang.s(`Could not read the file: ${err.message}`, `No se pudo leer el archivo: ${err.message}`) });
         }
       };
       reader.readAsText(file);
@@ -2131,7 +2242,7 @@
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:10px;line-height:1.5">
           Reportes enviados por <b>todos los usuarios</b> — el feed para mejorar la app.
         </p>
-        <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px">📋 Read every user's report</button>`;
+        <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px">📋 ${Lang.s("Read every user's report", "Lee los reportes de todos los usuarios")}</button>`;
       main.appendChild(adminCard);
       adminCard.querySelector("#btn-admin-reports")
         .addEventListener("click", () => navigate("admin-reports"));
@@ -2141,10 +2252,10 @@
   // ---------- admin: every user's reports (role = admin in the database) ----------
   async function viewAdminReports() {
     main.innerHTML = `
-      <div class="section-title">📋 All users' reports</div>
-      <div id="admin-reports-list"><div class="card">Loading…</div></div>
+      <div class="section-title">📋 ${Lang.s("All users' reports", "Reportes de todos los usuarios")}</div>
+      <div id="admin-reports-list"><div class="card">${Lang.s("Loading…", "Cargando…")}</div></div>
       <div class="card text-center">
-        <button class="btn-check" id="btn-admin-back" style="background:var(--blue);max-width:200px">← Back to stats</button>
+        <button class="btn-check" id="btn-admin-back" style="background:var(--blue);max-width:200px">${Lang.s("← Back to stats", "← Volver a estadísticas")}</button>
       </div>`;
     document.getElementById("btn-admin-back").addEventListener("click", () => navigate("stats"));
     const b = window.Backend && window.Backend.available() ? window.Backend : null;
@@ -2153,12 +2264,12 @@
     try {
       const { data, error } = await b.listReports(200);
       if (error) {
-        wrap.innerHTML = '<div class="card">Error loading reports: ' +
+        wrap.innerHTML = '<div class="card">' + Lang.s("Error loading reports: ", "Error al cargar los reportes: ") +
           esc(error.message || error.code || "") + '</div>';
         return;
       }
       if (!data || !data.length) {
-        wrap.innerHTML = '<div class="card">No reports yet.</div>';
+        wrap.innerHTML = '<div class="card">' + Lang.s("No reports yet.", "Aún no hay reportes.") + '</div>';
         return;
       }
       wrap.innerHTML = data.map(r => {
@@ -2176,7 +2287,7 @@
               <span style="font-size:12px;color:var(--gray-text)">${esc(owner)}</span>
             </div>
             ${line("Q", c.prompt)}
-            ${line("Heard", c.sentence)}
+            ${line(Lang.s("Heard", "Oído"), c.sentence)}
             ${line("Feedback", c.feedback)}
             ${line("Note", p.note)}
           </div>`;
@@ -2240,13 +2351,13 @@
     opts = opts || {};
     let html = "";
     if (mode === "check") {
-      html = `<button class="btn-check" id="btn-check" ${opts.disabled ? "disabled" : ""}>Check</button>`;
+      html = `<button class="btn-check" id="btn-check" ${opts.disabled ? "disabled" : ""}>${Lang.s("Check", "Comprobar")}</button>`;
     } else if (mode === "continue") {
-      html = `<button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || "Continue"}</button>`;
+      html = `<button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || Lang.s("Continue", "Continuar")}</button>`;
     } else if (mode === "feedback-continue") {
       html = `
         <div class="feedback">${opts.feedbackHtml || ""}</div>
-        <button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || "Continue"}</button>`;
+        <button class="btn-continue ${opts.wrong ? "wrong" : ""}" id="btn-continue">${opts.label || Lang.s("Continue", "Continuar")}</button>`;
     } else if (mode === "none") {
       html = "";
     }
@@ -2274,17 +2385,17 @@
     const parts = [
       `<div class="fb-head">
         <span class="fb-badge ${ok ? "fb-ok" : "fb-no"}">${ok ? ICON_OK : ICON_NO}</span>
-        <span class="fb-title">${ok ? "Correct!" : "Not quite"}</span>
+        <span class="fb-title">${ok ? Lang.s("Correct!", "¡Correcto!") : Lang.s("Not quite", "Casi")}</span>
       </div>`
     ];
     const body = [];
     const same = info.chosen && info.answer &&
       Games.normalize(info.chosen) === Games.normalize(info.answer);
     if (!ok && info.chosen) {
-      body.push(`<div class="fb-line"><span class="fb-k">Your answer</span><span class="fb-v fb-bad">${esc(info.chosen)}</span></div>`);
+      body.push(`<div class="fb-line"><span class="fb-k">${Lang.s("Your answer", "Tu respuesta")}</span><span class="fb-v fb-bad">${esc(info.chosen)}</span></div>`);
     }
     if (info.answer && !(ok && same)) {
-      body.push(`<div class="fb-line"><span class="fb-k">${ok ? "Answer" : "Correct answer"}</span><span class="fb-v">${esc(info.answer)}</span>${trPlaceholder(info.answer, "auto")}</div>`);
+      body.push(`<div class="fb-line"><span class="fb-k">${ok ? Lang.s("Answer", "Respuesta") : Lang.s("Correct answer", "Respuesta correcta")}</span><span class="fb-v">${esc(info.answer)}</span>${trPlaceholder(info.answer, "auto")}</div>`);
     }
     if (info.explanation) {
       let why = `<div class="fb-why">${esc(info.explanation)}`;
@@ -2329,7 +2440,7 @@
   }
 
   function returnLabel() {
-    return `Return to question ${session.live + 1} →`;
+    return Lang.s(`Return to question ${session.live + 1} →`, `Volver a la pregunta ${session.live + 1} →`);
   }
   function reviewing() {
     return !!session && session.idx < session.live;
@@ -2351,11 +2462,11 @@
         feedbackHtml: stored.feedbackHtml,
         wrong: !stored.correct,
         footerClass: stored.correct ? "correct" : "wrong",
-        label: session.idx === session.live ? "Continue" : returnLabel()
+        label: session.idx === session.live ? Lang.s("Continue", "Continuar") : returnLabel()
       });
     } else {
       setFooter("continue", {
-        label: session.idx === session.live ? "Continue" : returnLabel()
+        label: session.idx === session.live ? Lang.s("Continue", "Continuar") : returnLabel()
       });
     }
   }
@@ -2378,11 +2489,11 @@
       session.answerState = ready;
 
       if (ready.noFeedback) {
-        setFooter("continue", { label: reviewing() ? returnLabel() : "Got it →" });
+        setFooter("continue", { label: reviewing() ? returnLabel() : Lang.s("Got it →", "Lo sé →") });
         return;
       }
       if (ready.isInterview) {
-        setFooter("continue", { label: reviewing() ? returnLabel() : "Next →" });
+        setFooter("continue", { label: reviewing() ? returnLabel() : Lang.s("Next →", "Siguiente →") });
         return;
       }
       if (ready.isMatch) {
@@ -2472,7 +2583,7 @@
       });
       session.results[session.idx] = { correct: result.correct, selected: ready.selected, chosen };
       if (result.correct) Sfx.tick(); // subtle tick, no reveal
-      setFooter("continue", { label: session.idx + 1 >= session.questions.length ? "Finish exam" : "Next →" });
+      setFooter("continue", { label: session.idx + 1 >= session.questions.length ? Lang.s("Finish exam", "Terminar examen") : Lang.s("Next →", "Siguiente →") });
       return;
     }
 
@@ -2630,7 +2741,7 @@
       sessionBody.innerHTML = `
         <div class="result-screen">
           <div class="result-emoji">${result.passed ? "🎓" : "📖"}</div>
-          <div class="result-title">${result.passed ? "Exam passed!" : "Not quite — keep studying"}</div>
+          <div class="result-title">${result.passed ? Lang.s("Exam passed!", "¡Examen aprobado!") : Lang.s("Not quite — keep studying", "Casi — sigue estudiando")}</div>
           <div class="result-sub">${exam.title} · ${new Date().toLocaleDateString()}</div>
           <div style="margin:16px 0">
             <div style="display:inline-block;background:${result.passed ? "var(--green)" : "var(--red)"};color:#fff;border-radius:16px;padding:12px 28px;font-size:28px;font-weight:900">${result.grade}</div>
@@ -2725,19 +2836,19 @@
     if (session && session.infinite) {
       if (session.answeredCount === 0) { closeSession(); return; }
       const go = await Dialog.confirm({
-        title: "End practice",
-        message: "End practice and see your score?",
-        okLabel: "End and see score",
-        cancelLabel: "Keep practicing"
+        title: Lang.s("End practice", "Terminar práctica"),
+        message: Lang.s("End practice and see your score?", "¿Terminar la práctica y ver tu nota?"),
+        okLabel: Lang.s("End and see score", "Terminar y ver la nota"),
+        cancelLabel: Lang.s("Keep practicing", "Seguir practicando")
       });
       if (go) finishSession();
       return;
     }
     const go = await Dialog.confirm({
-      title: "Quit this session",
-      message: "Quit this session?",
-      okLabel: "Quit",
-      cancelLabel: "Keep going"
+      title: Lang.s("Quit this session", "Salir de esta sesión"),
+      message: Lang.s("Quit this session?", "¿Salir de esta sesión?"),
+      okLabel: Lang.s("Quit", "Salir"),
+      cancelLabel: Lang.s("Keep going", "Continuar")
     });
     if (go) closeSession();
   });
@@ -2842,6 +2953,7 @@
     langBtn.addEventListener("click", () => {
       Lang.toggle();
       langBtn.textContent = Lang.current().toUpperCase();
+      applyNavLabels();
       const active = document.querySelector(".nav-btn.active");
       navigate(active && active.dataset ? active.dataset.view : "home");
     });
@@ -2849,6 +2961,7 @@
 
   // ---------- boot ----------
   applyTheme();
+  applyNavLabels();
   refreshHeader();
   // Mandatory sign-in when a backend is configured (the Amplify deployment):
   // progress lives in the account, so nobody uses the app anonymously. A copy

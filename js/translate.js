@@ -283,7 +283,8 @@ window.Translate = (function () {
       out.textContent = t;
     }).catch(() => {
       out.classList.add("tr-err");
-      out.textContent = "No se pudo traducir ahora (sin conexión). Inténtalo de nuevo.";
+      out.textContent = Lang.s("Could not translate right now (no connection). Try again.",
+                             "No se pudo traducir ahora (sin conexión). Inténtalo de nuevo.");
     });
   }
 

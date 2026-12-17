@@ -27,10 +27,12 @@ window.Pron = (function () {
     const distractors = pick(map.filter(m => m.eng !== correct.eng), 3);
     return {
       type: "mc",
-      prompt: `Which English vowel sounds like: “${correct.spanish}”?`,
+      prompt: Lang.s(`Which English vowel sounds like: “${correct.spanish}”?`,
+                     `¿Qué vocal inglesa suena como: “${correct.spanish}”?`),
       // neutral hint: the old one listed the CORRECT vowel's example words and
       // each option shows its own example, so it answered the question
-      sub: "Each option shows a word that uses that vowel — tap 🔊 to hear it",
+      sub: Lang.s("Each option shows a word that uses that vowel — tap 🔊 to hear it",
+                  "Cada opción muestra una palabra con esa vocal — toca 🔊 para escucharla"),
       optionsLang: "en",
       options: shuffle([
         { text: correct.eng + " — " + correct.example.split(",")[0].trim(), correct: true },
@@ -57,8 +59,9 @@ window.Pron = (function () {
     const label = x => collide ? x.ipa : (x.name ? x.ipa + " — " + x.name : x.ipa);
     return {
       type: "mc",
-      prompt: `What sound does the vowel make in “${w}”?`,
-      sub: "The main vowel sound in this word",
+      prompt: Lang.s(`What sound does the vowel make in “${w}”?`,
+                     `¿Qué sonido hace la vocal en “${w}”?`),
+      sub: Lang.s("The main vowel sound in this word", "El sonido principal de la vocal en esta palabra"),
       optionsLang: "en",
       options: shuffle([
         { text: label(v), correct: true },
@@ -80,14 +83,15 @@ window.Pron = (function () {
     const other = playA ? mp.b : mp.a;
     return {
       type: "mc",
-      prompt: "Listen and pick the word you hear",
+      prompt: Lang.s("Listen and pick the word you hear", "Escucha y elige la palabra que oyes"),
       optionsLang: "en",
-      sub: "Focus: " + mp.focus + " · " + mp.es,
+      sub: Lang.s("Focus: ", "Enfoque: ") + mp.focus + " · " + mp.es,
       options: shuffle([
         { text: mp.a, correct: !playA },
         { text: mp.b, correct: playA }
       ]),
-      answerText: "You heard: “" + target + "” (" + mp.focus + "). " + mp.tip,
+      answerText: Lang.s(`You heard: “${target}” (${mp.focus}). ${mp.tip}`,
+                         `Escuchaste: “${target}” (${mp.focus}). ${mp.tip}`),
       itemId: "pv-mp-" + mp.id,
       listenWord: target, // render will speak this
       speak: target
@@ -99,11 +103,13 @@ window.Pron = (function () {
     const g = pick(D().oddGroups, 1)[0];
     return {
       type: "mc",
-      prompt: "Which word has a DIFFERENT vowel sound?",
+      prompt: Lang.s("Which word has a DIFFERENT vowel sound?",
+                     "¿Qué palabra tiene un sonido de vocal DIFERENTE?"),
       optionsLang: "en",
-      sub: "Focus: " + g.focus,
+      sub: Lang.s("Focus: ", "Enfoque: ") + g.focus,
       options: shuffle(g.words.map((w, i) => ({ text: w, correct: i === g.odd }))),
-      answerText: g.words[g.odd] + " is different. " + g.explain,
+      answerText: Lang.s(`${g.words[g.odd]} is different. ${g.explain}`,
+                         `${g.words[g.odd]} es diferente. ${g.explain}`),
       itemId: "pv-odd-" + g.id
     };
   }
@@ -126,9 +132,10 @@ window.Pron = (function () {
     const distractorRules = pick(D().letterRules.filter(x => x.id !== r.id && (x.examples || x.examples_long)), 3);
     return {
       type: "mc",
-      prompt: `How does the letter “${r.letter}” sound ${r.when}?`,
+      prompt: Lang.s(`How does the letter “${r.letter}” sound ${r.when}?`,
+                     `¿Cómo suena la letra “${r.letter}” ${r.when}?`),
       optionsLang: "es",
-      sub: "Examples: " + ex.slice(0, 3).join(", "),
+      sub: Lang.s("Examples: ", "Ejemplos: ") + ex.slice(0, 3).join(", "),
       options: shuffle([
         { text: r.sound + " — " + r.es, correct: true },
         ...distractorRules.map(x => ({
@@ -152,9 +159,10 @@ window.Pron = (function () {
     if (distractors.length < 3) return qSoundInWord();
     return {
       type: "mc",
-      prompt: "Listen and pick the correct spelling",
+      prompt: Lang.s("Listen and pick the correct spelling", "Escucha y elige la ortografía correcta"),
       optionsLang: "en",
-      sub: "The word uses the sound " + v.ipa + " (" + v.name + ")",
+      sub: Lang.s(`The word uses the sound ${v.ipa} (${v.name})`,
+                  `La palabra usa el sonido ${v.ipa} (${v.name})`),
       options: shuffle([
         { text: correct, correct: true },
         ...distractors.map(d => ({ text: d, correct: false }))
@@ -172,9 +180,10 @@ window.Pron = (function () {
     const correct = pick(map, 1)[0];
     return {
       type: "mc",
-      prompt: `The vowel ${correct.eng} is closest to which Spanish sound?`,
+      prompt: Lang.s(`The vowel ${correct.eng} is closest to which Spanish sound?`,
+                     `¿A qué sonido español se parece más la vocal ${correct.eng}?`),
       optionsLang: "es",
-      sub: "Example words: " + correct.example.split(",").slice(0, 3).join(", "),
+      sub: Lang.s("Example words: ", "Palabras de ejemplo: ") + correct.example.split(",").slice(0, 3).join(", "),
       options: shuffle([
         { text: correct.spanish, correct: true },
         ...pick(map.filter(m => m.eng !== correct.eng), 3).map(m => ({ text: m.spanish, correct: false }))
@@ -191,9 +200,10 @@ window.Pron = (function () {
     const distractors = pick(D().consonants.filter(x => x.id !== c.id), 3);
     return {
       type: "mc",
-      prompt: `How is the sound ${c.name} pronounced?`,
+      prompt: Lang.s(`How is the sound ${c.name} pronounced?`,
+                     `¿Cómo se pronuncia el sonido ${c.name}?`),
       optionsLang: "es",
-      sub: "Examples: " + wordsJoined(c.words.slice(0, 4)),
+      sub: Lang.s("Examples: ", "Ejemplos: ") + wordsJoined(c.words.slice(0, 4)),
       options: shuffle([
         { text: c.ipa + " — " + c.es, correct: true },
         ...distractors.map(d => ({ text: d.ipa + " — " + d.es, correct: false }))
@@ -210,7 +220,7 @@ window.Pron = (function () {
     const others = pick(D().minimalPairs.filter(x => x.id !== mp.id), 3);
     return {
       type: "mc",
-      prompt: `Which pair shows: “${mp.focus}”?`,
+      prompt: Lang.s(`Which pair shows: “${mp.focus}”?`, `¿Qué par muestra: “${mp.focus}”?`),
       optionsLang: "en",
       sub: mp.es,
       options: shuffle([
@@ -231,7 +241,7 @@ window.Pron = (function () {
     const others = pick(D().vowels.filter(x => x.id !== v.id), 3);
     return {
       type: "mc",
-      prompt: `Which vowel sound is in “${w}”?`,
+      prompt: Lang.s(`Which vowel sound is in “${w}”?`, `¿Qué sonido de vocal hay en “${w}”?`),
       optionsLang: "es",
       sub: wordIpa(wObj) || undefined,
       options: shuffle([
@@ -271,7 +281,7 @@ window.Pron = (function () {
     if (question.speak && question.type === "mc" && !question.listenWord && !Games.givesAnswerAway(question)) {
       // add a small speaker button near the prompt for sound questions
       const promptEl = bodyEl.querySelector(".q-prompt");
-      if (promptEl && /vowel|sound|hear|pronounc|letter/i.test(question.prompt)) {
+      if (promptEl && /vowel|sound|hear|pronounc|letter|sonido|vocal|escuch|letra/i.test(question.prompt)) {
         const btn = document.createElement("button");
         btn.className = "btn-play-line";
         btn.style.marginLeft = "8px";
@@ -293,7 +303,7 @@ window.Pron = (function () {
   function soundCardHTML(item, kind) {
     // item is a full vowel or consonant object with words:[{w,ipa}]
     const ipa = item.ipa;
-    const label = kind === "vowel" ? "Vowel" : "Consonant";
+    const label = kind === "vowel" ? Lang.s("Vowel", "Vocal") : Lang.s("Consonant", "Consonante");
     const spanish = item.es;
     const warning = item.tip;
     const name = item.name || "";
@@ -313,7 +323,7 @@ window.Pron = (function () {
     return `
       <div class="sound-card" data-ipa="${ipa}" data-kind="${kind}">
         <div class="sound-card-top">
-          <button class="sound-ipa-btn" data-say="${wordText(words[0])}" title="Hear this sound">
+          <button class="sound-ipa-btn" data-say="${wordText(words[0])}" title="${Lang.s("Hear this sound", "Escuchar este sonido")}">
             <span class="sound-ipa" style="color:${color}">${ipa}</span>
             <span class="ipa-play">🔊</span>
           </button>
@@ -323,12 +333,12 @@ window.Pron = (function () {
         ${warning ? `<div class="sound-warn">💡 ${warning}</div>` : ""}
         <div class="sound-words">
           ${visible.map(x => wordBtn(x)).join("")}
-          ${hidden.length ? `<button class="sound-more" data-more="${cardId}">+ ${hidden.length} more</button>` : ""}
+          ${hidden.length ? `<button class="sound-more" data-more="${cardId}">${Lang.s(`+ ${hidden.length} more`, `+ ${hidden.length} más`)}</button>` : ""}
         </div>
         <div class="sound-words hidden" id="${cardId}-hidden">
           ${hidden.map(x => wordBtn(x)).join("")}
         </div>
-        <button class="sound-all" data-say="${allText}">🔊 Play all</button>
+        <button class="sound-all" data-say="${allText}">${Lang.s("🔊 Play all", "🔊 Reproducir todo")}</button>
       </div>`;
   }
 
@@ -341,16 +351,16 @@ window.Pron = (function () {
     return `
       <div class="sound-chart" id="sound-chart">
         <div class="sound-filters">
-          <button class="sound-filter active" data-cat="all">All sounds (${v.length + c.length})</button>
-          <button class="sound-filter" data-cat="vowel">Vowels (${v.length})</button>
-          <button class="sound-filter" data-cat="consonant">Consonants (${c.length})</button>
-          <button class="sound-filter" data-cat="minimal">Minimal pairs (${mp.length})</button>
+          <button class="sound-filter active" data-cat="all">${Lang.s(`All sounds (${v.length + c.length})`, `Todos los sonidos (${v.length + c.length})`)}</button>
+          <button class="sound-filter" data-cat="vowel">${Lang.s(`Vowels (${v.length})`, `Vocales (${v.length})`)}</button>
+          <button class="sound-filter" data-cat="consonant">${Lang.s(`Consonants (${c.length})`, `Consonantes (${c.length})`)}</button>
+          <button class="sound-filter" data-cat="minimal">${Lang.s(`Minimal pairs (${mp.length})`, `Pares mínimos (${mp.length})`)}</button>
         </div>
         <div class="card" style="padding:12px 14px;margin-bottom:12px">
-          <div style="font-weight:800;font-size:13px;margin-bottom:8px">🎧 Quick listen — one example word per sound, in order</div>
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px">${Lang.s("🎧 Quick listen — one example word per sound, in order", "🎧 Escucha rápida — una palabra de ejemplo por sonido, en orden")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn-play-line" data-say="${vowelFirst}" style="background:var(--green);color:#fff;border-color:var(--green-dark)">▶ Hear all ${v.length} vowels</button>
-            <button class="btn-play-line" data-say="${consFirst}" style="background:var(--blue);color:#fff;border-color:var(--blue-dark)">▶ Hear all ${c.length} consonants</button>
+            <button class="btn-play-line" data-say="${vowelFirst}" style="background:var(--green);color:#fff;border-color:var(--green-dark)">${Lang.s(`▶ Hear all ${v.length} vowels`, `▶ Escuchar todas las ${v.length} vocales`)}</button>
+            <button class="btn-play-line" data-say="${consFirst}" style="background:var(--blue);color:#fff;border-color:var(--blue-dark)">${Lang.s(`▶ Hear all ${c.length} consonants`, `▶ Escuchar todas las ${c.length} consonantes`)}</button>
           </div>
         </div>
         <div class="sound-grid" id="sound-grid">
@@ -369,7 +379,7 @@ window.Pron = (function () {
                 <button class="sound-word" data-say="${p.a}"><span class="sw-w">${p.a}</span></button>
                 <button class="sound-word" data-say="${p.b}"><span class="sw-w">${p.b}</span></button>
               </div>
-              <button class="sound-all" data-say="${p.a}, ${p.b}" style="background:var(--orange);border-color:#cc7700">🔊 Hear both</button>
+              <button class="sound-all" data-say="${p.a}, ${p.b}" style="background:var(--orange);border-color:#cc7700">${Lang.s("🔊 Hear both", "🔊 Escuchar ambos")}</button>
             </div>`).join("")}
         </div>
       </div>`;

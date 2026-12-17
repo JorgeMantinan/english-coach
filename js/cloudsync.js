@@ -371,16 +371,17 @@ window.CloudSync = (function () {
     const status = document.getElementById("cloud-status");
     const syncBtn = document.getElementById("btn-cloud-sync");
     if (syncBtn) syncBtn.addEventListener("click", async () => {
-      if (status) status.textContent = "Syncing…";
+      if (status) status.textContent = Lang.s("Syncing…", "Sincronizando…");
       try {
         const r = await sync();
         if (status) status.innerHTML = r.skipped
-          ? '<span style="color:var(--gray-text)">A sync is already running.</span>'
+          ? `<span style="color:var(--gray-text)">${Lang.s("A sync is already running.", "Ya hay una sincronización en curso.")}</span>`
           : r.ok
-            ? '<span style="color:var(--green-dark)">✓ ' + (r.action === "merged"
-                ? "Merged with the cloud — this device and the cloud both kept everything"
-                : "Progress pushed to cloud") + '</span>'
-            : '<span style="color:var(--red)">✗ Not signed in.</span>';
+            ? `<span style="color:var(--green-dark)">✓ ` + (r.action === "merged"
+                ? Lang.s("Merged with the cloud — this device and the cloud both kept everything",
+                         "Fusionado con la nube — este dispositivo y la nube lo conservaron todo")
+                : Lang.s("Progress pushed to cloud", "Progreso subido a la nube")) + '</span>'
+            : `<span style="color:var(--red)">✗ ${Lang.s("Not signed in.", "No has iniciado sesión.")}</span>`;
       } catch (e) {
         if (status) status.innerHTML = '<span style="color:var(--red)">✗ ' + esc(e.message) + '</span>';
       }

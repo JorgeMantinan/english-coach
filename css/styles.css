@@ -41,7 +41,9 @@ html, body {
 .logo-text { font-weight: 800; font-size: 20px; color: var(--green); letter-spacing: -0.5px; }
 .header-stats { display: flex; gap: 16px; align-items: center; }
 .header-stats .stat { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-.header-stats button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
+.header-stats button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; color: var(--text); }
+#btn-lang { font-weight: 800; }
+#btn-lang:hover { opacity: .7; }
 .stat { font-weight: 800; font-size: 15px; }
 .stat.streak { color: var(--orange); }
 .stat.xp { color: var(--blue); }
