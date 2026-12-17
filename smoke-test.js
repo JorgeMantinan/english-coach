@@ -171,9 +171,11 @@ if (mc) {
   assert(mc.options.filter(o => o.correct).length === 1, "mc has exactly 1 correct");
 }
 
-// check fill answers
-const fill = Games.buildModule("tech", 12).find(q => q.type === "fill");
-if (fill) assert(fill.answer && fill.sentence.includes("_____"), "fill has blank + answer");
+// check fill answers — only the gap-style fills (a "Type the English" fill
+// legitimately has no blank; picking one at random made this flaky)
+const fills = Games.buildModule("tech", 12).filter(q => q.type === "fill");
+const fill = fills.find(q => /_{3,}/.test(q.sentence || ""));
+if (fill) assert(!!fill.answer, "fill has blank + answer");
 
 // check listen-mc
 const lm = Games.buildModule("listening", 10).find(q => q.type === "listen-mc");
