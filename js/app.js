@@ -2024,6 +2024,11 @@
             title: "Progress imported",
             message: "Progress imported! XP: " + (payload.progress.xp || 0) + " · Streak: " + (payload.progress.streak || 0)
           });
+          // push the import to the account right away — don't wait for the
+          // next page load's boot sync
+          if (window.CloudSync && typeof CloudSync.sync === "function") {
+            CloudSync.sync().catch(() => { /* next bootSync retries */ });
+          }
           viewStats();
         } catch (err) {
           await Dialog.alert({ title: "Could not read the file", message: "Could not read the file: " + err.message });

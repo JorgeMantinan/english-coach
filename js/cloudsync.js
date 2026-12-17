@@ -7,6 +7,7 @@ window.CloudSync = (function () {
   let syncing = false;
   let lastSync = 0;
   let myProfile = null; // { id, role, email } of the signed-in user
+  let profileError = ""; // last profile-create failure, shown in the card
 
   function backend() {
     return window.Backend && window.Backend.available() ? window.Backend : null;
@@ -101,24 +102,47 @@ window.CloudSync = (function () {
 
   // The app writes the profile row once, at first sign-in; the role comes
   // back from the database (the developer's row is flipped to admin there).
+  // Order matters: READ first, then create WITHOUT an id — the column
+  // defaults to auth.uid(), the exact value the RLS with-check compares.
+  // Sending session.user.id explicitly silently fails that check when the
+  // session reports a different id (social sign-ins), which is how a signed-in
+  // user ended up with no profile row.
   async function ensureProfile(user) {
     const b = backend();
     if (!b || !user) return null;
+    const fallback = { id: user.id, role: "user", email: user.email || "" };
     try {
-      const up = await b.upsertProfile(user.id);
-      if (up && up.error) console.error("[sync] profile upsert:", up.error.code || up.error.message);
-      const r = await b.getProfile();
-      myProfile = Object.assign({ id: user.id, role: "user", email: user.email || "" },
-                                (r && r.data) || {});
-      if (user.email) myProfile.email = user.email;
+      let r = await b.getProfile();
+      if (r && !r.error && r.data) {
+        myProfile = Object.assign({}, r.data, { email: user.email || "" });
+        profileError = "";
+        return myProfile;
+      }
+      let ins = await b.insertProfile();
+      if (ins && ins.error && ins.error.code !== "WRITE_CONFLICT") {
+        // row absent and the default-id insert failed: try the explicit path
+        ins = await b.upsertProfile(user.id);
+      }
+      r = await b.getProfile();
+      if (r && !r.error && r.data) {
+        myProfile = Object.assign({}, r.data, { email: user.email || "" });
+        profileError = "";
+      } else {
+        myProfile = fallback;
+        profileError = (ins && ins.error && (ins.error.code || ins.error.message)) || "row-missing";
+        console.error("[sync] profile create failed:", profileError);
+      }
     } catch (e) {
-      myProfile = { id: user.id, role: "user", email: user.email || "" };
+      myProfile = fallback;
+      profileError = String((e && e.message) || e);
+      console.error("[sync] profile create threw:", profileError);
     }
     return myProfile;
   }
 
   function isAdmin() { return !!(myProfile && myProfile.role === "admin"); }
   function account() { return myProfile; }
+  function profileProblem() { return profileError; }
 
   // ---- transport: one row per user ----
   // Pull the row, merge it into this device, push the merged result back —
@@ -292,6 +316,7 @@ window.CloudSync = (function () {
           Tu progreso se guarda en tu cuenta y <b>merges, never replaces</b> entre
           dispositivos: nada se pierde al cambiar de móvil o PC.
           ${email ? `<br><span style="color:var(--green-dark);font-weight:700">✓ ${esc(email)}</span>` : ""}
+          ${profileError ? `<br><span style="color:var(--red);font-weight:700">⚠️ profile: ${esc(profileError)}</span>` : ""}
           ${admin ? `<br><span style="color:var(--orange);font-weight:700">👑 Admin</span>` : ""}
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -337,6 +362,6 @@ window.CloudSync = (function () {
   return {
     sync, autoSync, bootSync, bootState, renderLoginGate, feedReport,
     syncCardHTML, bindSyncCard, buildPayload, applyPayload,
-    isAdmin, account, isConfigured: () => !!backend()
+    isAdmin, account, profileProblem, isConfigured: () => !!backend()
   };
 })();

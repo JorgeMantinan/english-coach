@@ -1106,6 +1106,7 @@ async function main() {
       signInGoogle: async () => ({ data: { url: "https://example.test/google" }, error: null }),
       signOut: async () => ({ error: null }),
       upsertProfile: async () => ({ data: null, error: null }),
+      insertProfile: async () => ({ data: null, error: null }),
       getProfile: async () => ({ data: { id: "user-test-1", role: "user" }, error: null }),
       getProgressRow: async () => ({ data: null, error: null }),
       saveProgress: async () => ({ data: null, error: null }),

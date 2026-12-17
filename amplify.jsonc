@@ -14,6 +14,12 @@
       "appName": "mantienglish",
       "emailAndPassword": {
         "enabled": true
+      },
+      "socialProviders": {
+        "google": {
+          "clientId": "374767992535-ikefkalkk8ed89kusouepmp645u169o0.apps.googleusercontent.com",
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+        }
       }
     }
   }
