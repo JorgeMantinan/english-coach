@@ -1,6 +1,7 @@
 // api/oral-grade.js — grades ONE spoken answer of the oral exam.
 //
-// The AI key never reaches the browser: it lives in Vercel env vars.
+// The AI key never reaches the browser: it lives in server-side env vars
+// (AWS Amplify backend), never in the page.
 // Access is gated by a passphrase (only its SHA-256 hash is stored), so only
 // the owner of the app can spend the quota. The client sends:
 //   { pass, ping }                      → verify the passphrase, no AI call

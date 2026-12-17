@@ -172,7 +172,16 @@ window.SpeechPractice = (function () {
     { text: "Let me double-check the numbers before I send them.", focus: "connected speech", es:"double-check, send them" },
     { text: "My internet keeps dropping every few minutes.", focus: "daily life US", es:"keeps dropping, minutes" },
     { text: "He didn't even mention the outage in the retro.", focus: "fast speech", es:"didn't even, retro" },
-    { text: "Just so you know, the office is closed on Monday.", focus: "meetings", es:"just so you know, closed on Monday" }
+    { text: "Just so you know, the office is closed on Monday.", focus: "meetings", es:"just so you know, closed on Monday" },
+    // music industry: the Music & Dance profile practises these out loud
+    { text: "I have an audition for a musical next Monday.", focus: "music industry", es:"audition = audición" },
+    { text: "We are soundchecking at the venue before doors open.", focus: "music industry", es:"soundcheck, venue = prueba de sonido, sala" },
+    { text: "The promoter asked us to come back next month.", focus: "music industry", es:"promoter = promotor" },
+    { text: "My agent booked three gigs for the fall.", focus: "music industry", es:"agent, gigs = agente, conciertos" },
+    { text: "Save the chorus for the encore, not the first verse.", focus: "music industry", es:"chorus, encore, verse = estribillo, bis, estrofa" },
+    { text: "I warm up my voice before every rehearsal.", focus: "music industry", es:"warm up, rehearsal = calentar, ensayo" },
+    { text: "Streaming royalties pay less than a live show.", focus: "music industry", es:"royalties = regalías" },
+    { text: "The choreography has eight counts to learn.", focus: "music industry", es:"choreography, counts = coreografía, cuentas" }
   ];
 
   function pickPrompts(n, pool) {

@@ -64,7 +64,7 @@ html, body {
 }
 .profile-menu button:hover { background: rgba(128, 128, 128, .15); }
 .profile-menu button.active { background: var(--blue); color: #fff; }
-.profile-menu .pm-desc { font-size: 11.5px; font-weight: 400; opacity: .75; }
+.profile-menu .pm-desc { display: block; font-size: 11.5px; font-weight: 400; opacity: .75; margin-top: 2px; }
 /* floating pause/stop while something is being spoken */
 .audio-control { position: fixed; right: 14px; bottom: 96px; z-index: 6000; display: flex; gap: 6px; }
 .audio-control.hidden { display: none; }

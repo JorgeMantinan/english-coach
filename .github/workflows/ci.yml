@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install jsdom (only dependency of the UI test)
+        run: npm install --no-save jsdom
+      - name: Smoke tests (data integrity + question builders)
+        run: node smoke-test.js
+      - name: UI tests (x3, jsdom boots the real app)
+        env:
+          NODE_PATH: ${{ github.workspace }}/node_modules
+        run: |
+          node ui-test.js
+          node ui-test.js
+          node ui-test.js

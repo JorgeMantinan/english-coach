@@ -37,7 +37,8 @@ window.CloudSync = (function () {
       reports: window.Reports ? Reports.load() : [],
       reportsClearedAt: window.Reports ? Reports.clearedAt() : "",
       notes: window.Notes ? Notes.load() : [],
-      profile: window.Profiles ? Profiles.active() : ""
+      profile: window.Profiles ? Profiles.active() : "",
+      volume: window.Settings ? Settings.volume() : 1
     };
   }
 
@@ -68,6 +69,10 @@ window.CloudSync = (function () {
     if (window.Profiles && payload.profile && Profiles.DEFS[payload.profile]) {
       try { localStorage.setItem(Profiles.KEY, payload.profile); } catch (e) {}
     }
+    // the master volume travels with the account too (newest payload wins)
+    if (typeof payload.volume === "number" && isFinite(payload.volume) && window.Settings) {
+      Settings.setVolume(payload.volume);
+    }
 
     if (payload.placement) {
       const local = readJson("englishCoach.lastPlacement", null);
@@ -92,10 +97,10 @@ window.CloudSync = (function () {
   // This device forgets everything account-scoped (progress, notes, reports,
   // the word queue, exam history, the AI passphrase, the profile) — used on
   // sign-out and when a DIFFERENT account signs in on this browser, so one
-  // account's progress is never shown or pushed as another's. The device
-  // theme survives.
+  // account's progress is never shown or pushed as another's. Device
+  // preferences survive: theme, language and volume.
   function wipeAccountData() {
-    const keep = new Set(["englishCoach.theme"]);
+    const keep = new Set(["englishCoach.theme", "englishCoach.lang", "englishCoach.volume"]);
     const doomed = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);

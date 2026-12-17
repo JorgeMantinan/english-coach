@@ -102,7 +102,11 @@
       const on = id === cur;
       const name = Lang.s(d.name, d.nameEs || d.name);
       return `<button type="button" data-profile="${id}" class="${on ? "active" : ""}">
-        <span>${d.icon}</span><span>${esc(name)}${on ? " ✓" : ""}</span>
+        <span>${d.icon}</span>
+        <span>
+          <span>${esc(name)}${on ? " ✓" : ""}</span>
+          <span class="pm-desc">${esc(Lang.s(d.desc, d.descEs || d.desc))}</span>
+        </span>
       </button>`;
     }).join("");
     document.body.appendChild(menu);
@@ -1441,7 +1445,7 @@
   }
 
   // ---------- Oral exam: spoken questions graded by AI (passphrase-gated) ----------
-  // The AI key lives in Vercel env vars (api/oral-grade.js); this screen only
+  // The AI key lives in server env vars (api/oral-grade.js); this screen only
   // ever sends the passphrase, the question and the transcript.
   function viewOralExam() {
     const items = window.ORAL_EXAM || [];

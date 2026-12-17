@@ -41,7 +41,7 @@ window.Profiles = (function () {
       descEs: "Inglés para cantantes y bailarines: audiciones, conciertos, estudio y escenario.",
       hidden: ["tech", "tech-stack", "meetings", "interview", "business-email",
         "hr-vocab", "reading", "oral-exam"],
-      convTopics: ["small talk", "travel"]
+      convTopics: ["small talk", "travel", "stage"]
     }
   };
 
@@ -69,13 +69,14 @@ window.Profiles = (function () {
     return !t || t.indexOf(topic) !== -1;
   }
 
-  // Which Speak prompt focus a profile practises: travel drops the workplace
-  // and tech sentences, general drops the tech ones, developer keeps all.
+  // Which Speak prompt focus a profile practises: travel drops the workplace,
+  // tech and music-industry sentences, general drops the tech and industry
+  // ones, developer keeps all.
   function allowFocus(focus, id) {
     const f = String(focus || "");
     const p = id || active();
-    if (p === "travel") return f !== "technical vocabulary" && f !== "meetings";
-    if (p === "general") return f !== "technical vocabulary";
+    if (p === "travel") return f !== "technical vocabulary" && f !== "meetings" && f !== "music industry";
+    if (p === "general") return f !== "technical vocabulary" && f !== "music industry";
     if (p === "performing") return f !== "technical vocabulary" && f !== "meetings";
     return true;
   }

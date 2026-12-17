@@ -1,13 +1,13 @@
 // Amplify Gen 3 entrypoint (static site + API): Amplify serves the static
 // files from dist/, and every request under /api reaches this server.
-// It runs the SAME handler Vercel runs (api/oral-grade.js), so the oral
+// It runs the same handler as api/oral-grade.js, so the oral
 // exam keeps its passphrase gate, OpenCode Go provider and Gemini fallback.
 // Secrets come from Amplify environment variables (var set ... --secret)
 // and live only here, never in the browser.
 const http = require("http");
 const oralGrade = require("./api/oral-grade");
 
-// The Vercel handler uses res.status(...).json(...); raw node has neither.
+// The handler uses res.status(...).json(...); raw node has neither.
 function shims(res) {
   res.status = function (code) {
     this.statusCode = code;
