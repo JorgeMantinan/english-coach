@@ -1067,6 +1067,16 @@ load("speechpractice.js");
       "a key point that was not said is reported as missing");
     const s4 = SpeechPractice.practiceScore(["anything"], "");
     assert(s4.score === 0 && s4.missing.length === 1, "no answer scores zero");
+
+    // manual-stop recording API (exam/conversation answers are conversations,
+    // not one-shot sentences) and prompt pools for profile theming
+    assert(typeof SpeechPractice.beginRecording === "function",
+           "manual-stop recording API exists");
+    const mPool = SpeechPractice.PROMPTS.filter(p => p.focus !== "meetings");
+    const mPicked = SpeechPractice.pickPrompts(50, mPool);
+    assert(mPicked.every(p => p.focus !== "meetings") &&
+           mPicked.length === Math.min(50, mPool.length),
+           "pickPrompts can draw from a filtered pool (" + mPicked.length + " of " + mPool.length + ")");
   }
 
   // ---------- The oral exam API: passphrase gate first, AI key server-side ----------

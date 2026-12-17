@@ -175,8 +175,8 @@ window.SpeechPractice = (function () {
     { text: "Just so you know, the office is closed on Monday.", focus: "meetings", es:"just so you know, closed on Monday" }
   ];
 
-  function pickPrompts(n) {
-    const a = PROMPTS.slice();
+  function pickPrompts(n, pool) {
+    const a = (pool || PROMPTS).slice();
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
@@ -307,6 +307,102 @@ window.SpeechPractice = (function () {
     };
   }
 
+  // Record until the LEARNER presses stop — the exam and conversation
+  // answers are conversations, not single sentences. The engine winds down
+  // after a pause, so it is restarted while the mic stays open, every final
+  // segment is accumulated, and the live words go through onLive. Fatal
+  // errors (no microphone permission) go through onFatal so the UI resets.
+  function beginRecording(lang, onLive, onFatal) {
+    if (!SR) return null;
+    let stopped = false;
+    let rec = null;
+    let finals = [];
+    let sessionFinals = 0;
+    let pending = null; // the stop() waiting for the engine to wind down
+    let maxTimer = null;
+
+    function finish(err) {
+      const p = pending;
+      pending = null;
+      clearTimeout(maxTimer);
+      if (p) {
+        p(err
+          ? { text: "", alternatives: [], error: err }
+          : { text: finals.join(" ").trim(), alternatives: [] });
+      }
+    }
+
+    function build() {
+      const r = new SR();
+      r.lang = lang || "en-US";
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 5;
+      r.onresult = (e) => {
+        let finalCount = 0;
+        let live = "";
+        for (let i = 0; i < e.results.length; i++) {
+          const res = e.results[i];
+          const t = res[0] && res[0].transcript ? res[0].transcript.trim() : "";
+          if (res.isFinal) {
+            finalCount++;
+            if (i >= sessionFinals && t) finals.push(t);
+          } else if (t) {
+            live = t;
+          }
+        }
+        if (finalCount > sessionFinals) sessionFinals = finalCount;
+        if (onLive && !stopped) {
+          onLive((finals.length ? finals.join(" ") + " " : "") + live);
+        }
+      };
+      r.onerror = (e) => {
+        const err = e && e.error;
+        if (err === "not-allowed" || err === "service-not-allowed" || err === "network") {
+          stopped = true;
+          if (onFatal) onFatal(err);
+          finish({ text: "", alternatives: [], error: err });
+        }
+        // "no-speech" / "aborted" fall through to onend → restart or resolve
+      };
+      r.onend = () => {
+        if (stopped) { finish(null); return; }
+        // the engine winds down after a pause: reset the per-session counter
+        // (a new session restarts the result indexes) and keep the mic open
+        sessionFinals = 0;
+        try { r.start(); } catch (e) { finish(null); }
+      };
+      return r;
+    }
+
+    rec = build();
+    try {
+      rec.start();
+    } catch (e) {
+      if (onFatal) onFatal("start-failed");
+      return { stop: () => Promise.resolve({ text: "", alternatives: [], error: "start-failed" }) };
+    }
+    maxTimer = setTimeout(() => { // hard cap: never hold the mic forever
+      stopped = true;
+      try { rec.stop(); } catch (e) { /* ignore */ }
+      finish(null);
+    }, 180000);
+
+    return {
+      stop: () => new Promise((resolve) => {
+        if (stopped && !pending) {
+          resolve({ text: finals.join(" ").trim(), alternatives: [] });
+          return;
+        }
+        stopped = true;
+        pending = resolve;
+        try { if (rec) rec.stop(); } catch (e) { /* ignore */ }
+        // some engines never fire onend after stop(): fall back after a beat
+        setTimeout(() => { if (pending) finish(null); }, 600);
+      })
+    };
+  }
+
   // Recognize speech once. Resolves with the top transcript plus the other
   // candidates the engine heard — they are kept for the report, so a bad
   // score can be told apart from a bad transcription.
@@ -329,5 +425,5 @@ window.SpeechPractice = (function () {
     });
   }
 
-  return { isSupported, pickPrompts, similarity, wordDiff, practiceScore, recognizeOnce, PROMPTS };
+  return { isSupported, pickPrompts, similarity, wordDiff, practiceScore, beginRecording, recognizeOnce, PROMPTS };
 })();

@@ -936,7 +936,8 @@
       return;
     }
 
-    let prompts = SpeechPractice.pickPrompts(8);
+    let prompts = SpeechPractice.pickPrompts(8,
+      (window.SpeechPractice.PROMPTS || []).filter(p => !window.Profiles || Profiles.allowFocus(p.focus)));
     let idx = 0;
     let lastHeard = "";      // last transcript, so ⚠️ Report carries it
     let lastAlts = [];
@@ -998,7 +999,8 @@
       renderPrompt();
     });
     document.getElementById("btn-speak-again").addEventListener("click", () => {
-      prompts = SpeechPractice.pickPrompts(8);
+      prompts = SpeechPractice.pickPrompts(8,
+        (window.SpeechPractice.PROMPTS || []).filter(p => !window.Profiles || Profiles.allowFocus(p.focus)));
       idx = 0;
       renderPrompt();
     });
@@ -1146,6 +1148,7 @@
     let idx = 0;
     let lastHeard = "";
     let lastScore = null;
+    let recHandle = null; // manual-stop recording handle for the current answer
 
     function openReport() {
       const it = set[idx];
@@ -1161,6 +1164,7 @@
 
     function renderQuestion() {
       const it = set[idx];
+      if (recHandle) { recHandle.stop(); recHandle = null; } // never leak the mic
       document.getElementById("conv-topic").textContent = it.topic;
       const q = document.getElementById("conv-question");
       q.innerHTML = it.question.split(/\s+/).filter(Boolean).map(w =>
@@ -1223,26 +1227,58 @@
     document.getElementById("btn-conv-record").addEventListener("click", async () => {
       const rec = document.getElementById("btn-conv-record");
       const result = document.getElementById("conv-result");
-      rec.disabled = true;
-      rec.textContent = "🎤 Listening…";
-      rec.style.background = "var(--orange)";
-      result.innerHTML = '<div style="color:var(--gray-text)">Say your answer now…</div>';
-      try {
-        const res = await SpeechPractice.recognizeOnce("en-US");
+      const dieWith = (err) => {
+        recHandle = null;
+        rec.disabled = false;
+        rec.textContent = "🎙️ Answer";
+        rec.style.background = "var(--red)";
+        result.innerHTML =
+          `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(err)}</div>` +
+          '<div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>';
+      };
+      if (recHandle) {
+        // manual stop: the learner decides when the answer is over
+        const h = recHandle;
+        recHandle = null;
+        rec.disabled = true;
+        rec.textContent = "⏹ Stopping…";
+        const res = await h.stop();
+        rec.disabled = false;
+        rec.textContent = "🎙️ Answer";
+        rec.style.background = "var(--red)";
+        if (res && res.error) { dieWith(res.error); return; }
         const heard = (res && res.text) || "";
+        if (!heard.trim()) {
+          result.innerHTML =
+            '<div style="color:var(--red);font-weight:700">No te he oído — pulsa Answer e inténtalo otra vez</div>';
+          return;
+        }
         const it = set[idx];
         const sc = SpeechPractice.practiceScore(it.keys, heard);
         lastHeard = heard;
         lastScore = sc.score;
         Storage.recordAnswer("conv:" + it.id, sc.score >= 60);
         renderResult(it, heard, sc);
-      } catch (e) {
-        result.innerHTML = `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(e.message)}</div>
-          <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
+        return;
       }
-      rec.disabled = false;
-      rec.textContent = "🎙️ Answer";
-      rec.style.background = "var(--red)";
+      // start: records across pauses until Stop is pressed (3 min hard cap)
+      const handle = SpeechPractice.beginRecording("en-US",
+        (live) => {
+          result.innerHTML =
+            '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>' +
+            '<div style="font-size:15px;margin-top:6px;color:var(--text)">' + esc(live) + "</div>";
+        },
+        dieWith);
+      if (!handle) {
+        result.innerHTML =
+          '<div style="color:var(--red);font-weight:700">Voice recognition is not available in this browser.</div>';
+        return;
+      }
+      recHandle = handle;
+      rec.textContent = "⏹ Stop";
+      rec.style.background = "var(--orange)";
+      result.innerHTML =
+        '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>';
     });
 
     document.getElementById("btn-conv-next").addEventListener("click", () => {
@@ -1305,6 +1341,7 @@
     let pass = getPass();
     let i = 0;
     let heard = "";
+    let recHandle = null; // manual-stop recording handle for the current answer
     const results = [];
     let saved = false;
 
@@ -1391,6 +1428,7 @@
 
     function renderQuestion() {
       const it = items[i];
+      if (recHandle) { recHandle.stop(); recHandle = null; } // never leak the mic
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:26px 20px">
           <div style="font-size:13px;color:var(--gray-text);margin-bottom:6px">${esc(it.category)} · Question ${i + 1} of ${items.length}</div>
@@ -1410,23 +1448,52 @@
       document.getElementById("btn-exam-hear").addEventListener("click", () => Speech.speak(it.question, { rate: 0.85 }));
       document.getElementById("btn-exam-hear-slow").addEventListener("click", () => Speech.speak(it.question, { rate: 0.7 }));
       const rec = document.getElementById("btn-exam-record");
-      rec.addEventListener("click", async () => {
-        rec.disabled = true;
-        rec.textContent = "🎤 Listening…";
-        rec.style.background = "var(--orange)";
-        document.getElementById("exam-answer").innerHTML = '<div style="color:var(--gray-text)">Say your answer now…</div>';
-        try {
-          const res = await SpeechPractice.recognizeOnce("en-US");
-          heard = (res && res.text) || "";
-          renderHeard();
-        } catch (e) {
-          document.getElementById("exam-answer").innerHTML =
-            `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(e.message)}</div>
-             <div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>`;
-        }
+      const liveBox = (live) => {
+        document.getElementById("exam-answer").innerHTML =
+          '<div style="color:var(--gray-text);font-size:14px"><b>Escuchando…</b> habla con naturalidad; pulsa <b>Stop</b> cuando termines.</div>' +
+          '<div style="font-size:15px;margin-top:6px;color:var(--text)">' + esc(live) + "</div>";
+      };
+      const dieWith = (err) => {
+        recHandle = null;
         rec.disabled = false;
         rec.textContent = "🎙️ Answer";
         rec.style.background = "var(--red)";
+        document.getElementById("exam-answer").innerHTML =
+          `<div style="color:var(--red);font-weight:700">Could not hear you: ${esc(err)}</div>` +
+          '<div style="font-size:13px;color:var(--gray-text);margin-top:6px">Check your microphone permissions.</div>';
+      };
+      rec.addEventListener("click", async () => {
+        if (recHandle) {
+          // manual stop: the learner decides when the answer is over
+          const h = recHandle;
+          recHandle = null;
+          rec.disabled = true;
+          rec.textContent = "⏹ Stopping…";
+          const res = await h.stop();
+          rec.disabled = false;
+          rec.textContent = "🎙️ Answer";
+          rec.style.background = "var(--red)";
+          if (res && res.error) { dieWith(res.error); return; }
+          heard = (res && res.text) || "";
+          if (!heard.trim()) {
+            document.getElementById("exam-answer").innerHTML =
+              '<div style="color:var(--red);font-weight:700">No te he oído — pulsa Answer e inténtalo otra vez</div>';
+            return;
+          }
+          renderHeard();
+          return;
+        }
+        // start: records across pauses until Stop is pressed (3 min hard cap)
+        const handle = SpeechPractice.beginRecording("en-US", liveBox, dieWith);
+        if (!handle) {
+          document.getElementById("exam-answer").innerHTML =
+            '<div style="color:var(--red);font-weight:700">Voice recognition is not available in this browser.</div>';
+          return;
+        }
+        recHandle = handle;
+        rec.textContent = "⏹ Stop";
+        rec.style.background = "var(--orange)";
+        liveBox("");
       });
     }
 
@@ -1589,7 +1656,10 @@
     const history = JSON.parse(localStorage.getItem("englishCoach.examHistory") || "[]");
     const all = window.EXAMS || [];
     const levels = all.filter(ex => ex.level);
-    const topics = all.filter(ex => !ex.level);
+    // themed topic tests: the tech exam (and business for travel) is
+    // developer territory — level practice stays for everyone (CEFR-based)
+    const topics = all.filter(ex => !ex.level &&
+      (!window.Profiles || Profiles.allowExam(ex.id)));
     const card = ex => `
       <button class="practice-option" data-exam="${ex.id}">
         <span class="p-icon">${ex.icon}</span>

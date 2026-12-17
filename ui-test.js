@@ -31,6 +31,7 @@ window.SpeechRecognition = function () {
     setTimeout(function () {
       var texts = [window.__heardText, "seven red pens on the desk"];
       var list = texts.map(function (t) { return { transcript: t, confidence: 0.9 }; });
+      list.isFinal = true; // manual-stop recording waits for final segments
       if (rec.onresult) rec.onresult({ results: [list] });
     }, 0);
   };
@@ -288,6 +289,10 @@ async function main() {
   window.__heardText = "It is going well thanks I had a productive morning and I am about to finish a feature";
   click($("#btn-conv-record"));
   await tick(50);
+  ok(/Stop/.test($("#btn-conv-record").textContent),
+     "recording starts and waits for a manual stop");
+  click($("#btn-conv-record")); // the learner decides when the answer ends
+  await tick(700);
   const convRes = $("#conv-result").textContent;
   ok(/Key points:/.test(convRes), "the free score shows the key points");
   ok(/\d+\/\d+ said/.test(convRes), "…and how many were said (" + ((convRes.match(/\d+\/\d+ said/) || [])[0] || "none") + ")");
@@ -322,6 +327,10 @@ async function main() {
     window.__heardText = "We deploy the rollback of tests every day with care and patience";
     click($("#btn-exam-record"));
     await tick(50);
+    ok(/Stop/.test($("#btn-exam-record").textContent),
+       "question " + examGuard + ": recording waits for a manual stop");
+    click($("#btn-exam-record")); // manual stop — no auto-cutoff on pauses
+    await tick(700);
     ok(!!$("#btn-exam-submit"), "question " + examGuard + ": the transcript is shown before grading");
     click($("#btn-exam-submit"));
     await tick(50);

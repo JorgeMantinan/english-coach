@@ -575,9 +575,16 @@ window.Games = (function () {
     } else if (moduleId === "interview") {
       pick(window.INTERVIEW, Math.min(count, window.INTERVIEW.length)).forEach(iv => qs.push(qInterview(iv)));
     } else if (moduleId === "flashcards") {
+      // the decks follow the profile: travel swaps tech for travel terms,
+      // general drops tech (grammar, phrasal and connectors are universal)
+      const prof = (window.Profiles && Profiles.active()) || "dev";
+      const themed = prof === "travel"
+        ? window.TRAVEL.map(i => ({ ...i, _src: "travel" }))
+        : prof === "general" ? []
+        : window.TECH_VOCAB.map(i => ({ ...i, _src: "tech" }));
       const all = [
         ...window.PHRASAL_VERBS.map(i => ({ ...i, _src: "phrasal" })),
-        ...window.TECH_VOCAB.map(i => ({ ...i, _src: "tech" })),
+        ...themed,
         ...window.CONNECTORS.map(i => ({ ...i, _src: "connectors" })),
         ...window.GRAMMAR.map(i => ({ ...i, _src: "grammar" })),
         ...window.FALSE_FRIENDS.map(i => ({ ...i, _src: "ff" }))

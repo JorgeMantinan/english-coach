@@ -53,5 +53,25 @@ window.Profiles = (function () {
     return !t || t.indexOf(topic) !== -1;
   }
 
-  return { KEY, DEFS, active, set, def, hiddenSet, allowsTopic };
+  // Which Speak prompt focus a profile practises: travel drops the workplace
+  // and tech sentences, general drops the tech ones, developer keeps all.
+  function allowFocus(focus, id) {
+    const f = String(focus || "");
+    const p = id || active();
+    if (p === "travel") return f !== "technical vocabulary" && f !== "meetings";
+    if (p === "general") return f !== "technical vocabulary";
+    return true;
+  }
+
+  // Topic tests a profile may take: the tech exam (and business email for
+  // travel) are developer territory. Level practice stays for everyone —
+  // it is CEFR-calibrated, not themed.
+  function allowExam(examId, id) {
+    const p = id || active();
+    if (p === "travel") return examId !== "tech-exam" && examId !== "business-exam";
+    if (p === "general") return examId !== "tech-exam";
+    return true;
+  }
+
+  return { KEY, DEFS, active, set, def, hiddenSet, allowsTopic, allowFocus, allowExam };
 })();
