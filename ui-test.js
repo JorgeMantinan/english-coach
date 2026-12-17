@@ -1042,15 +1042,17 @@ async function main() {
   // ---- study time counter + reports card in Stats ----
   dom.window.Storage.addStudyTime(65);
   click($('.nav-btn[data-view="stats"]'));
-  ok(!!$("#rep-dl"), "stats has the reports card");
-  ok(($("#rep-count") || {}).textContent === String(dom.window.Reports.count()),
-     "stats shows the saved report count: " + (($("#rep-count") || {}).textContent));
+  ok(!!$("#rep-new"), "stats has a report button");
+  ok(!$("#rep-dl") && !$("#rep-count"),
+     "a normal user gets just the report button (no reports toolbox)");
+  ok(!!$("#btn-lang"), "the header offers the EN/ES language toggle");
   const statsText = $("#app-main").textContent;
   ok(/Study time/.test(statsText), "stats shows the study time counter");
   ok(/⏱\s*\d+m/.test(statsText),
      "study time is formatted as minutes (" + (statsText.match(/⏱[^A-Za-z]{0,4}\d+m/) || ["?"])[0] + ")");
-  ok(/merges, never replaces/.test(statsText),
-     "the sync card says the devices merge instead of overwriting");
+  ok(/progreso se guarda/.test(statsText),
+     "the account card says where the progress lives: " +
+     (statsText.match(/progreso se guarda[^.]{0,60}/) || ["?"])[0]);
 
   // ---- the calendar shows the time dedicated to each day ----
   const hmCells = $$(".hm-grid .hm-cell");

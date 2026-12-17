@@ -885,24 +885,23 @@
       <div class="section-title">🎙️ Speak & be understood</div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-          <div style="font-weight:800">How it works</div>
+          <div style="font-weight:800">${Lang.s("How it works", "Cómo funciona")}</div>
           <button class="report-btn ghost" id="btn-speak-report" title="Reportar un fallo de Speak">⚠️ Report</button>
         </div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
-          You'll see one of ${SpeechPractice.PROMPTS.length} sentences. <b>Tap any word</b> to hear it on its own,
-          press <b>Record</b>, say it out loud, and the app compares what it heard with the target:
-          a score out of 100 plus <b>the exact words it missed</b>.
+          ${Lang.s(
+            `You'll see one of ${SpeechPractice.PROMPTS.length} sentences. <b>Tap any word</b> to hear it on its own, press <b>Record</b>, say it out loud, and the app compares what it heard with the target: a score out of 100 plus <b>the exact words it missed</b>.`,
+            `Verás una de ${SpeechPractice.PROMPTS.length} frases. <b>Toca cualquier palabra</b> para oírla sola, pulsa <b>Record</b>, dilo en voz alta y la app compara lo que oyó con la frase objetivo: una nota sobre100 más <b>las palabras exactas que falló</b>.`)}
         </p>
         <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
-          The recognizer is the free engine of your browser: it writes numbers as digits
-          ("7" for <i>seven</i>) and drops <i>a</i>/<i>an</i> — those never cost points.
-          If it keeps hearing other words, tap <b>⚠️ Report</b>: it attaches the target,
-          what it heard and the alternative transcripts.
+          ${Lang.s(
+            `The recognizer is the free engine of your browser: it writes numbers as digits ("7" for <i>seven</i>) and drops <i>a</i>/<i>an</i> — those never cost points. If it keeps hearing other words, tap <b>⚠️ Report</b>: it attaches the target, what it heard and the alternative transcripts.`,
+            `El reconocedor es el motor gratuito de tu navegador: escribe números como dígitos ("7" por <i>seven</i>) y omite <i>a</i>/<i>an</i> — eso nunca resta puntos. Si sigue oyendo otras palabras, pulsa <b>⚠️ Report</b>: adjunta la frase objetivo, lo que oyó y las transcripciones alternativas.`)}
         </p>
         <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
           ${supported
-            ? '<span style="color:var(--green-dark);font-weight:700">✓ Voice recognition available in this browser</span>'
-            : '<span style="color:var(--red);font-weight:700">✗ Not supported here — use Chrome or Edge on desktop for best results.</span>'}
+            ? `<span style="color:var(--green-dark);font-weight:700">✓ ${Lang.s("Voice recognition available in this browser", "Reconocimiento de voz disponible en este navegador")}</span>`
+            : `<span style="color:var(--red);font-weight:700">✗ ${Lang.s("Not supported here — use Chrome or Edge on desktop for best results.", "No disponible aquí — usa Chrome o Edge en el escritorio.")}</span>`}
         </p>
       </div>
       ${supported ? `
@@ -1105,18 +1104,17 @@
       <div class="section-title">🗣️ Conversation</div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-          <div style="font-weight:800">How it works</div>
+          <div style="font-weight:800">${Lang.s("How it works", "Cómo funciona")}</div>
           <button class="report-btn ghost" id="btn-conv-report" title="Reportar un fallo de Conversation">⚠️ Report</button>
         </div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
-          The app <b>asks you a question out loud</b> and you answer out loud.
-          The score counts the <b>key points</b> of a model answer that you
-          actually said — the free rehearsal of the 🎤 oral exam.
+          ${Lang.s("The app <b>asks you a question out loud</b> and you answer out loud. The score counts the <b>key points</b> of a model answer that you actually said — the free rehearsal of the 🎤 oral exam.",
+                   "La app <b>te hace una pregunta en voz alta</b> y tú respondes en voz alta. La nota cuenta los <b>puntos clave</b> de una respuesta modelo que dijiste de verdad — el ensayo gratuito del 🎤 examen oral.")}
         </p>
         <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
           ${supported
-            ? '<span style="color:var(--green-dark);font-weight:700">✓ Voice recognition available in this browser</span>'
-            : '<span style="color:var(--red);font-weight:700">✗ Not supported here — use Chrome or Edge on desktop for best results.</span>'}
+            ? `<span style="color:var(--green-dark);font-weight:700">✓ ${Lang.s("Voice recognition available in this browser", "Reconocimiento de voz disponible en este navegador")}</span>`
+            : `<span style="color:var(--red);font-weight:700">✗ ${Lang.s("Not supported here — use Chrome or Edge on desktop for best results.", "No disponible aquí — usa Chrome o Edge en el escritorio.")}</span>`}
         </p>
       </div>
       ${supported ? `
@@ -1312,17 +1310,17 @@
     main.innerHTML = `
       <div class="section-title">🎤 Oral exam — US job readiness</div>
       <div class="card">
-        <div style="font-weight:800;margin-bottom:6px">What it measures</div>
+        <div style="font-weight:800;margin-bottom:6px">${Lang.s("What it measures", "Qué mide")}</div>
         <p style="color:var(--gray-text);font-size:14px;line-height:1.6">
-          <b>${items.length} interview questions</b> read out loud; you answer out loud.
-          AI grades every answer on <b>grammar, vocabulary, fluency and relevance</b>
-          (0-100 plus a CEFR band) and writes the feedback in Spanish.
+          ${Lang.s(
+            `<b>${items.length} interview questions</b> read out loud; you answer out loud. AI grades every answer on <b>grammar, vocabulary, fluency and relevance</b> (0-100 plus a CEFR band) and writes the feedback in Spanish.`,
+            `<b>${items.length} preguntas de entrevista</b> leídas en voz alta; tú respondes en voz alta. La IA califica cada respuesta en <b>gramática, vocabulario, fluidez y relevancia</b> (0-100 más una banda CEFR) y escribe el feedback en español.`)}
         </p>
         <p style="color:var(--gray-text);font-size:13px;margin-top:8px">
-          Private: the exam unlocks with your passphrase, the AI key lives on the
-          server and never in this page, and results are saved on this device only.
+          ${Lang.s("Private: the exam unlocks with your passphrase, the AI key lives on the server and never in this page, and results are saved on this device only.",
+                   "Privado: el examen se desbloquea con tu frase de paso, la clave de IA vive en el servidor y nunca en esta página, y los resultados se guardan solo en este dispositivo.")}
         </p>
-        ${supported ? "" : '<p style="color:var(--red);font-weight:700;margin-top:8px">✗ Voice recognition isn\'t available in this browser — use Chrome or Edge on desktop.</p>'}
+        ${supported ? "" : `<p style="color:var(--red);font-weight:700;margin-top:8px">✗ ${Lang.s("Voice recognition isn't available in this browser — use Chrome or Edge on desktop.", "El reconocimiento de voz no está disponible en este navegador — usa Chrome o Edge en el escritorio.")}</p>`}
       </div>
       <div id="exam-body"></div>`;
     const body = document.getElementById("exam-body");
@@ -1934,6 +1932,7 @@
     const totalAnswers = Object.values(stats).reduce((a, s) => a + s.correct + s.wrong, 0);
     const totalCorrect = Object.values(stats).reduce((a, s) => a + s.correct, 0);
     const acc = totalAnswers ? Math.round((totalCorrect / totalAnswers) * 100) : 0;
+    const isAdm = !!(CloudSync.isAdmin && CloudSync.isAdmin());
     main.innerHTML = `
       <div class="section-title">Your stats</div>
       <div class="stats-grid">
@@ -1970,33 +1969,41 @@
           <li><span>Fast speech (gonna, wanna…)</span><span>${window.REDUCTIONS.length}</span></li>
         </ul>
       </div>
+      ${isAdm ? `
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px">💾 Sync your progress</div>
+        <div style="font-weight:800;margin-bottom:8px">💾 ${Lang.s("Sync your progress", "Sincronizar tu progreso")}</div>
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.5">
-          Progress is saved per-browser. To move it between phone and PC:
-          <b>Export</b> a file on one device, then <b>Import</b> it on the other.
-          For <b>automatic</b> sync, connect GitHub below.
+          ${Lang.s("Admin backup: <b>Export</b> a file on one device, then <b>Import</b> it on the other. Regular users don't need this — progress follows the account.",
+                   "Respaldo del admin: <b>Exporta</b> un archivo en un dispositivo e <b>Importa</b>lo en el otro. Los usuarios normales no lo necesitan — el progreso sigue a la cuenta.")}
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-          <button class="btn-check" id="btn-export" style="background:var(--blue);max-width:200px;flex:1">⬇️ Export progress</button>
-          <button class="btn-check" id="btn-import" style="background:var(--green);max-width:200px;flex:1">⬆️ Import progress</button>
+          <button class="btn-check" id="btn-export" style="background:var(--blue);max-width:200px;flex:1">⬇️ ${Lang.s("Export progress", "Exportar progreso")}</button>
+          <button class="btn-check" id="btn-import" style="background:var(--green);max-width:200px;flex:1">⬆️ ${Lang.s("Import progress", "Importar progreso")}</button>
         </div>
         <input type="file" id="import-file" accept=".json" style="display:none">
-      </div>
+      </div>` : ""}
       ${CloudSync.syncCardHTML()}
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px">🚨 Reports</div>
+        <div style="font-weight:800;margin-bottom:8px">🚨 ${Lang.s("Reports", "Reportes")}</div>
+        ${isAdm ? `
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.55">
-          ¿Una traducción rara, un audio que no coincide con lo escrito, una respuesta equivocada?
-          Los informes se guardan en <b>este navegador</b> con el enunciado, las opciones y
-          <b>lo que suena junto a lo escrito</b>. Descarga el archivo
-          <code>informes-english-coach.md</code> y pásamelo cuando quieras que lo revise.
+          ${Lang.s("Every report sent by users lands here — with the statement, the options and what the audio said next to the written text. Download the markdown file whenever you want to review them.",
+                   "Cada reporte que envían los usuarios llega aquí — con el enunciado, las opciones y lo que suena junto a lo escrito. Descarga el archivo markdown cuando quieras revisarlos.")}
         </p>
         <div class="report-actions">
-          <button class="report-btn" id="rep-new">⚠️ New report</button>
-          <button class="report-btn primary" id="rep-dl">📥 Download all (<span id="rep-count">0</span>)</button>
-          <button class="report-btn ghost" id="rep-clear">🗑 Clear</button>
+          <button class="report-btn" id="rep-new">⚠️ ${Lang.s("New report", "Nuevo reporte")}</button>
+          <button class="report-btn primary" id="rep-dl">📥 ${Lang.s("Download all", "Descargar todos")} (<span id="rep-count">0</span>)</button>
+          <button class="report-btn ghost" id="rep-clear">🗑 ${Lang.s("Clear", "Borrar")}</button>
         </div>
+        ` : `
+        <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.55">
+          ${Lang.s("Something sounds off — a weird translation, audio that doesn't match the text? Tap below, write it, done.",
+                   "¿Algo suena raro — una traducción rara o un audio que no coincide con lo escrito? Pulsa abajo, escríbelo y listo.")}
+        </p>
+        <div class="report-actions">
+          <button class="report-btn primary" id="rep-new">⚠️ ${Lang.s("Report a problem", "Reportar un problema")}</button>
+        </div>
+        `}
       </div>
       <div class="card text-center">
         <button class="btn-check" id="btn-reset" style="background:var(--red);max-width:240px;margin:0 auto">Reset progress</button>
@@ -2043,8 +2050,9 @@
 
     // Export: download all progress as JSON (the FULL payload — notes,
     // profile and the clear marker included — so an export from the old
-    // site carries everything into the new account)
-    document.getElementById("btn-export").addEventListener("click", () => {
+    // site carries everything into the new account). Admin-only card.
+    const btnExport = document.getElementById("btn-export");
+    if (btnExport) btnExport.addEventListener("click", () => {
       const theme = localStorage.getItem("englishCoach.theme");
       const payload = Object.assign({}, CloudSync.buildPayload(), {
         exportedAt: new Date().toISOString(),
@@ -2060,10 +2068,12 @@
     });
 
     // Import: load progress from a JSON file
-    document.getElementById("btn-import").addEventListener("click", () => {
+    const btnImport = document.getElementById("btn-import");
+    if (btnImport) btnImport.addEventListener("click", () => {
       document.getElementById("import-file").click();
     });
-    document.getElementById("import-file").addEventListener("change", (e) => {
+    const importFile = document.getElementById("import-file");
+    if (importFile) importFile.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -2824,6 +2834,18 @@
   // theme toggle
   const themeBtn = document.getElementById("btn-theme");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
+  // language toggle (ES/EN): re-renders the current view with the new copy
+  const langBtn = document.getElementById("btn-lang");
+  if (langBtn && window.Lang) {
+    langBtn.textContent = Lang.current().toUpperCase();
+    langBtn.addEventListener("click", () => {
+      Lang.toggle();
+      langBtn.textContent = Lang.current().toUpperCase();
+      const active = document.querySelector(".nav-btn.active");
+      navigate(active && active.dataset ? active.dataset.view : "home");
+    });
+  }
 
   // ---------- boot ----------
   applyTheme();

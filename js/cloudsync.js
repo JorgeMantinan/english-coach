@@ -89,6 +89,21 @@ window.CloudSync = (function () {
     return true;
   }
 
+  // This device forgets everything account-scoped (progress, notes, reports,
+  // the word queue, exam history, the AI passphrase, the profile) — used on
+  // sign-out and when a DIFFERENT account signs in on this browser, so one
+  // account's progress is never shown or pushed as another's. The device
+  // theme survives.
+  function wipeAccountData() {
+    const keep = new Set(["englishCoach.theme"]);
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf("englishCoach") === 0 && !keep.has(k)) doomed.push(k);
+    }
+    doomed.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  }
+
   // ---- session ----
   async function sessionUser() {
     const b = backend();
@@ -223,11 +238,11 @@ window.CloudSync = (function () {
   }
 
   const LOGIN_ERRORS = {
-    INVALID_EMAIL_OR_PASSWORD: "Correo o contraseña incorrectos.",
-    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya existe una cuenta con ese correo.",
-    PASSWORD_TOO_SHORT: "La contraseña es demasiado corta.",
-    INVALID_EMAIL: "Ese correo no es válido.",
-    EMAIL_NOT_VERIFIED: "Revisa tu correo para verificar la cuenta."
+    INVALID_EMAIL_OR_PASSWORD: Lang.s("Wrong email or password.", "Correo o contraseña incorrectos."),
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: Lang.s("An account with that email already exists.", "Ya existe una cuenta con ese correo."),
+    PASSWORD_TOO_SHORT: Lang.s("The password is too short.", "La contraseña es demasiado corta."),
+    INVALID_EMAIL: Lang.s("That email is not valid.", "Ese correo no es válido."),
+    EMAIL_NOT_VERIFIED: Lang.s("Check your email to verify the account.", "Revisa tu correo para verificar la cuenta.")
   };
 
   function loginStatus(msg, ok) {
@@ -244,23 +259,23 @@ window.CloudSync = (function () {
     if (!main) { if (onSuccess) onSuccess(); return; }
     document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = "none"; });
     main.innerHTML = `
-      <div class="section-title">👋 Bienvenido</div>
+      <div class="section-title">👋 ${Lang.s("Welcome", "Bienvenido")}</div>
       <div class="card" style="max-width:460px;margin:0 auto;text-align:center;padding:26px 20px">
         <div style="font-size:40px;margin-bottom:6px">🎓</div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:6px">Inicia sesión para usar English Coach</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:6px">${Lang.s("Sign in to use English Coach", "Inicia sesión para usar English Coach")}</div>
         <p style="color:var(--gray-text);font-size:13.5px;line-height:1.6;margin-bottom:16px">
-          Tu progreso, XP, palabras, notas y reportes se guardan <b>en tu cuenta</b> y te
-          siguen en todos tus dispositivos: se fusionan, nunca se borran.
+          ${Lang.s("Your progress, XP, words, notes and reports live <b>in your account</b> and follow you to every device: they merge, they are never lost.",
+                   "Tu progreso, XP, palabras, notas y reportes viven <b>en tu cuenta</b> y te siguen a todos tus dispositivos: se fusionan, nunca se pierden.")}
         </p>
-        <button class="btn-check" id="btn-login-google" style="background:#ffffff;color:#1f1f1f;border:2px solid var(--gray-border);max-width:300px;width:100%;margin:0 auto 14px">G&nbsp;· Continuar con Google</button>
-        <div style="font-size:12px;color:var(--gray-text);margin-bottom:12px">o con tu correo</div>
-        <input type="email" id="login-email" placeholder="tu@correo.com" autocomplete="email"
+        <button class="btn-check" id="btn-login-google" style="background:#ffffff;color:#1f1f1f;border:2px solid var(--gray-border);max-width:300px;width:100%;margin:0 auto 14px">G&nbsp;· ${Lang.s("Continue with Google", "Continuar con Google")}</button>
+        <div style="font-size:12px;color:var(--gray-text);margin-bottom:12px">${Lang.s("or with your email", "o con tu correo")}</div>
+        <input type="email" id="login-email" placeholder="${Lang.s("you@email.com", "tu@correo.com")}" autocomplete="email"
           style="width:100%;max-width:300px;padding:10px;border:2px solid var(--gray-border);border-radius:10px;margin-bottom:8px;font-size:14px;background:var(--card-bg);color:var(--text)">
-        <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password"
+        <input type="password" id="login-password" placeholder="${Lang.s("Password", "Contraseña")}" autocomplete="current-password"
           style="width:100%;max-width:300px;padding:10px;border:2px solid var(--gray-border);border-radius:10px;margin-bottom:12px;font-size:14px;background:var(--card-bg);color:var(--text)">
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-          <button class="btn-check" id="btn-login-email" style="background:var(--green);max-width:160px">Entrar</button>
-          <button class="btn-check" id="btn-login-signup" style="background:var(--blue);max-width:160px">Crear cuenta</button>
+          <button class="btn-check" id="btn-login-email" style="background:var(--green);max-width:160px">${Lang.s("Sign in", "Entrar")}</button>
+          <button class="btn-check" id="btn-login-signup" style="background:var(--blue);max-width:160px">${Lang.s("Create account", "Crear cuenta")}</button>
         </div>
         <div id="login-status" style="margin-top:12px;font-size:13.5px;font-weight:700;min-height:18px"></div>
       </div>`;
@@ -270,20 +285,26 @@ window.CloudSync = (function () {
 
     const finish = async () => {
       const user = await sessionUser();
-      if (!user) { loginStatus("No se pudo abrir la sesión."); return; }
+      if (!user) { loginStatus(Lang.s("Could not open the session.", "No se pudo abrir la sesión.")); return; }
+      // a DIFFERENT account on this browser: forget the previous one's data
+      // first, or its progress would be shown (and pushed) as the new user's
+      let prev = "";
+      try { prev = localStorage.getItem("englishCoach.accountId") || ""; } catch (e) {}
+      if (prev && prev !== user.id) wipeAccountData();
+      try { localStorage.setItem("englishCoach.accountId", user.id); } catch (e) {}
       await ensureProfile(user);
       await sync().catch(() => {});
       document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = ""; });
       if (onSuccess) onSuccess();
     };
     const report = (error) => {
-      if (!error) { loginStatus("Algo salió mal."); return; }
-      if (error.status === 0) { loginStatus("No se puede contactar con el servidor."); return; }
+      if (!error) { loginStatus(Lang.s("Something went wrong.", "Algo salió mal.")); return; }
+      if (error.status === 0) { loginStatus(Lang.s("Cannot reach the server.", "No se puede contactar con el servidor.")); return; }
       loginStatus(LOGIN_ERRORS[error.code] || error.message || ("Error " + (error.code || "")));
     };
 
     document.getElementById("btn-login-google").addEventListener("click", async () => {
-      loginStatus("Abriendo Google…", true);
+      loginStatus(Lang.s("Opening Google…", "Abriendo Google…"), true);
       const { data, error } = await backend().signInGoogle(location.href.split("#")[0]);
       if (data && data.url) { location.assign(data.url); return; }
       report(error);
@@ -292,14 +313,17 @@ window.CloudSync = (function () {
     const doEmail = async (signup) => {
       const e = (email.value || "").trim();
       const p = pass.value || "";
-      if (!e || !p) { loginStatus("Escribe correo y contraseña."); return; }
-      loginStatus(signup ? "Creando cuenta…" : "Entrando…", true);
+      if (!e || !p) { loginStatus(Lang.s("Enter your email and password.", "Escribe correo y contraseña.")); return; }
+      loginStatus(signup
+        ? Lang.s("Creating account…", "Creando cuenta…")
+        : Lang.s("Signing in…", "Entrando…"), true);
       const { data, error } = signup
         ? await backend().signUpEmail(e, p, e.split("@")[0])
         : await backend().signInEmail(e, p);
       if (error) { report(error); return; }
       if (data && data.session) { await finish(); return; }
-      loginStatus("Cuenta creada. Revisa tu correo para verificarla.", true);
+      loginStatus(Lang.s("Account created. Check your email to verify it.",
+                         "Cuenta creada. Revisa tu correo para verificarla."), true);
     };
     document.getElementById("btn-login-email").addEventListener("click", () => doEmail(false));
     document.getElementById("btn-login-signup").addEventListener("click", () => doEmail(true));
@@ -311,11 +335,10 @@ window.CloudSync = (function () {
     if (!backend()) {
       return `
         <div class="card">
-          <div style="font-weight:800;margin-bottom:4px">☁️ Cloud sync</div>
+          <div style="font-weight:800;margin-bottom:4px">☁️ ${Lang.s("Cloud sync", "Sincronización")}</div>
           <p style="color:var(--gray-text);font-size:13px;line-height:1.55">
-            Esta copia no tiene backend configurado: el progreso se guarda solo en este
-            dispositivo. Usa Export/Import de la tarjeta de arriba para moverlo — el
-            progreso <b>merges, never replaces</b> al importarlo.
+            ${Lang.s("This copy has no backend configured: progress stays on this device only.",
+                     "Esta copia no tiene backend configurado: el progreso se guarda solo en este dispositivo.")}
           </p>
         </div>`;
     }
@@ -323,17 +346,17 @@ window.CloudSync = (function () {
     const admin = isAdmin();
     return `
       <div class="card">
-        <div style="font-weight:800;margin-bottom:4px">👤 Cuenta</div>
+        <div style="font-weight:800;margin-bottom:4px">👤 ${Lang.s("Account", "Cuenta")}</div>
         <p style="color:var(--gray-text);font-size:13px;margin-bottom:12px;line-height:1.55">
-          Tu progreso se guarda en tu cuenta y <b>merges, never replaces</b> entre
-          dispositivos: nada se pierde al cambiar de móvil o PC.
+          ${Lang.s("Your progress is saved to your account.",
+                   "Tu progreso se guarda asociado a tu correo.")}
           ${email ? `<br><span style="color:var(--green-dark);font-weight:700">✓ ${esc(email)}</span>` : ""}
           ${profileError ? `<br><span style="color:var(--red);font-weight:700">⚠️ profile: ${esc(profileError)}</span>` : ""}
           ${admin ? `<br><span style="color:var(--orange);font-weight:700">👑 Admin</span>` : ""}
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:140px">🔄 Sync now</button>
-          <button class="btn-check" id="btn-cloud-signout" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">Sign out</button>
+          ${admin ? `<button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:160px">🔄 ${Lang.s("Update progress", "Actualizar progreso")}</button>` : ""}
+          <button class="btn-check" id="btn-cloud-signout" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">${Lang.s("Sign out", "Cerrar sesión")}</button>
         </div>
         <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
       </div>`;
@@ -360,12 +383,16 @@ window.CloudSync = (function () {
     const out = document.getElementById("btn-cloud-signout");
     if (out) out.addEventListener("click", async () => {
       const go = await Dialog.confirm({
-        title: "Sign out",
-        message: "Sign out? Your progress stays in your account; this device will ask you to sign in again.",
-        okLabel: "Sign out",
-        cancelLabel: "Cancel"
+        title: Lang.s("Sign out", "Cerrar sesión"),
+        message: Lang.s("Sign out? Your progress stays in your account; this device will ask you to sign in again.",
+                        "¿Cerrar sesión? Tu progreso se queda en tu cuenta; este dispositivo te pedirá iniciar sesión otra vez."),
+        okLabel: Lang.s("Sign out", "Cerrar sesión"),
+        cancelLabel: Lang.s("Cancel", "Cancelar")
       });
       if (!go) return;
+      // this device forgets the account's data: the next account must not
+      // inherit progress, notes, reports or the AI passphrase
+      wipeAccountData();
       try { if (backend()) await backend().signOut(); } catch (e) { /* ignore */ }
       location.reload();
     });
@@ -373,7 +400,7 @@ window.CloudSync = (function () {
 
   return {
     sync, autoSync, bootSync, bootState, renderLoginGate, feedReport,
-    syncCardHTML, bindSyncCard, buildPayload, applyPayload,
+    syncCardHTML, bindSyncCard, buildPayload, applyPayload, wipeAccountData,
     isAdmin, account, profileProblem, isConfigured: () => !!backend()
   };
 })();

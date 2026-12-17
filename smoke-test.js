@@ -46,6 +46,7 @@ load("games.js");
 load("pronunciation.js"); // wraps Games.render — must come after games.js
 load("reports.js");
 load("notes.js");
+load("lang.js"); // defines Lang — cloudsync's LOGIN_ERRORS evaluates it at load
 load("cloudsync.js");
 
 const assert = (cond, msg) => { if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); };
