@@ -1132,6 +1132,10 @@ async function main() {
     ok(!!$("#btn-login-google"), "the gate offers Google sign-in");
     ok($$(".nav-btn").every(b => b.style.display === "none"),
        "the nav is hidden while signed out");
+    ok($("#streak-display").style.display === "none" &&
+       $(".header-stats .stat.xp").style.display === "none" &&
+       $("#btn-notes-top").style.display === "none",
+       "no personal stats (streak, XP, notes) on the welcome screen");
     $("#login-email").value = "test@example.com";
     $("#login-password").value = "wrong";
     click($("#btn-login-email"));
@@ -1144,6 +1148,10 @@ async function main() {
     ok(window.__gateDone === true, "a correct password completes the gate");
     ok($$(".nav-btn").every(b => b.style.display !== "none"),
        "the nav comes back after sign-in");
+    ok($("#streak-display").style.display === "" &&
+       $(".header-stats .stat.xp").style.display === "" &&
+       $("#btn-notes-top").style.display === "",
+       "the personal stats come back after sign-in");
     ok(!!window.CloudSync.account() && window.CloudSync.account().id === "user-test-1",
        "the signed-in account is known to the sync layer");
     window.Backend = realBackend; // back to "no backend configured"

@@ -258,6 +258,9 @@ window.CloudSync = (function () {
     const main = document.getElementById("app-main");
     if (!main) { if (onSuccess) onSuccess(); return; }
     document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = "none"; });
+    // no personal stats on the welcome screen: nothing is signed in yet
+    document.querySelectorAll("#streak-display, .header-stats .stat.xp, #btn-notes-top")
+      .forEach(el => { el.style.display = "none"; });
     main.innerHTML = `
       <div class="section-title">👋 ${Lang.s("Welcome", "Bienvenido")}</div>
       <div class="card" style="max-width:460px;margin:0 auto;text-align:center;padding:26px 20px">
@@ -295,6 +298,8 @@ window.CloudSync = (function () {
       await ensureProfile(user);
       await sync().catch(() => {});
       document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = ""; });
+      document.querySelectorAll("#streak-display, .header-stats .stat.xp, #btn-notes-top")
+        .forEach(el => { el.style.display = ""; });
       if (onSuccess) onSuccess();
     };
     const report = (error) => {
