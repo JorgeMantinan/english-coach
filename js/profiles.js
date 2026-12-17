@@ -34,8 +34,8 @@ window.Profiles = (function () {
       convTopics: ["small talk", "career", "client"]
     },
     performing: {
-      name: "Performer",
-      nameEs: "Intérprete",
+      name: "Music & Dance",
+      nameEs: "Música y baile",
       icon: "🎭",
       desc: "English for singers and dancers: auditions, gigs, studio and stage.",
       descEs: "Inglés para cantantes y bailarines: audiciones, conciertos, estudio y escenario.",
