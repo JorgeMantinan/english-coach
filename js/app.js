@@ -29,6 +29,14 @@
     stats: ["📊", "Stats", "Estadísticas"],
     notes: ["🗒️", "Notes", "Notas"]
   };
+
+  // short month labels for the heatmap, following the app language
+  // (toLocaleString("en") always printed "Aug", also in Spanish)
+  const MONTHS_SHORT = {
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+  };
+
   function applyNavLabels() {
     document.querySelectorAll(".nav-btn").forEach(b => {
       const d = NAV_LABELS[b.dataset.view];
@@ -297,9 +305,6 @@
           <span class="p-icon">🃏</span>
           <span><span class="p-title">Flashcards</span><span class="p-desc">${Lang.s("All vocabulary · flip & learn", "Todo el vocabulario · gira y aprende")}</span></span>
         </button>
-      </div>
-      <div class="card text-center" style="margin-top:16px;padding:12px">
-        <span style="font-size:12px;color:var(--gray-text)">⌨️ ${Lang.s("Shortcuts: ", "Atajos: ")}<b>Enter</b> ${Lang.s("check/continue", "comprobar/continuar")} · <b>1-4</b> ${Lang.s("pick option", "elegir opción")} · <b>Space</b> ${Lang.s("replay audio", "repetir audio")}</span>
       </div>
     `;
     document.getElementById("daily-card").addEventListener("click", () => {
@@ -1908,7 +1913,7 @@
       // month label at top of each column when month changes
       if (d.getDay() === 0) { // Sunday = start of week column
         if (d.getMonth() !== lastMonth) {
-          monthLabels[week] = d.toLocaleString("en", { month: "short" });
+          monthLabels[week] = (MONTHS_SHORT[Lang.current()] || MONTHS_SHORT.en)[d.getMonth()];
           lastMonth = d.getMonth();
         } else {
           monthLabels[week] = monthLabels[week] || "";
@@ -2317,7 +2322,7 @@
           ${Lang.s("Reports sent by <b>all users</b> — the feed to improve the app.",
                    "Reportes enviados por <b>todos los usuarios</b> — el feed para mejorar la app.")}
         </p>
-        <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px">📋 ${Lang.s("Read every user's report", "Lee los reportes de todos los usuarios")}</button>`;
+        <button class="btn-check" id="btn-admin-reports" style="background:var(--orange);max-width:300px;display:block;margin:0 auto">📋 ${Lang.s("Read every user's report", "Lee los reportes de todos los usuarios")}</button>`;
       main.appendChild(adminCard);
       adminCard.querySelector("#btn-admin-reports")
         .addEventListener("click", () => navigate("admin-reports"));
