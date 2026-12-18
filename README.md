@@ -1,5 +1,7 @@
 # English Coach 🎓
 
+> 🇬🇧 English · 🇪🇸 [Español](README.es.md)
+
 Interactive English learning app for Spanish-speaking learners who want to
 speak real, fluent English — for work, travel and the stage.
 
