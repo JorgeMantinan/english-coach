@@ -1,0 +1,29 @@
+name: uptime
+
+# Canary: hits the live site every 15 minutes. A failing run sends the
+# repository owner GitHub's failure email — that is the alerting channel.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Homepage answers 200 and carries the app marker
+        run: |
+          code=$(curl -s -o /tmp/home.html -w "%{http_code}" --max-time 30 https://mantienglish.amplify.app/)
+          echo "GET / -> $code"
+          test "$code" = "200"
+          grep -q "js/app.js" /tmp/home.html
+      - name: robots.txt and the privacy page answer 200
+        run: |
+          test "$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://mantienglish.amplify.app/robots.txt)" = "200"
+          test "$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://mantienglish.amplify.app/privacy.html)" = "200"
+      - name: API answers (GET must be 405, not a gateway error)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 -X GET https://mantienglish.amplify.app/api/oral-grade)
+          echo "GET /api/oral-grade -> $code"
+          test "$code" = "405"

@@ -2,10 +2,13 @@
 
 > 🇬🇧 [English](README.md) · 🇪🇸 Español
 
+[![tests](https://github.com/JorgeMantinan/english-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeMantinan/english-coach/actions/workflows/ci.yml)
+[![uptime](https://github.com/JorgeMantinan/english-coach/actions/workflows/uptime.yml/badge.svg)](https://github.com/JorgeMantinan/english-coach/actions/workflows/uptime.yml)
+
 Aplicación interactiva de aprendizaje de inglés para hispanohablantes que quieren
 hablar inglés real y fluido — para el trabajo, los viajes y los escenarios.
 
-**En producción:** https://mantienglish.amplify.app
+**En producción:** https://mantienglish.amplify.app · **Privacidad:** [privacy.html](privacy.html)
 
 ## Características
 

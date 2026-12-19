@@ -17,3 +17,6 @@ Thumbs.db
 
 .secrets/
 /amplify.local.json
+
+# local report exports (user data, never commit)
+/reports/

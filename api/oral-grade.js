@@ -46,8 +46,44 @@ const SYSTEM = [
   "corrections, betterAnswer."
 ].join("\n");
 
-// best effort: one window per deployment instance
-const rl = { day: "", n: 0, max: 60 };
+// best effort: one window per deployment instance (the per-user daily quota
+// lives in the DB and is checked by the client before calling; this global
+// ceiling is the server-side backstop against a runaway or hostile client).
+const rl = { day: "", n: 0, max: Number(process.env.AI_GLOBAL_DAILY) || 300 };
+
+// per-IP sliding windows: a coarse ceiling per address plus a lockout after
+// repeated passphrase failures (brute-force protection).
+const ipWindows = new Map();
+const badWindows = new Map();
+
+function clientIp(req) {
+  const xfh = req.headers && req.headers["x-forwarded-for"];
+  if (typeof xfh === "string" && xfh) return xfh.split(",")[0].trim();
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+function ipHit(key, max, windowMs) {
+  const now = Date.now();
+  let w = ipWindows.get(key);
+  if (!w || now - w.start >= windowMs) { w = { start: now, n: 0 }; ipWindows.set(key, w); }
+  w.n++;
+  if (ipWindows.size > 5000) {
+    ipWindows.forEach((v, k) => { if (now - v.start >= windowMs) ipWindows.delete(k); });
+  }
+  return w.n <= max;
+}
+
+function badLocked(ip) {
+  const now = Date.now();
+  let w = badWindows.get(ip);
+  if (!w || now - w.start >= 600000) { w = { start: now, n: 0 }; badWindows.set(ip, w); }
+  return w.n >= 10; // 10 wrong passphrases in 10 minutes → cool-down
+}
+
+function badFail(ip) {
+  const w = badWindows.get(ip);
+  if (w) w.n++;
+}
 
 function sha256(s) {
   return crypto.createHash("sha256").update(String(s)).digest();
@@ -194,6 +230,15 @@ module.exports = async (req, res) => {
       res.status(405).json({ error: "method-not-allowed" });
       return;
     }
+    const ip = clientIp(req);
+    if (!ipHit("req:" + ip, 60, 3600000)) {
+      res.status(429).json({ error: "rate-limit" });
+      return;
+    }
+    if (badLocked(ip)) {
+      res.status(429).json({ error: "too-many-attempts" });
+      return;
+    }
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const stored = process.env.ORAL_EXAM_PASS_SHA256 || "";
     if (!stored) {
@@ -201,6 +246,7 @@ module.exports = async (req, res) => {
       return;
     }
     if (!passMatches(body.pass, stored)) {
+      badFail(ip);
       res.status(401).json({ error: "bad-pass" });
       return;
     }

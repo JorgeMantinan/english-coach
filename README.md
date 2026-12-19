@@ -2,10 +2,13 @@
 
 > 🇬🇧 English · 🇪🇸 [Español](README.es.md)
 
+[![tests](https://github.com/JorgeMantinan/english-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeMantinan/english-coach/actions/workflows/ci.yml)
+[![uptime](https://github.com/JorgeMantinan/english-coach/actions/workflows/uptime.yml/badge.svg)](https://github.com/JorgeMantinan/english-coach/actions/workflows/uptime.yml)
+
 Interactive English learning app for Spanish-speaking learners who want to
 speak real, fluent English — for work, travel and the stage.
 
-**Live:** https://mantienglish.amplify.app
+**Live:** https://mantienglish.amplify.app · **Privacy:** [privacy.html](privacy.html)
 
 ## Features
 

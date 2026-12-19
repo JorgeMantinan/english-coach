@@ -67,6 +67,8 @@
     if (streakEl) streakEl.title = Lang.s("Daily streak", "Racha diaria");
     const xpEl = document.querySelector(".header-stats .stat.xp");
     if (xpEl) xpEl.title = Lang.s("Total XP", "XP total");
+    // the document language follows the app language (SEO + screen readers)
+    document.documentElement.lang = Lang.current();
     updateHeaderProfile();
   }
 
@@ -115,6 +117,7 @@
       b.addEventListener("click", () => {
         Profiles.set(b.dataset.profile);
         closeProfileMenu();
+        if (window.Analytics) Analytics.event("profile_set", { profile: b.dataset.profile });
         updateHeaderProfile();
         const active = document.querySelector(".nav-btn.active");
         navigate(active && active.dataset ? active.dataset.view : "home");
@@ -223,6 +226,9 @@
                    "Una sesión corta y variada: verbos frasales, conectores, vocabulario técnico, listening y emparejar.")}</p>
         <button class="btn-start">${done ? Lang.s("Practice extra", "Practicar más") : Lang.s("Start lesson", "Empezar lección")}</button>
         ${data.streak > 0 ? `<div style="margin-top:12px;font-weight:700;opacity:.9">🔥 ${Lang.s(`${data.streak}-day streak — keep it up!`, `Racha de ${data.streak} días — ¡sigue así!`)}</div>` : ""}
+        ${data.streak > 0 && !Storage.getStudyDates().includes(Storage.today()) && !(Storage.studySecondsByDay()[Storage.today()] > 0)
+          ? `<div style="margin-top:8px;font-weight:800;color:var(--gold,#e2a400)">⚠️ ${Lang.s(`Your ${data.streak}-day streak is at risk — a short session today keeps it alive.`, `Tu racha de ${data.streak} días está en peligro — una sesión corta hoy la mantiene viva.`)}</div>`
+          : ""}
         ${Storage.studySeconds() > 0 ? `<div style="margin-top:8px;font-weight:700;opacity:.9">⏱ ${Storage.formatStudyTime(Storage.studySeconds())} ${Lang.s("studying", "estudiando")}</div>` : ""}
       </div>
       <div class="card" id="potd-card" style="border-color:var(--gold);cursor:default">
@@ -484,6 +490,7 @@
     main.querySelectorAll(".profile-chip").forEach(b => {
       b.addEventListener("click", () => {
         Profiles.set(b.dataset.profile);
+        if (window.Analytics) Analytics.event("profile_set", { profile: b.dataset.profile });
         updateHeaderProfile();
         viewLessons();
       });
@@ -1674,6 +1681,25 @@
     async function grade() {
       const it = items[i];
       const panel = document.getElementById("exam-answer");
+      // per-user daily AI quota (freemium): count today's gradings in
+      // ai_usage (RLS-scoped to self) before spending an AI call. The server
+      // keeps a coarser global backstop for clients that skip this check.
+      const isQAdmin = !!(window.CloudSync && CloudSync.isAdmin && CloudSync.isAdmin());
+      if (!isQAdmin && window.Backend && typeof Backend.aiUsageCount === "function") {
+        try {
+          const today = new Date().toISOString().slice(0, 10);
+          const cnt = await Backend.aiUsageCount(today);
+          const n = cnt && typeof cnt.count === "number" ? cnt.count : 0;
+          const acct = (window.CloudSync && CloudSync.account && CloudSync.account()) || {};
+          const limit = acct.plan === "paid" ? 100 : 20;
+          if (n >= limit) {
+            gradeError(Lang.s("Your daily AI quota is used up", "Se agotó tu cuota diaria de IA"),
+              Lang.s(`You have graded ${n} answers today (free limit: ${limit}). The quota resets tomorrow — come back and keep going.`,
+                     `Hoy has calificado ${n} respuestas (límite gratis: ${limit}). La cuota se renueva mañana — vuelve y sigue.`), false);
+            return;
+          }
+        } catch (e) { /* a failed quota check must never block grading */ }
+      }
       panel.innerHTML = `<div style="color:var(--gray-text)">${Lang.s("Grading with AI…", "Calificando con la IA…")}</div>`;
       try {
         const res = await api({
@@ -1704,6 +1730,10 @@
           return;
         }
         results[i] = res.body;
+        try {
+          if (!isQAdmin && window.Backend && typeof Backend.aiUsageLog === "function") Backend.aiUsageLog();
+        } catch (e) { /* quota logging is best effort */ }
+        if (window.Analytics) Analytics.event("ai_grade", { score: res.body.score, cefr: res.body.cefr || "" });
         renderGrade(it, res.body);
       } catch (e) {
         gradeError(Lang.s("Network error", "Error de red"),
@@ -2331,6 +2361,73 @@
       main.appendChild(adminCard);
       adminCard.querySelector("#btn-admin-reports")
         .addEventListener("click", () => navigate("admin-reports"));
+
+      // Usage metrics: first-party `events` rows (cookie-free, RLS-scoped),
+      // rendered here for the admin only, with a CSV export for spreadsheets.
+      const usageCard = document.createElement("div");
+      usageCard.className = "card";
+      usageCard.innerHTML = `
+        <div style="font-weight:800;margin-bottom:6px">📊 ${Lang.s("Usage (last 7 days)", "Uso (últimos 7 días)")}</div>
+        <div id="usage-body" style="font-size:13px;color:var(--gray-text)">${Lang.s("Loading…", "Cargando…")}</div>
+        <button class="btn-check" id="btn-usage-csv" style="background:var(--blue);max-width:300px;display:none;margin-top:10px">⬇️ ${Lang.s("Download CSV", "Descargar CSV")}</button>`;
+      main.appendChild(usageCard);
+      if (window.Backend && typeof Backend.adminEventsSince === "function") {
+        const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
+        const since1 = new Date(Date.now() - 86400000).toISOString();
+        Promise.all([Backend.adminEventsSince(since7), Backend.adminAiUsageSince(since1)])
+          .then(function (res) {
+            const events = (res[0] && res[0].data) || [];
+            const usage = (res[1] && res[1].data) || [];
+            const users = new Set(events.map(e => e.owner_id)).size;
+            const sessions = events.filter(e => e.name === "session_finish").length;
+            const grades7 = events.filter(e => e.name === "ai_grade").length;
+            const logins = events.filter(e => e.name === "login").length;
+            const bodyEl = document.getElementById("usage-body");
+            if (bodyEl) {
+              bodyEl.innerHTML = `
+                <div style="display:flex;gap:14px;flex-wrap:wrap;font-weight:700;color:var(--text)">
+                  <span>👥 ${users} ${Lang.s("active users", "usuarios activos")}</span>
+                  <span>🔐 ${logins} ${Lang.s("logins", "accesos")}</span>
+                  <span>🎓 ${sessions} ${Lang.s("sessions", "sesiones")}</span>
+                  <span>🤖 ${grades7} ${Lang.s("AI grades (7d)", "notas IA (7d)")}</span>
+                  <span>🗓️ ${usage.length} ${Lang.s("AI grades today", "notas IA hoy")}</span>
+                </div>`;
+            }
+            // CSV: one row per day, one column per event name
+            const byDay = {};
+            events.forEach(e => {
+              const d = String(e.created_at).slice(0, 10);
+              byDay[d] = byDay[d] || {};
+              byDay[d][e.name] = (byDay[d][e.name] || 0) + 1;
+            });
+            const names = Array.from(new Set(events.map(e => e.name))).sort();
+            const csv = ["date," + names.join(",")].concat(
+              Object.keys(byDay).sort().map(d => d + "," + names.map(n => byDay[d][n] || 0).join(","))
+            ).join("\n");
+            const btn = document.getElementById("btn-usage-csv");
+            if (btn && events.length) {
+              btn.style.display = "block";
+              btn.addEventListener("click", () => {
+                const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "english-coach-usage.csv";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+              });
+            }
+          })
+          .catch(() => {
+            const bodyEl = document.getElementById("usage-body");
+            if (bodyEl) bodyEl.textContent = Lang.s("Could not load metrics.", "No se pudieron cargar las métricas.");
+          });
+      } else {
+        const bodyEl = usageCard.querySelector("#usage-body");
+        if (bodyEl) bodyEl.textContent = Lang.s("No backend connected.", "Sin backend conectado.");
+      }
     }
   }
 
@@ -2402,6 +2499,7 @@
     overlay.classList.remove("hidden");
     document.body.classList.add("no-scroll"); // the page behind must not move
     Storage.startStudyTimer(); // count the time spent on this lesson
+    if (window.Analytics) Analytics.event("session_start", { daily: !!isDaily, n: questions.length });
     progressTrack.classList.toggle("hidden", session.infinite); // no finish line to show
     updatePrevBtn();
     if (isExam && session.exam) {
@@ -2788,6 +2886,9 @@
     const newStreak = Storage.load().streak;
     if (newStreak > wasStreakBefore && newStreak > 1) Sfx.streak();
     else Sfx.finish();
+    if (window.Analytics) {
+      Analytics.event("session_finish", { correct: session.correct, total, daily: !!session.isDaily });
+    }
 
     const c = session.correct;
 
@@ -3144,6 +3245,31 @@
   applyTheme();
   applyNavLabels();
   refreshHeader();
+
+  // Error beacon: browser errors go to /api/log, which writes one line to the
+  // server log (Amplify ships it to CloudWatch). Rate-limited on the server;
+  // this listener must never throw or recurse.
+  function sendClientError(msg, stack, url) {
+    try {
+      fetch("/api/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          msg: String(msg || "").slice(0, 500),
+          stack: String(stack || "").slice(0, 1500),
+          url: String(url || "").slice(0, 300)
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+  window.addEventListener("error", e => {
+    sendClientError(e.message, e.error && e.error.stack, (e.filename || "") + ":" + (e.lineno || ""));
+  });
+  window.addEventListener("unhandledrejection", e => {
+    const r = e.reason;
+    sendClientError((r && r.message) || String(r), r && r.stack, location.href);
+  });
   // Mandatory sign-in when a backend is configured (the Amplify deployment):
   // progress lives in the account, so nobody uses the app anonymously. A copy
   // without a backend (the legacy host) boots synchronously, exactly as the
@@ -3157,11 +3283,13 @@
       if (state === "login") {
         CloudSync.renderLoginGate(() => {
           navigate("home");
+          if (window.Analytics) Analytics.event("app_open");
           CloudSync.bootSync();
         });
         return;
       }
       navigate("home");
+      if (window.Analytics) Analytics.event("app_open");
       if (state === "ready") CloudSync.bootSync();
     })();
   }

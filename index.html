@@ -1,9 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>English Coach — for programmers</title>
+  <title>English Coach — Aprende inglés para programadores | Gratis</title>
+  <meta name="description" content="App gratis para hispanohablantes: inglés técnico, phrasal verbs, falso amigos, exámenes, pronunciación US y conversaciones habladas con IA.">
+  <link rel="canonical" href="https://mantienglish.amplify.app/">
+  <meta name="robots" content="index, follow">
+  <!-- Search Console: add <meta name="google-site-verification" content="…"> here
+       when the URL-prefix property is created (see README → Deploy notes). -->
+
+  <!-- Open Graph: the WhatsApp / LinkedIn / Telegram / Discord preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="English Coach">
+  <meta property="og:title" content="English Coach — Aprende inglés para programadores">
+  <meta property="og:description" content="Vocabulario técnico, exámenes, pronunciación y conversaciones con IA. Gratis y en español.">
+  <meta property="og:url" content="https://mantienglish.amplify.app/">
+  <meta property="og:image" content="https://mantienglish.amplify.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="es_ES">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="English Coach — Aprende inglés para programadores">
+  <meta name="twitter:description" content="App gratis para hispanohablantes: inglés con ejercicios, exámenes y conversaciones con IA.">
+  <meta name="twitter:image" content="https://mantienglish.amplify.app/og-image.png">
+
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#58cc02">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "English Coach",
+    "url": "https://mantienglish.amplify.app/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web",
+    "browserRequirements": "Requires JavaScript",
+    "inLanguage": ["es", "en"],
+    "description": "Aplicación web gratuita para hispanohablantes que aprenden inglés técnico y de negocios: ejercicios, exámenes, pronunciación y conversaciones con IA.",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -39,7 +81,36 @@
   </nav>
 
   <main class="app-main" id="app-main">
-    <!-- Views rendered here -->
+    <!-- Static content: search engines and AI assistants read this from the raw
+         HTML; the app replaces it with the interactive UI on boot. -->
+    <section class="card" style="max-width:760px;margin:0 auto;text-align:left">
+      <h1 style="font-size:22px;margin-bottom:8px">English Coach — aprende inglés US gratis, en español</h1>
+      <p style="color:var(--gray-text);line-height:1.6">
+        English Coach es una aplicación web gratuita para hispanohablantes que quieren hablar inglés
+        con fluidez: programador, viajero o artista. Más de 1.000 ejercicios con explicación en
+        español, vocabulario técnico y de negocios, phrasal verbs, falso amigos, idiomas,
+        pronunciación americana con audio y una lección diaria con XP y rachas.
+      </p>
+      <h2 style="font-size:17px;margin-top:14px">Qué incluye</h2>
+      <ul style="color:var(--gray-text);line-height:1.7">
+        <li><b>Conversaciones habladas:</b> la app te pregunta en voz alta, tú respondes en voz alta y te puntúa los puntos clave de tu respuesta.</li>
+        <li><b>Examen oral con IA:</b> la inteligencia artificial califica gramática, vocabulario, fluidez y relevancia, y te da una respuesta modelo.</li>
+        <li><b>4 perfiles de aprendizaje:</b> Developer, Travel, General y Music &amp; Dance (audiciones, conciertos y escenario).</li>
+        <li><b>Diccionario completo</b>, tests de nivel CEFR (A1–B2), exámenes cronometrados y repaso de puntos flojos.</li>
+        <li><b>Modo oscuro, inglés US</b> y cambio instantáneo entre inglés y español.</li>
+      </ul>
+      <h2 style="font-size:17px;margin-top:14px">Preguntas frecuentes</h2>
+      <p style="color:var(--gray-text);line-height:1.6"><b>¿Es gratis?</b> Sí, gratis: todo el contenido y las conversaciones están abiertos.</p>
+      <p style="color:var(--gray-text);line-height:1.6"><b>¿Necesito instalar algo?</b> No: funciona en el navegador, también en el móvil.</p>
+      <p style="color:var(--gray-text);line-height:1.6"><b>¿Sirve para trabajar o vivir fuera?</b> Sí: el vocabulario cubre entrevistas, reuniones, correo profesional y el examen oral orientado al mercado laboral de EE. UU.</p>
+      <h2 style="font-size:17px;margin-top:14px">Sobre el proyecto</h2>
+      <p style="color:var(--gray-text);line-height:1.6">
+        Creado y mantenido por un programador español que aprendió inglés con los mismos métodos.
+        Código abierto en GitHub, con informes de errores enviados por los propios estudiantes y
+        una política de privacidad clara: sin rastreadores de terceros y sin anuncios por ahora.
+        <a href="privacy.html">Política de privacidad</a>.
+      </p>
+    </section>
   </main>
 
   <!-- Overlay for lesson / practice session -->
@@ -106,6 +177,7 @@
   <script src="js/profiles.js"></script>
   <script src="js/config.js"></script>
   <script src="js/backend.bundle.js"></script>
+  <script src="js/analytics.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -49,5 +49,27 @@ if (client) window.Backend = {
   listReports: (limit) =>
     client.from("reports").select("*").order("created_at", { ascending: false }).limit(limit || 200),
   insertReport: (payload) => client.from("reports").insert({ payload }),
-  clearMyReportsBefore: (iso) => client.from("reports").delete().lt("created_at", iso)
+  clearMyReportsBefore: (iso) => client.from("reports").delete().lt("created_at", iso),
+
+  // ---- AI grading quota (freemium): one row per successful grading ----
+  aiUsageCount: (day) =>
+    client.from("ai_usage").select("id", { count: "exact", head: true }).eq("day", day),
+  aiUsageLog: () => client.from("ai_usage").insert({}),
+
+  // ---- first-party analytics (cookie-free; RLS scopes every caller) ----
+  insertEvent: (name, props) => client.from("events").insert({ name, props: props || {} }),
+  adminEventsSince: (iso) =>
+    client.from("events").select("*").gte("created_at", iso).limit(20000),
+  adminAiUsageSince: (iso) =>
+    client.from("ai_usage").select("*").gte("created_at", iso).limit(20000),
+
+  // ---- right to erasure: every account-scoped row, RLS-scoped to self ----
+  deleteMyData: () =>
+    Promise.all([
+      client.from("progress").delete(),
+      client.from("reports").delete(),
+      client.from("ai_usage").delete(),
+      client.from("events").delete(),
+      client.from("profiles").delete()
+    ])
 };

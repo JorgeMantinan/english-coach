@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de privacidad — English Coach</title>
+  <meta name="description" content="Cómo English Coach trata tus datos: qué guardamos, para qué, y cómo exportarlos o borrarlos. Sin rastreadores de terceros.">
+  <link rel="canonical" href="https://mantienglish.amplify.app/privacy.html">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .pp { max-width: 760px; margin: 0 auto; padding: 24px 16px; line-height: 1.65; }
+    .pp h1 { font-size: 24px; margin-bottom: 4px; }
+    .pp h2 { font-size: 18px; margin-top: 22px; margin-bottom: 6px; }
+    .pp p, .pp li { color: var(--gray-text); font-size: 14.5px; }
+    .pp .updated { font-size: 13px; opacity: .7; }
+    .pp .lang-en { border-top: 1px solid var(--gray-border, #ddd); margin-top: 28px; padding-top: 18px; }
+    .pp a { color: var(--blue); }
+  </style>
+</head>
+<body>
+  <div class="pp card">
+    <!-- Aviso: plantilla razonable para un proyecto personal; conviene revisarla
+         con un asesor legal antes de monetizar o insertar anuncios. -->
+    <h1>Política de privacidad</h1>
+    <p class="updated">Última actualización: 19 de diciembre de 2026 · <a href="index.html">← Volver a la app</a></p>
+
+    <h2>1. ¿Quién es responsable de los datos?</h2>
+    <p>English Coach (en adelante, "la app") es una aplicación de aprendizaje de inglés operada de forma
+    individual por su desarrollador. Para cualquier pregunta sobre tus datos puedes escribir a través del
+    <a href="https://github.com/JorgeMantinan/english-coach" target="_blank" rel="noopener">repositorio en GitHub</a>
+    (sección Issues). <!-- TODO del desarrollador: añadir aquí un correo de contacto directo --></p>
+
+    <h2>2. Qué datos guardamos</h2>
+    <ul>
+      <li><b>Cuenta:</b> tu correo electrónico y tu contraseña (cifrada) o tu cuenta de Google si accedes
+      así. Tu identificador interno separa tus datos de los de los demás usuarios.</li>
+      <li><b>Progreso:</b> XP, racha de días, respuestas, tiempo de estudio, historial de exámenes,
+      palabras del día, preferencias de perfil e idioma.</li>
+      <li><b>Notas:</b> tus notas personales. Son privadas: ni otros usuarios ni el desarrollador las
+      leen desde la app (solo las exportas tú).</li>
+      <li><b>Informes de problemas:</b> si pulsas "Reportar un problema", el informe (enunciado, opciones,
+      pantalla y tu nota) se envía al desarrollador para arreglar errores. Es la única información que
+      él puede leer.</li>
+      <li><b>Preferencias del dispositivo:</b> tema oscuro, idioma y volumen, guardados en tu navegador
+      (localStorage). No son cookies y no te identifican.</li>
+    </ul>
+
+    <h2>3. Para qué usamos los datos</h2>
+    <ul>
+      <li>Mostrar tu progreso y sincronizarlo entre tus dispositivos (AWS Amplify, región
+      <b>eu-north-1</b>, Unión Europea).</li>
+      <li>Calificar tu examen oral: <b>tu respuesta hablada se transcribe y se envía a proveedores de
+      inteligencia artificial</b> (OpenCode Go y/o Google Gemini) para obtener nota, comentarios y una
+      respuesta modelo. Tu correo no se envía a estos proveedores.</li>
+      <li>Medir el uso de la app de forma agregada (número de sesiones, ejercicios y exámenes) con
+      métricas propias. <b>No usamos cookies ni rastreadores de terceros</b> (ni Google Analytics, ni
+      publicidad, ni píxeles de redes sociales).</li>
+    </ul>
+
+    <h2>4. Con quién se comparte</h2>
+    <p>No vendemos ni cedemos datos a terceros. Solo acceden a ellos: el proveedor de alojamiento
+    (AWS, en la UE), el proveedor de IA (para calificar, según sus políticas), y Google si usas el
+    acceso con Google. Si en el futuro se insertan anuncios (Google AdSense), esta política se
+    actualizará antes de activarlos y se solicitará tu consentimiento cuando la ley lo exija.</p>
+
+    <h2>5. Tus derechos</h2>
+    <ul>
+      <li><b>Exportar:</b> en Estadísticas tienes "Exportar" para descargar todo tu progreso en JSON.</li>
+      <li><b>Borrar:</b> en la tarjeta de cuenta, "Borrar mi cuenta", elimina tu progreso, notas,
+      informes y métricas de nuestros servidores. También puedes pedirlo por GitHub.</li>
+      <li><b>Acceso o rectificación:</b> escríbenos por GitHub y te atendemos.</li>
+    </ul>
+
+    <h2>6. Seguridad y menores</h2>
+    <p>Todo viaja por HTTPS y cada usuario solo ve sus propias filas en la base de datos (aislamiento
+    por diseño). La app está dirigida a mayores de 16 años; si eres menor, usa la app con supervisión
+    de tus tutores.</p>
+
+    <div class="lang-en">
+      <h1 style="font-size:20px">Privacy Policy (English summary)</h1>
+      <p>We store your account (email), learning progress, private notes, and the problem reports you
+      choose to send. Your spoken exam answers are sent to AI providers (OpenCode Go / Google Gemini)
+      for grading. Everything lives in AWS (EU region, Ireland/Stockholm). We use no cookies and no
+      third-party trackers. You can export everything from the Stats screen and delete everything with
+      the "Delete my account" button. Contact via the
+      <a href="https://github.com/JorgeMantinan/english-coach" target="_blank" rel="noopener">GitHub repository</a>.</p>
+      <p class="updated">Last updated: December 19, 2026 · <a href="index.html">← Back to the app</a></p>
+    </div>
+  </div>
+</body>
+</html>

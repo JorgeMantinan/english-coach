@@ -22,11 +22,15 @@ console.log("bundled src/backend.js -> js/backend.bundle.js");
 const dist = path.join(root, "dist");
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-fs.copyFileSync(path.join(root, "index.html"), path.join(dist, "index.html"));
+// root files the site serves directly (SEO + privacy + social preview)
+for (const f of ["index.html", "privacy.html", "robots.txt", "sitemap.xml",
+                 "favicon.ico", "favicon-32.png", "apple-touch-icon.png", "og-image.png"]) {
+  if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+}
 for (const dir of ["css", "js"]) {
   fs.cpSync(path.join(root, dir), path.join(dist, dir), { recursive: true });
 }
-console.log("static site copied to dist/ (index.html + css/ + js/)");
+console.log("static site copied to dist/ (root files + css/ + js/)");
 
 // The deployment injects the backend endpoint and publishable key into the
 // build: bake them into the SERVED config (the committed js/config.js keeps

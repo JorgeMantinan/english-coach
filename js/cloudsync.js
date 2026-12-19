@@ -155,6 +155,7 @@ window.CloudSync = (function () {
         // the row may already exist under this id: try the merge path
         ins = await b.upsertProfile(sub);
       }
+      if (ins && !ins.error && window.Analytics) Analytics.event("signup");
       r = await b.getProfile();
       if (r && !r.error && r.data) {
         myProfile = Object.assign({}, r.data, { email: user.email || "" });
@@ -211,6 +212,7 @@ window.CloudSync = (function () {
     const b = backend();
     if (!b || !myProfile || !report) return;
     try { await b.insertReport({ payload: report }); } catch (e) { /* silent */ }
+    if (window.Analytics) Analytics.event("report_submit", { cat: report.category || "" });
   }
 
   // Auto-sync hook: call at the end of every session (fire and forget)
@@ -286,6 +288,9 @@ window.CloudSync = (function () {
           <button class="btn-check" id="btn-login-signup" style="background:var(--blue);max-width:160px">${Lang.s("Create account", "Crear cuenta")}</button>
         </div>
         <div id="login-status" style="margin-top:12px;font-size:13.5px;font-weight:700;min-height:18px"></div>
+        <div style="font-size:12px;margin-top:8px">
+          <a href="privacy.html" style="color:var(--gray-text);text-decoration:underline">${Lang.s("Privacy policy", "Política de privacidad")}</a>
+        </div>
       </div>`;
 
     const email = document.getElementById("login-email");
@@ -301,6 +306,7 @@ window.CloudSync = (function () {
       if (prev && prev !== user.id) wipeAccountData();
       try { localStorage.setItem("englishCoach.accountId", user.id); } catch (e) {}
       await ensureProfile(user);
+      if (window.Analytics) Analytics.event("login");
       await sync().catch(() => {});
       document.querySelectorAll(".nav-btn").forEach(b => { b.style.display = ""; });
       document.querySelectorAll("#streak-display, .header-stats .stat.xp, #btn-notes-top, #btn-stats-top, #btn-profile-top")
@@ -367,6 +373,10 @@ window.CloudSync = (function () {
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${admin ? `<button class="btn-check" id="btn-cloud-sync" style="background:var(--blue);flex:1;min-width:160px">🔄 ${Lang.s("Update progress", "Actualizar progreso")}</button>` : ""}
           <button class="btn-check" id="btn-cloud-signout" style="background:var(--gray-border);color:var(--text);flex:1;min-width:140px">${Lang.s("Sign out", "Cerrar sesión")}</button>
+          ${admin ? "" : `<button class="btn-check" id="btn-delete-account" style="background:var(--red);flex:1;min-width:200px">🗑 ${Lang.s("Delete my account", "Borrar mi cuenta")}</button>`}
+        </div>
+        <div style="margin-top:8px;font-size:12.5px">
+          <a href="privacy.html" style="color:var(--gray-text);text-decoration:underline">${Lang.s("Privacy policy", "Política de privacidad")}</a>
         </div>
         <div id="cloud-status" style="margin-top:10px;font-size:13px;color:var(--gray-text)"></div>
       </div>`;
@@ -405,6 +415,39 @@ window.CloudSync = (function () {
       // inherit progress, notes, reports or the AI passphrase
       wipeAccountData();
       try { if (backend()) await backend().signOut(); } catch (e) { /* ignore */ }
+      location.reload();
+    });
+    // right to erasure: delete every account-scoped row (RLS scopes it to
+    // self), then sign out and wipe this device. Hidden from admins so the
+    // owner cannot delete the only admin row by accident.
+    const del = document.getElementById("btn-delete-account");
+    if (del) del.addEventListener("click", async () => {
+      const go = await Dialog.confirm({
+        title: Lang.s("Delete my account", "Borrar mi cuenta"),
+        message: Lang.s("This permanently deletes your progress, notes, reports and metrics. It cannot be undone. Continue?",
+                        "Esto elimina para siempre tu progreso, notas, informes y métricas. No se puede deshacer. ¿Continuar?"),
+        okLabel: Lang.s("Delete everything", "Borrar todo"),
+        cancelLabel: Lang.s("Cancel", "Cancelar")
+      });
+      if (!go) return;
+      const go2 = await Dialog.confirm({
+        title: Lang.s("Are you sure?", "¿Seguro?"),
+        message: Lang.s("Last chance: your account cannot be recovered after this.",
+                        "Última oportunidad: tu cuenta no se podrá recuperar después."),
+        okLabel: Lang.s("Yes, delete it", "Sí, borrarla"),
+        cancelLabel: Lang.s("Keep my account", "Conservar mi cuenta")
+      });
+      if (!go2) return;
+      const st = document.getElementById("cloud-status");
+      if (st) st.textContent = Lang.s("Deleting…", "Borrando…");
+      try {
+        if (backend() && typeof backend().deleteMyData === "function") await backend().deleteMyData();
+        wipeAccountData();
+        try { if (backend()) await backend().signOut(); } catch (e) { /* ignore */ }
+      } catch (e) {
+        if (st) st.innerHTML = '<span style="color:var(--red)">✗ ' + esc(e.message) + "</span>";
+        return;
+      }
       location.reload();
     });
   }

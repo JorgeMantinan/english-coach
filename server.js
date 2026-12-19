@@ -7,6 +7,26 @@
 const http = require("http");
 const oralGrade = require("./api/oral-grade");
 
+// client IP behind the Amplify gateway
+function clientIp(req) {
+  const xfh = req.headers && req.headers["x-forwarded-for"];
+  if (typeof xfh === "string" && xfh) return xfh.split(",")[0].trim();
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+// sliding window per key (used for the error-log endpoint)
+const windows = new Map();
+function hit(key, max, windowMs) {
+  const now = Date.now();
+  let w = windows.get(key);
+  if (!w || now - w.start >= windowMs) { w = { start: now, n: 0 }; windows.set(key, w); }
+  w.n++;
+  if (windows.size > 5000) {
+    windows.forEach((v, k) => { if (now - v.start >= windowMs) windows.delete(k); });
+  }
+  return w.n <= max;
+}
+
 // The handler uses res.status(...).json(...); raw node has neither.
 function shims(res) {
   res.status = function (code) {
@@ -45,6 +65,25 @@ function readBody(req) {
 const server = http.createServer(async (req, res) => {
   shims(res);
   const path = (req.url || "").split("?")[0];
+
+  // Error beacon from the browser: one line in the server log, which Amplify
+  // ships to CloudWatch. Rate-limited per IP so it cannot be used to flood.
+  if (path === "/api/log") {
+    if (req.method !== "POST") { res.statusCode = 405; res.end(); return; }
+    const ip = clientIp(req);
+    if (!hit("log:" + ip, 20, 60000)) { res.statusCode = 429; res.end(); return; }
+    const body = await readBody(req);
+    const line = {
+      msg: String((body && body.msg) || "").slice(0, 500),
+      stack: String((body && body.stack) || "").slice(0, 1500),
+      url: String((body && body.url) || "").slice(0, 300)
+    };
+    console.log("[client-error] " + JSON.stringify(line));
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
   if (path === "/api/oral-grade") {
     try {
       req.body = await readBody(req);
