@@ -1,0 +1,48 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PushLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:eu-north-1:499043705944:log-group:/aws/amplifygen3/mantienglish/build:log-stream:*",
+        "arn:aws:logs:eu-north-1:499043705944:log-group:/aws/amplifygen3/mantienglish/production/runtime-logs.local:log-stream:*"
+      ]
+    },
+    {
+      "Sid": "CreateLogGroups",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup"],
+      "Resource": [
+        "arn:aws:logs:eu-north-1:499043705944:log-group:/aws/amplifygen3/mantienglish/build:*",
+        "arn:aws:logs:eu-north-1:499043705944:log-group:/aws/amplifygen3/mantienglish/production/runtime-logs.local:*"
+      ]
+    },
+    {
+      "Sid": "CacheInvalidation",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
+      "Resource": "arn:aws:amplifygen3:eu-north-1:499043705944:app/mantienglish/environment/production/deployment/*"
+    },
+    {
+      "Sid": "BackendConnect",
+      "Effect": "Allow",
+      "Action": "amplifygen3:Connect",
+      "Resource": "arn:aws:amplifygen3:eu-north-1:499043705944:app/mantienglish/environment/production/branch/*",
+      "Condition": { "StringEquals": { "aws:ResourceAccount": "499043705944" } }
+    },
+    {
+      "Sid": "BackendDatabaseToken",
+      "Effect": "Allow",
+      "Action": "signin:CreateOAuth2Token",
+      "Resource": "arn:aws:signin:eu-north-1:499043705944:service-principal/amplifygen3.amazonaws.com"
+    },
+    {
+      "Sid": "SesRetentionEmail",
+      "Effect": "Allow",
+      "Action": ["ses:SendEmail", "ses:SendRawEmail"],
+      "Resource": "arn:aws:ses:eu-north-1:499043705944:identity/jorgemantinanmontero@gmail.com"
+    }
+  ]
+}

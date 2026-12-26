@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "amplifygen3.amazonaws.com" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "499043705944",
+          "aws:SourceArn": "arn:aws:amplifygen3:eu-north-1:499043705944:app/mantienglish/environment/production"
+        }
+      }
+    }
+  ]
+}
