@@ -6,6 +6,7 @@
 // and live only here, never in the browser.
 const http = require("http");
 const oralGrade = require("./api/oral-grade");
+const { runRetention } = require("./api/retention");
 
 // client IP behind the Amplify gateway
 function clientIp(req) {
@@ -81,6 +82,32 @@ const server = http.createServer(async (req, res) => {
     console.log("[client-error] " + JSON.stringify(line));
     res.statusCode = 204;
     res.end();
+    return;
+  }
+
+  // Daily streak-retention email. Called by the scheduled GitHub Actions
+  // workflow with a shared secret; 503 until RETENTION_SECRET exists, 401
+  // without it (see ops/RETENTION.md for activation).
+  if (path === "/api/retention") {
+    if (req.method !== "POST") { res.statusCode = 405; res.end(); return; }
+    const secret = process.env.RETENTION_SECRET || "";
+    if (!secret) { res.status(503).json({ error: "not-configured" }); return; }
+    if (req.headers["x-retention-secret"] !== secret) {
+      res.status(401).json({ error: "bad-secret" });
+      return;
+    }
+    if (!hit("retention:" + clientIp(req), 5, 3600000)) {
+      res.status(429).json({ error: "rate-limit" });
+      return;
+    }
+    try {
+      const summary = await runRetention();
+      console.log("[retention] " + JSON.stringify(summary));
+      res.status(200).json(summary);
+    } catch (e) {
+      console.error("[retention] failed: " + ((e && e.message) || e));
+      res.status(500).json({ error: "server" });
+    }
     return;
   }
 

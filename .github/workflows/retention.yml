@@ -1,0 +1,31 @@
+name: retention
+
+# Sends the daily "tu racha está en peligro" email through the app's own
+# /api/retention endpoint. Skips cleanly until RETENTION_SECRET is set in
+# this repository's secrets (activation: ops/RETENTION.md).
+on:
+  schedule:
+    - cron: "10 8 * * *" # 09:00 Madrid (winter, UTC+1)
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Send streak-retention emails
+        env:
+          SECRET: ${{ secrets.RETENTION_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "RETENTION_SECRET not configured yet — activation pending (ops/RETENTION.md). Skipping."
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" --max-time 540 \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-retention-secret: $SECRET" \
+            https://mantienglish.amplify.app/api/retention)
+          echo "POST /api/retention -> $code"
+          cat /tmp/out.json; echo
+          test "$code" = "200"

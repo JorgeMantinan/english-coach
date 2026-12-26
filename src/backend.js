@@ -45,7 +45,15 @@ if (client) window.Backend = {
   saveProgress: (payload) =>
     client
       .from("progress")
-      .upsert({ payload, updated_at: new Date().toISOString() }, { onConflict: "owner_id" }),
+      .upsert(
+        {
+          payload,
+          updated_at: new Date().toISOString(),
+          // light copy of the streak for the retention job's filter
+          streak: Number(payload && payload.streak) || 0
+        },
+        { onConflict: "owner_id" }
+      ),
   listReports: (limit) =>
     client.from("reports").select("*").order("created_at", { ascending: false }).limit(limit || 200),
   insertReport: (payload) => client.from("reports").insert({ payload }),
