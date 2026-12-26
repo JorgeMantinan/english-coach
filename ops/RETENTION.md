@@ -18,7 +18,22 @@ GitHub Actions (cron 09:00 Madrid)
 Everything below the first line is **already deployed but inert**: the
 endpoint answers `503 not-configured` until `RETENTION_SECRET` exists.
 
-## Activation checklist (in order)
+## Activation status (2026-12-26)
+
+| Step | State |
+|---|---|
+| Code + endpoint deployed | ✅ live (`/api/retention` answers 200 with the secret) |
+| Narrow IAM role + `FULL` mode on production | ✅ `mantienglish-production-amplify` (baseline + Connect + SES), validated end-to-end |
+| `RETENTION_SECRET` in Amplify + GitHub Actions | ✅ set and tested (`workflow_dispatch` → 200) |
+| SES email identity (`jorgemantinanmontero@gmail.com`) | ⏳ **PENDING — click the verification link AWS emailed you** |
+| SES production access | ⏳ requested via API 2026-12-26 — AWS reviews in ~24–48h (watch your inbox) |
+| Daily schedule | ✅ `retention.yml`, cron 09:00 Madrid (skips until configured; now configured) |
+
+First real send happens automatically when someone has streak ≥ 3 and no app
+open for 48h (today: 0 candidates). Sandbox blocks sends to unverified
+recipients until production access is approved.
+
+## Activation checklist (historical order)
 
 1. **Tell me the sender address** you want (your own email is fine — no
    domain needed). I create the SES email identity; **you click the
