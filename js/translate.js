@@ -139,7 +139,9 @@ window.Translate = (function () {
   }
 
   function lookupGlossary(text) {
-    if (!glossaryCache) glossaryCache = buildGlossary();
+    // rebuild until the lazy pools arrive: caching an incomplete glossary
+    // would drop entries for the whole session
+    if (!glossaryCache || (window.DataLoad && !DataLoad.isReady())) glossaryCache = buildGlossary();
     const k = glossKey(text);
     return k ? (glossaryCache[k] || "") : "";
   }

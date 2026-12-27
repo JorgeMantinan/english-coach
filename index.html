@@ -122,6 +122,14 @@
         <li><a href="content/niveles-cefr.html">Niveles CEFR (A1–C2)</a></li>
         <li><a href="content/ingles-viajes-aeropuerto.html">Inglés para viajes</a></li>
         <li><a href="content/ingles-musica-escenario.html">Inglés para cantantes y bailarines</a></li>
+        <li><a href="content/presente-simple-continuo.html">Presente simple vs continuo</a></li>
+        <li><a href="content/pasado-simple-continuo.html">Pasado simple vs continuo</a></li>
+        <li><a href="content/como-presentarte-ingles.html">Cómo presentarte en inglés</a></li>
+        <li><a href="content/decir-no-ingles.html">Decir que no en inglés</a></li>
+        <li><a href="content/modales-ingles.html">Modales: must, have to y should</a></li>
+        <li><a href="content/aprender-ingles-series.html">Aprender inglés con series</a></li>
+        <li><a href="content/ingles-videollamadas.html">Inglés para videollamadas</a></li>
+        <li><a href="content/palabras-mas-usadas-ingles.html">Las100 palabras más usadas en inglés</a></li>
       </ul>
       <h2 style="font-size:17px;margin-top:14px">Sobre el proyecto</h2>
       <p style="color:var(--gray-text);line-height:1.6">
@@ -158,28 +166,28 @@
   <!-- Scripts: data first, then engine -->
   <script src="js/data/phrasal-verbs.js"></script>
   <script src="js/data/connectors.js"></script>
-  <script src="js/data/tech-vocab.js"></script>
-  <script src="js/data/meetings.js"></script>
+  <script type="text/x-lazy" data-src="js/data/tech-vocab.js" data-global="TECH_VOCAB"></script>
+  <script type="text/x-lazy" data-src="js/data/meetings.js" data-global="MEETINGS"></script>
   <script src="js/data/listening.js"></script>
-  <script src="js/data/interview.js"></script>
-  <script src="js/data/grammar.js"></script>
-  <script src="js/data/false-friends.js"></script>
+  <script type="text/x-lazy" data-src="js/data/interview.js" data-global="INTERVIEW"></script>
+  <script type="text/x-lazy" data-src="js/data/grammar.js" data-global="GRAMMAR"></script>
+  <script type="text/x-lazy" data-src="js/data/false-friends.js" data-global="FALSE_FRIENDS"></script>
   <script src="js/data/idioms.js"></script>
   <script src="js/data/collocations.js"></script>
-  <script src="js/data/business-email.js"></script>
-  <script src="js/data/pronunciation.js"></script>
-  <script src="js/data/reading.js"></script>
-  <script src="js/data/numbers-dates.js"></script>
-  <script src="js/data/hr-vocab.js"></script>
-  <script src="js/data/tech-stack.js"></script>
-  <script src="js/data/daily-life.js"></script>
-  <script src="js/data/reductions.js"></script>
-  <script src="js/data/daily-words.js"></script>
-  <script src="js/data/verb-tenses.js"></script>
-  <script src="js/data/conversations.js"></script>
-  <script src="js/data/oral-exam.js"></script>
-  <script src="js/data/travel.js"></script>
-  <script src="js/data/performing-arts.js"></script>
+  <script type="text/x-lazy" data-src="js/data/business-email.js" data-global="BUSINESS_EMAIL"></script>
+  <script type="text/x-lazy" data-src="js/data/pronunciation.js" data-global="PRON"></script>
+  <script type="text/x-lazy" data-src="js/data/reading.js" data-global="READING"></script>
+  <script type="text/x-lazy" data-src="js/data/numbers-dates.js" data-global="NUMBERS_DATES"></script>
+  <script type="text/x-lazy" data-src="js/data/hr-vocab.js" data-global="HR_VOCAB"></script>
+  <script type="text/x-lazy" data-src="js/data/tech-stack.js" data-global="TECH_STACK"></script>
+  <script type="text/x-lazy" data-src="js/data/daily-life.js" data-global="DAILY_LIFE"></script>
+  <script type="text/x-lazy" data-src="js/data/reductions.js" data-global="REDUCTIONS"></script>
+  <script type="text/x-lazy" data-src="js/data/daily-words.js" data-global="DAILY_WORDS"></script>
+  <script type="text/x-lazy" data-src="js/data/verb-tenses.js" data-global="VERB_TENSES"></script>
+  <script type="text/x-lazy" data-src="js/data/conversations.js" data-global="CONVERSATIONS"></script>
+  <script type="text/x-lazy" data-src="js/data/oral-exam.js" data-global="ORAL_EXAM"></script>
+  <script type="text/x-lazy" data-src="js/data/travel.js" data-global="TRAVEL"></script>
+  <script type="text/x-lazy" data-src="js/data/performing-arts.js" data-global="PERFORMING"></script>
   <script src="js/translate.js"></script>
   <script src="js/reports.js"></script>
   <script src="js/notes.js"></script>
@@ -193,11 +201,12 @@
   <script src="js/cloudsync.js"></script>
   <script src="js/games.js"></script>
   <script src="js/pronunciation.js"></script>
-  <script src="js/speechpractice.js"></script>
+  <script type="text/x-lazy" data-src="js/speechpractice.js" data-global="SpeechPractice"></script>
   <script src="js/profiles.js"></script>
   <script src="js/config.js"></script>
   <script src="js/backend.bundle.js"></script>
   <script src="js/analytics.js"></script>
+  <script src="js/dataload.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

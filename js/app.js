@@ -250,51 +250,51 @@
       <div class="practice-grid">
         <button class="practice-option" data-mod="grammar">
           <span class="p-icon">📐</span>
-          <span><span class="p-title">Grammar</span><span class="p-desc">${Lang.s(`${window.GRAMMAR.length} exercises · tenses, articles, prepositions...`, `${window.GRAMMAR.length} ejercicios · tiempos, artículos, preposiciones...`)}</span></span>
+          <span><span class="p-title">Grammar</span><span class="p-desc">${Lang.s("Exercises · tenses, articles, prepositions...", "Ejercicios · tiempos, artículos, preposiciones...")}</span></span>
         </button>
         <button class="practice-option" data-mod="false-friends">
           <span class="p-icon">⚠️</span>
-          <span><span class="p-title">False Friends</span><span class="p-desc">${Lang.s(`${window.FALSE_FRIENDS.length} traps · actually, realize, sensible...`, `${window.FALSE_FRIENDS.length} trampas · actually, realize, sensible...`)}</span></span>
+          <span><span class="p-title">False Friends</span><span class="p-desc">${Lang.s("Traps · actually, realize, sensible...", "Trampas · actually, realize, sensible...")}</span></span>
         </button>
         <button class="practice-option" data-mod="reductions">
           <span class="p-icon">🗣️</span>
-          <span><span class="p-title">Fast speech</span><span class="p-desc">${Lang.s(`${window.REDUCTIONS.length} changes · gonna, wanna, lemme, workin'...`, `${window.REDUCTIONS.length} cambios · gonna, wanna, lemme, workin'...`)}</span></span>
+          <span><span class="p-title">Fast speech</span><span class="p-desc">${Lang.s("Changes · gonna, wanna, lemme, workin'...", "Cambios · gonna, wanna, lemme, workin'...")}</span></span>
         </button>
         <button class="practice-option" data-mod="phrasal">
           <span class="p-icon">🔗</span>
-          <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${Lang.s(`${window.PHRASAL_VERBS.length} verbs · figure out, wrap up...`, `${window.PHRASAL_VERBS.length} verbos · figure out, wrap up...`)}</span></span>
+          <span><span class="p-title">Phrasal Verbs</span><span class="p-desc">${Lang.s("Verbs · figure out, wrap up...", "Verbos · figure out, wrap up...")}</span></span>
         </button>
         <button class="practice-option" data-mod="tech">
           <span class="p-icon">💻</span>
-          <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${Lang.s(`${window.TECH_VOCAB.length} terms · deploy, sprint, API...`, `${window.TECH_VOCAB.length} términos · deploy, sprint, API...`)}</span></span>
+          <span><span class="p-title">Tech Vocabulary</span><span class="p-desc">${Lang.s("Terms · deploy, sprint, API...", "Términos · deploy, sprint, API...")}</span></span>
         </button>
         <button class="practice-option" data-mod="tech-stack">
           <span class="p-icon">⚙️</span>
-          <span><span class="p-title">Your Stack</span><span class="p-desc">${Lang.s(`${window.TECH_STACK.length} terms · Next.js, NestJS, Prisma, Redis, Stripe...`, `${window.TECH_STACK.length} términos · Next.js, NestJS, Prisma, Redis, Stripe...`)}</span></span>
+          <span><span class="p-title">Your Stack</span><span class="p-desc">${Lang.s("Terms · Next.js, NestJS, Prisma, Redis, Stripe...", "Términos · Next.js, NestJS, Prisma, Redis, Stripe...")}</span></span>
         </button>
         <button class="practice-option" data-mod="daily-life">
           <span class="p-icon">🏙️</span>
-          <span><span class="p-title">Daily Life US</span><span class="p-desc">${Lang.s(`${window.DAILY_LIFE.length} phrases · renting, banking, small talk...`, `${window.DAILY_LIFE.length} frases · alquiler, banca, small talk...`)}</span></span>
+          <span><span class="p-title">Daily Life US</span><span class="p-desc">${Lang.s("Phrases · renting, banking, small talk...", "Frases · alquiler, banca, small talk...")}</span></span>
         </button>
         <button class="practice-option" data-mod="listening">
           <span class="p-icon">🎧</span>
-          <span><span class="p-title">Listening</span><span class="p-desc">${Lang.s(`${window.LISTENING.length} phrases · US workplace English`, `${window.LISTENING.length} frases · inglés laboral de EE. UU.`)}</span></span>
+          <span><span class="p-title">Listening</span><span class="p-desc">${Lang.s("Phrases · US workplace English", "Frases · inglés laboral de EE. UU.")}</span></span>
         </button>
         <button class="practice-option" data-mod="meetings">
           <span class="p-icon">🗣️</span>
-          <span><span class="p-title">Meeting Dialogues</span><span class="p-desc">${Lang.s(`${window.MEETINGS.length} scenarios · standup, 1:1, retro...`, `${window.MEETINGS.length} escenarios · standup, 1:1, retro...`)}</span></span>
+          <span><span class="p-title">Meeting Dialogues</span><span class="p-desc">${Lang.s("Scenarios · standup, 1:1, retro...", "Escenarios · standup, 1:1, retro...")}</span></span>
         </button>
         <button class="practice-option" data-mod="interview">
           <span class="p-icon">🎤</span>
-          <span><span class="p-title">Interview Prep</span><span class="p-desc">${Lang.s(`${window.INTERVIEW.length} questions · model answers`, `${window.INTERVIEW.length} preguntas · respuestas modelo`)}</span></span>
+          <span><span class="p-title">Interview Prep</span><span class="p-desc">${Lang.s("Questions · model answers", "Preguntas · respuestas modelo")}</span></span>
         </button>
         <button class="practice-option" data-mod="idioms">
           <span class="p-icon">💬</span>
-          <span><span class="p-title">Idioms</span><span class="p-desc">${Lang.s(`${window.IDIOMS.length} idioms · bite the bullet, hit the nail...`, `${window.IDIOMS.length} modismos · bite the bullet, hit the nail...`)}</span></span>
+          <span><span class="p-title">Idioms</span><span class="p-desc">${Lang.s("Idioms · bite the bullet, hit the nail...", "Modismos · bite the bullet, hit the nail...")}</span></span>
         </button>
         <button class="practice-option" data-mod="collocations">
           <span class="p-icon">🧱</span>
-          <span><span class="p-title">Collocations</span><span class="p-desc">${Lang.s(`${window.COLLOCATIONS.length} pairs · make a decision, do homework...`, `${window.COLLOCATIONS.length} combinaciones · make a decision, do homework...`)}</span></span>
+          <span><span class="p-title">Collocations</span><span class="p-desc">${Lang.s("Pairs · make a decision, do homework...", "Combinaciones · make a decision, do homework...")}</span></span>
         </button>
         <button class="practice-option" data-mod="pronunciation">
           <span class="p-icon">🔊</span>
@@ -302,19 +302,19 @@
         </button>
         <button class="practice-option" data-mod="business-email">
           <span class="p-icon">📧</span>
-          <span><span class="p-title">Business Email</span><span class="p-desc">${Lang.s(`${window.BUSINESS_EMAIL.length} phrases · professional writing`, `${window.BUSINESS_EMAIL.length} frases · redacción profesional`)}</span></span>
+          <span><span class="p-title">Business Email</span><span class="p-desc">${Lang.s("Phrases · professional writing", "Frases · redacción profesional")}</span></span>
         </button>
         <button class="practice-option" data-mod="reading">
           <span class="p-icon">📄</span>
-          <span><span class="p-title">Reading</span><span class="p-desc">${Lang.s(`${window.READING.length} workplace texts · emails, Slack, tickets`, `${window.READING.length} textos laborales · correos, Slack, tickets`)}</span></span>
+          <span><span class="p-title">Reading</span><span class="p-desc">${Lang.s("Workplace texts · emails, Slack, tickets", "Textos laborales · correos, Slack, tickets")}</span></span>
         </button>
         <button class="practice-option" data-mod="numbers-dates">
           <span class="p-icon">🔢</span>
-          <span><span class="p-title">Numbers & Dates</span><span class="p-desc">${Lang.s(`${window.NUMBERS_DATES.length} · how Americans say them`, `${window.NUMBERS_DATES.length} · cómo los dicen los estadounidenses`)}</span></span>
+          <span><span class="p-title">Numbers & Dates</span><span class="p-desc">${Lang.s("Numbers · how Americans say them", "Números · cómo los dicen los estadounidenses")}</span></span>
         </button>
         <button class="practice-option" data-mod="hr-vocab">
           <span class="p-icon">💼</span>
-          <span><span class="p-title">HR Vocabulary</span><span class="p-desc">${Lang.s(`${window.HR_VOCAB.length} · PTO, 401k, benefits, vesting`, `${window.HR_VOCAB.length} · PTO, 401k, prestaciones, antigüedad`)}</span></span>
+          <span><span class="p-title">HR Vocabulary</span><span class="p-desc">${Lang.s("PTO, 401k, benefits, vesting", "PTO, 401k, prestaciones, antigüedad")}</span></span>
         </button>
         <button class="practice-option" data-mod="flashcards">
           <span class="p-icon">🃏</span>
@@ -322,9 +322,9 @@
         </button>
       </div>
     `;
-    document.getElementById("daily-card").addEventListener("click", () => {
+    document.getElementById("daily-card").addEventListener("click", withData(() => {
       startSession(Games.buildDaily(), true);
-    });
+    }));
     document.getElementById("potd-listen").addEventListener("click", () => {
       Speech.speak(potd.speak || potd.en);
     });
@@ -346,12 +346,12 @@
       Reports.open({ ctx });
     });
     main.querySelectorAll(".practice-option").forEach(b => {
-      b.addEventListener("click", () => {
+      b.addEventListener("click", withData(() => {
         const mod = b.dataset.mod;
         if (mod === "pronunciation") startSession(Pron.buildPronunciation(10), false);
         else if (mod === "reading") startSession(Games.buildModule("reading", 1), false);
         else startSession(Games.buildModule(b.dataset.mod, 10), false);
-      });
+      }));
     });
   }
 
@@ -3205,24 +3205,39 @@
   });
 
   // ---------- navigation ----------
+  // Views other than home need the lazy data pools: the first one waits for
+  // DataLoad, every later one is synchronous (pools already in memory).
   function navigate(view) {
     // Notas is a dialog, not a tab: open it and keep the current tab active.
     if (view === "notes") { Notes.open(); return; }
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
-    if (view === "home") viewHome();
-    else if (view === "lessons") viewLessons();
-    else if (view === "dict") viewDict();
-    else if (view === "practice") viewPractice();
-    else if (view === "sounds") viewSounds();
-    else if (view === "speak") viewSpeak();
-    else if (view === "exams") viewExams();
-    else if (view === "level") viewLevel();
-    else if (view === "words") viewWords();
-    else if (view === "review") viewReview();
-    else if (view === "stats") viewStats();
-    else if (view === "admin-reports") viewAdminReports();
-    updateHeaderProfile();
-    window.scrollTo(0, 0);
+    const dispatch = () => {
+      if (view === "home") viewHome();
+      else if (view === "lessons") viewLessons();
+      else if (view === "dict") viewDict();
+      else if (view === "practice") viewPractice();
+      else if (view === "sounds") viewSounds();
+      else if (view === "speak") viewSpeak();
+      else if (view === "exams") viewExams();
+      else if (view === "level") viewLevel();
+      else if (view === "words") viewWords();
+      else if (view === "review") viewReview();
+      else if (view === "stats") viewStats();
+      else if (view === "admin-reports") viewAdminReports();
+      updateHeaderProfile();
+      window.scrollTo(0, 0);
+    };
+    if (view === "home" || !window.DataLoad || DataLoad.isReady()) { dispatch(); return; }
+    DataLoad.ensureAll().then(dispatch, dispatch);
+  }
+
+  // Run an action that needs the data pools, waiting for them on first use
+  // (home screen buttons: daily lesson and quick-practice cards).
+  function withData(fn) {
+    return function () {
+      if (!window.DataLoad || DataLoad.isReady()) { fn(); return; }
+      DataLoad.ensureAll().then(fn, fn);
+    };
   }
 
   document.querySelectorAll(".nav-btn").forEach(b => {
@@ -3274,6 +3289,12 @@
   window.addEventListener("unhandledrejection", e => {
     const r = e.reason;
     sendClientError((r && r.message) || String(r), r && r.stack, location.href);
+  });
+
+  // Prefetch the lazy data pools shortly after the first paint, so the first
+  // click almost never has to wait for them.
+  window.addEventListener("load", () => {
+    setTimeout(() => { if (window.DataLoad) DataLoad.ensureAll(); }, 1500);
   });
   // Mandatory sign-in when a backend is configured (the Amplify deployment):
   // progress lives in the account, so nobody uses the app anonymously. A copy

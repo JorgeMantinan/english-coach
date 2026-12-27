@@ -45,6 +45,12 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   const code = fs.readFileSync(path.join(root, src), "utf8");
   return "<script>" + code.replace(/<\/script>/g, "<\\/script>") + "</script>";
 });
+// lazy data pools: inline them too, so DataLoad sees every global as loaded
+// and every view stays synchronous under the test
+html = html.replace(/<script type="text\/x-lazy" data-src="([^"]+)" data-global="[^"]+"><\/script>/g, (m, src) => {
+  const code = fs.readFileSync(path.join(root, src), "utf8");
+  return "<script>" + code.replace(/<\/script>/g, "<\\/script>") + "</script>";
+});
 
 const errors = [];
 const vc = new VirtualConsole();
