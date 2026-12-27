@@ -27,6 +27,10 @@ for (const f of ["index.html", "privacy.html", "robots.txt", "sitemap.xml",
                  "favicon.ico", "favicon-32.png", "apple-touch-icon.png", "og-image.png"]) {
   if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 }
+// static content section (the SEO article pages)
+if (fs.existsSync(path.join(root, "content"))) {
+  fs.cpSync(path.join(root, "content"), path.join(dist, "content"), { recursive: true });
+}
 for (const dir of ["css", "js"]) {
   fs.cpSync(path.join(root, dir), path.join(dist, dir), { recursive: true });
 }

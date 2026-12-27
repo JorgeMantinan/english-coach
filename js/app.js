@@ -241,6 +241,11 @@
           <button class="report-btn ghost" id="potd-report" style="margin-left:auto" title="${Lang.s("Report an error in the phrase of the day", "Reportar un error en la frase del día")}">⚠️ ${Lang.s("Report", "Avisar")}</button>
         </div>
       </div>
+      <a class="card" href="guia.html" style="display:block;text-decoration:none;margin-top:16px;padding:14px 16px;cursor:pointer">
+        <span style="font-weight:800">📚 ${Lang.s("English learning guide", "Guía de aprendizaje de inglés")}</span>
+        <span style="color:var(--gray-text);font-size:13.5px"> — ${Lang.s("practical articles in Spanish: vocabulary, interviews, pronunciation and fluency",
+                                                                       "artículos prácticos en español: vocabulario, entrevistas, pronunciación y fluidez")}</span>
+      </a>
       <div class="section-title">${Lang.s("Quick practice", "Práctica rápida")}</div>
       <div class="practice-grid">
         <button class="practice-option" data-mod="grammar">
