@@ -23,7 +23,7 @@ const dist = path.join(root, "dist");
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 // root files the site serves directly (SEO + privacy + social preview)
-for (const f of ["index.html", "privacy.html", "robots.txt", "sitemap.xml",
+for (const f of ["index.html", "privacy.html", "guia.html", "robots.txt", "sitemap.xml",
                  "favicon.ico", "favicon-32.png", "apple-touch-icon.png", "og-image.png"]) {
   if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 }
