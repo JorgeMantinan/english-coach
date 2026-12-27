@@ -81,6 +81,12 @@ o ejecuta la pila completa (pasarela + Postgres + servidor de desarrollo en
 aws amplifygen3 local run
 ```
 
+## Licencia
+
+PolyForm Noncommercial1.0.0 — uso personal, educativo y no comercial gratis;
+**cualquier uso comercial requiere una licencia aparte** (abre un issue para
+solicitarla). Ver [LICENSE](LICENSE).
+
 ## Tests
 
 ```bash

@@ -59,6 +59,12 @@ stack (gateway + Postgres + dev server on `localhost:3000`):
 aws amplifygen3 local run
 ```
 
+## License
+
+PolyForm Noncommercial1.0.0 — free for personal, educational and noncommercial
+use; **any commercial use requires a separate license** (open an issue to
+request it). See [LICENSE](LICENSE).
+
 ## Tests
 
 ```bash
