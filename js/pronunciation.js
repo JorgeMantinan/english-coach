@@ -38,7 +38,7 @@ window.Pron = (function () {
         { text: correct.eng + " — " + correct.example.split(",")[0].trim(), correct: true },
         ...distractors.map(d => ({ text: d.eng + " — " + d.example.split(",")[0].trim(), correct: false }))
       ]),
-      answerText: correct.eng + " = " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
+      answerText: correct.eng + " = " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + Lang.s(correct.warningEn || correct.warning, correct.warning) : ""),
       itemId: "pv-map-" + correct.eng.replace(/\//g, "")
       // no `speak`: playing only the correct vowel's words would reveal it —
       // every option has its own 🔊 instead
@@ -67,8 +67,8 @@ window.Pron = (function () {
         { text: label(v), correct: true },
         ...distractors.map(d => ({ text: label(d), correct: false }))
       ]),
-      answerText: w + " " + wordIpa(wObj) + " = " + v.ipa + " (" + v.name + "). " + v.es,
-      explanation: v.es,
+      answerText: w + " " + wordIpa(wObj) + " = " + v.ipa + " (" + v.name + "). " + Lang.s(v.en || v.es, v.es),
+      explanation: Lang.s(v.en || v.es, v.es),
       itemId: "pv-sound-" + w,
       speak: w
     };
@@ -85,12 +85,12 @@ window.Pron = (function () {
       type: "mc",
       prompt: Lang.s("Listen and pick the word you hear", "Escucha y elige la palabra que oyes"),
       optionsLang: "en",
-      sub: Lang.s("Focus: ", "Enfoque: ") + mp.focus + " · " + mp.es,
+      sub: Lang.s("Focus: ", "Enfoque: ") + mp.focus + " · " + Lang.s(mp.en || mp.es, mp.es),
       options: shuffle([
         { text: mp.a, correct: !playA },
         { text: mp.b, correct: playA }
       ]),
-      answerText: Lang.s(`You heard: “${target}” (${mp.focus}). ${mp.tip}`,
+      answerText: Lang.s(`You heard: “${target}” (${mp.focus}). ${mp.enTip || mp.tip}`,
                          `Escuchaste: “${target}” (${mp.focus}). ${mp.tip}`),
       itemId: "pv-mp-" + mp.id,
       listenWord: target, // render will speak this
@@ -108,7 +108,7 @@ window.Pron = (function () {
       optionsLang: "en",
       sub: Lang.s("Focus: ", "Enfoque: ") + g.focus,
       options: shuffle(g.words.map((w, i) => ({ text: w, correct: i === g.odd }))),
-      answerText: Lang.s(`${g.words[g.odd]} is different. ${g.explain}`,
+      answerText: Lang.s(`${g.words[g.odd]} is different. ${g.explainEn || g.explain}`,
                          `${g.words[g.odd]} es diferente. ${g.explain}`),
       itemId: "pv-odd-" + g.id
     };
@@ -134,15 +134,15 @@ window.Pron = (function () {
       type: "mc",
       prompt: Lang.s(`How does the letter “${r.letter}” sound ${r.when}?`,
                      `¿Cómo suena la letra “${r.letter}” ${r.when}?`),
-      optionsLang: "es",
+      optionsLang: Lang.s("en", "es"),
       sub: Lang.s("Examples: ", "Ejemplos: ") + ex.slice(0, 3).join(", "),
       options: shuffle([
-        { text: r.sound + " — " + r.es, correct: true },
+        { text: r.sound + " — " + Lang.s(r.en || r.es, r.es), correct: true },
         ...distractorRules.map(x => ({
-          text: x.sound + " — " + x.es, correct: false
+          text: x.sound + " — " + Lang.s(x.en || x.es, x.es), correct: false
         }))
       ]),
-      answerText: r.letter + " " + r.when + " → " + r.sound + ". " + r.es + (r.trap ? " ⚠ " + r.trap : ""),
+      answerText: r.letter + " " + r.when + " → " + r.sound + ". " + Lang.s(r.en || r.es, r.es) + (r.trap ? " ⚠ " + Lang.s(r.trapEn || r.trap, r.trap) : ""),
       itemId: "pv-rule-" + r.id,
       speak: ex.join(", ")
     };
@@ -167,7 +167,7 @@ window.Pron = (function () {
         { text: correct, correct: true },
         ...distractors.map(d => ({ text: d, correct: false }))
       ]),
-      answerText: correct + " " + wordIpa(correctObj) + " — " + v.es,
+      answerText: correct + " " + wordIpa(correctObj) + " — " + Lang.s(v.en || v.es, v.es),
       itemId: "pv-spell-" + correct,
       listenWord: correct,
       speak: correct
@@ -188,7 +188,7 @@ window.Pron = (function () {
         { text: correct.spanish, correct: true },
         ...pick(map.filter(m => m.eng !== correct.eng), 3).map(m => ({ text: m.spanish, correct: false }))
       ]),
-      answerText: correct.eng + " ≈ " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + correct.warning : ""),
+      answerText: correct.eng + " ≈ " + correct.spanish + " · " + correct.example + (correct.warning ? " ⚠ " + Lang.s(correct.warningEn || correct.warning, correct.warning) : ""),
       itemId: "pv-es-" + correct.eng.replace(/\//g, ""),
       speak: correct.example
     };
@@ -202,13 +202,13 @@ window.Pron = (function () {
       type: "mc",
       prompt: Lang.s(`How is the sound ${c.name} pronounced?`,
                      `¿Cómo se pronuncia el sonido ${c.name}?`),
-      optionsLang: "es",
+      optionsLang: Lang.s("en", "es"),
       sub: Lang.s("Examples: ", "Ejemplos: ") + wordsJoined(c.words.slice(0, 4)),
       options: shuffle([
-        { text: c.ipa + " — " + c.es, correct: true },
-        ...distractors.map(d => ({ text: d.ipa + " — " + d.es, correct: false }))
+        { text: c.ipa + " — " + Lang.s(c.en || c.es, c.es), correct: true },
+        ...distractors.map(d => ({ text: d.ipa + " — " + Lang.s(d.en || d.es, d.es), correct: false }))
       ]),
-      answerText: c.ipa + " = " + c.es + (c.tip ? " 💡 " + c.tip : ""),
+      answerText: c.ipa + " = " + Lang.s(c.en || c.es, c.es) + (c.tip ? " 💡 " + Lang.s(c.enTip || c.tip, c.tip) : ""),
       itemId: "pv-c-" + c.id,
       speak: wordText(c.words[0])
     };
@@ -222,12 +222,12 @@ window.Pron = (function () {
       type: "mc",
       prompt: Lang.s(`Which pair shows: “${mp.focus}”?`, `¿Qué par muestra: “${mp.focus}”?`),
       optionsLang: "en",
-      sub: mp.es,
+      sub: Lang.s(mp.en || mp.es, mp.es),
       options: shuffle([
         { text: mp.a + " / " + mp.b, correct: true },
         ...others.map(o => ({ text: o.a + " / " + o.b, correct: false }))
       ]),
-      answerText: mp.a + " / " + mp.b + " — " + mp.tip,
+      answerText: mp.a + " / " + mp.b + " — " + Lang.s(mp.enTip || mp.tip, mp.tip),
       itemId: "pv-mpm-" + mp.id,
       speak: mp.a
     };
@@ -242,13 +242,13 @@ window.Pron = (function () {
     return {
       type: "mc",
       prompt: Lang.s(`Which vowel sound is in “${w}”?`, `¿Qué sonido de vocal hay en “${w}”?`),
-      optionsLang: "es",
+      optionsLang: Lang.s("en", "es"),
       sub: wordIpa(wObj) || undefined,
       options: shuffle([
-        { text: v.ipa + " — " + v.es.split(".")[0], correct: true },
-        ...others.map(o => ({ text: o.ipa + " — " + o.es.split(".")[0], correct: false }))
+        { text: v.ipa + " — " + Lang.s((v.en || v.es).split(".")[0], v.es.split(".")[0]), correct: true },
+        ...others.map(o => ({ text: o.ipa + " — " + Lang.s((o.en || o.es).split(".")[0], o.es.split(".")[0]), correct: false }))
       ]),
-      answerText: w + " " + wordIpa(wObj) + " → " + v.ipa + " (" + v.name + "). " + v.tip,
+      answerText: w + " " + wordIpa(wObj) + " → " + v.ipa + " (" + v.name + "). " + Lang.s(v.enTip || v.tip, v.tip),
       itemId: "pv-vw-" + w,
       speak: w
     };
@@ -304,8 +304,8 @@ window.Pron = (function () {
     // item is a full vowel or consonant object with words:[{w,ipa}]
     const ipa = item.ipa;
     const label = kind === "vowel" ? Lang.s("Vowel", "Vocal") : Lang.s("Consonant", "Consonante");
-    const spanish = item.es;
-    const warning = item.tip;
+    const spanish = Lang.s(item.en || item.es, item.es);
+    const warning = item.tip ? Lang.s(item.enTip || item.tip, item.tip) : "";
     const name = item.name || "";
     const words = item.words || [];
     const color = kind === "vowel" ? "var(--green)" : "var(--blue)";
@@ -373,8 +373,8 @@ window.Pron = (function () {
               <div class="sound-card-top">
                 <span class="sound-ipa" style="color:var(--orange);font-size:20px">${p.focus}</span>
               </div>
-              <div class="sound-es">${p.es}</div>
-              ${p.tip ? `<div class="sound-warn">💡 ${p.tip}</div>` : ""}
+              <div class="sound-es">${Lang.s(p.en || p.es, p.es)}</div>
+              ${p.tip ? `<div class="sound-warn">💡 ${Lang.s(p.enTip || p.tip, p.tip)}</div>` : ""}
               <div class="sound-words">
                 <button class="sound-word" data-say="${p.a}"><span class="sw-w">${p.a}</span></button>
                 <button class="sound-word" data-say="${p.b}"><span class="sw-w">${p.b}</span></button>

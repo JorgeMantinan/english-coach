@@ -978,11 +978,11 @@
             const ex = (window.Pron && window.Pron.ruleExamples) ? window.Pron.ruleExamples(r) : ["example"];
             return `
             <li style="flex-direction:column;align-items:flex-start;gap:4px">
-              <span><b>${r.letter}</b> ${r.when} → <b>${r.sound}</b> · ${r.es}</span>
+              <span><b>${r.letter}</b> ${r.when} → <b>${r.sound}</b> · ${Lang.s(r.en || r.es, r.es)}</span>
               <span style="font-size:13px;color:var(--gray-text)">${Lang.s("Examples:", "Ejemplos:")} ${ex.slice(0, 4).join(", ")}
                 <button class="btn-play-line" data-say="${ex.join(", ")}" style="margin-left:6px">🔊 ${Lang.s("all", "todos")}</button>
               </span>
-              ${r.trap ? `<span style="font-size:12px;color:var(--red)">⚠️ ${r.trap}</span>` : ""}
+              ${r.trap ? `<span style="font-size:12px;color:var(--red)">⚠️ ${Lang.s(r.trapEn || r.trap, r.trap)}</span>` : ""}
             </li>`;
           }).join("")}
         </ul>

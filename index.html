@@ -46,6 +46,7 @@
   </script>
 
   <link rel="stylesheet" href="css/styles.css">
+  <noscript><style>#static-intro { display: block !important; }</style></noscript>
 </head>
 <body>
   <header class="app-header">
@@ -81,8 +82,9 @@
 
   <main class="app-main" id="app-main">
     <!-- Static content: search engines and AI assistants read this from the raw
-         HTML; the app replaces it with the interactive UI on boot. -->
-    <section class="card" style="max-width:760px;margin:0 auto;text-align:left">
+         HTML; CSS hides it before the first paint (no flash for users), the
+         app replaces it with the interactive UI on boot. -->
+    <section id="static-intro" class="card" style="max-width:760px;margin:0 auto;text-align:left">
       <h1 style="font-size:22px;margin-bottom:8px">English Coach — aprende inglés US gratis, en español</h1>
       <p style="color:var(--gray-text);line-height:1.6">
         English Coach es una aplicación web gratuita para hispanohablantes que quieren hablar inglés

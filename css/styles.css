@@ -40,6 +40,10 @@ html, body {
 .logo { font-size: 28px; }
 .logo-text { font-weight: 800; font-size: 20px; color: var(--green); letter-spacing: -0.5px; }
 .header-stats { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+/* the SEO/static intro lives in the raw HTML for crawlers, but must never
+   flash on screen: the render-blocking stylesheet hides it before the first
+   paint, and <noscript> shows it again for browsers without JavaScript */
+#static-intro { display: none; }
 .header-stats .stat { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .header-stats button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; color: var(--text); }
 #btn-lang { font-weight: 800; }
